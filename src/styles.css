@@ -323,14 +323,11 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
 @keyframes num-pop { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .num-pop { display: inline-block; animation: num-pop 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .slide-in, .result-in, .bounce, .num-pop { animation: none; } }
-/* 퇴근 일지 첫 장면: 도장이 가운데 찍히고, 점수 상자가 자라나며 도장을 왼쪽으로 민다 */
-@keyframes score-grow { from { max-width: 0; opacity: 0; margin-left: 0; } 40% { opacity: 0; } to { max-width: 360px; opacity: 1; margin-left: 1.25rem; } }
-.score-in { max-width: 360px; animation: score-grow 0.8s cubic-bezier(.2,.8,.3,1) 1.1s both; }
-@media (max-width: 639px) {
-  @keyframes score-grow { from { max-height: 0; opacity: 0; transform: translateY(12px); } 40% { opacity: 0; } to { max-height: 240px; opacity: 1; transform: none; } }
-  .score-in { max-height: 240px; margin-left: 0 !important; }
-}
-.stamp-fade { animation: slide-in 0.45s ease-out 0.15s both; }
-@keyframes bar-grow { from { width: 0; } }
-.score-bar { animation: bar-grow 0.9s cubic-bezier(.2,.8,.3,1) 1.4s both; }
-@media (prefers-reduced-motion: reduce) { .score-in, .stamp-fade, .score-bar { animation: none; } }
+/* 퇴근 일지 첫 장: 카드가 올라오고, 도장이 쾅 찍히고, 점수가 올라간다 */
+@keyframes card-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.card-in { animation: card-in 0.5s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes stamp-slam { 0% { opacity: 0; transform: scale(2.2) rotate(-25deg); } 60% { opacity: 1; transform: scale(0.95) rotate(10deg); } 100% { transform: scale(1) rotate(12deg); } }
+.stamp-slam { transform: rotate(12deg); animation: stamp-slam 0.45s cubic-bezier(.3,1.3,.5,1) 0.5s both; }
+@keyframes best-in { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
+.best-in { animation: best-in 0.4s ease-out 1.9s both; }
+@media (prefers-reduced-motion: reduce) { .card-in, .stamp-slam, .best-in { animation: none; } .stamp-slam { transform: rotate(12deg); } }

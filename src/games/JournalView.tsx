@@ -1,9 +1,85 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Job } from "./jobs";
 import type { Journal } from "./store";
 import { josa, type Stage } from "./types";
 import { Btn, Callout, Meter, Panel } from "./ui";
+
+/** 숫자가 0에서 목표까지 올라간다 */
+function useCountUp(target: number, delayMs: number, ms = 900) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setV(target);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now() + delayMs;
+    const tick = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - t0) / ms));
+      setV(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, delayMs, ms]);
+  return v;
+}
+
+/** 퇴근 일지 첫 장: 종이 카드 위에 도장이 찍히고 점수가 올라간다 */
+function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; journal: Journal; stages: Stage[]; isBest?: boolean; dateText: string }) {
+  const score = useCountUp(journal.score, 900);
+  const c = journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E";
+  const msg = journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요";
+  return (
+    <div className="card-in relative mx-auto mt-6 w-full max-w-2xl">
+      <article className="overflow-hidden rounded-3xl border-2 border-[#1B2559] bg-white shadow-[6px_6px_0_#1B2559]">
+        <div className="h-3" style={{ background: job.color }} />
+        <div className="px-6 pb-6 pt-5 sm:px-8">
+          <p className="pr-24 text-sm font-semibold text-[#1B2559]/60 sm:pr-32">
+            {dateText} · {job.place}
+          </p>
+          <h1 className="mt-1 pr-24 font-display text-3xl tracking-[-0.02em] sm:pr-36 sm:text-4xl">{job.name} 퇴근 일지</h1>
+          <p className="mt-1 text-[#1B2559]/70">
+            근무 {stages[0].time} ~ {stages[stages.length - 1].time} · {stages.length}가지 일
+          </p>
+
+          <div className="mt-6 flex flex-col gap-6 border-t-2 border-dashed border-[#1B2559]/20 pt-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[#1B2559]/60">오늘 점수</p>
+              <p className="flex items-baseline gap-2">
+                <span className="font-display text-7xl leading-none tabular-nums" style={{ color: c }}>
+                  {score}
+                </span>
+                <span className="font-semibold text-[#1B2559]/50">/ 100</span>
+              </p>
+              <p className="mt-1 font-bold" style={{ color: c }}>
+                {msg}
+              </p>
+            </div>
+            <div className="flex w-full gap-3 sm:w-72">
+              <Meter label="체력" value={journal.stats.hp} />
+              <Meter label="스트레스" value={journal.stats.stress} bad />
+              <Meter label={job.perfLabel} value={journal.stats.perf} />
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <div className="stamp-slam absolute -top-4 right-3 grid size-28 place-items-center rounded-full border-4 border-[#1B2559] text-center shadow-[3px_3px_0_#1B2559] sm:-top-6 sm:right-6 sm:size-32" style={{ background: job.color }}>
+        <div>
+          <span className="block text-4xl" aria-hidden>{job.emoji}</span>
+          <span className="block font-display text-base leading-tight">{journal.grade}</span>
+        </div>
+      </div>
+      {isBest && (
+        <span className="best-in absolute -bottom-3 left-6 rounded-full border-2 border-[#1B2559] bg-[#FFC93C] px-3 py-1 text-sm font-bold shadow-[2px_2px_0_#1B2559]">
+          최고 기록!
+        </span>
+      )}
+    </div>
+  );
+}
 
 function List({ items, empty }: { items: string[]; empty: string }) {
   if (!items.length) return <p className="text-[#1B2559]/60">{empty}</p>;
@@ -37,55 +113,7 @@ export default function JournalView({
 
   return (
     <section className="mt-6 flex flex-col gap-5">
-      <div className="flex flex-col items-center text-center">
-        <div className="hero flex flex-col items-center sm:flex-row sm:items-center">
-          <div
-            className="stamp grid size-40 shrink-0 place-items-center rounded-full border-4 border-dashed border-[#1B2559]"
-            style={{ background: job.color }}
-          >
-            <div>
-              <span className="block text-5xl" aria-hidden>{job.emoji}</span>
-              <span className="mt-1 block font-display text-lg">{journal.grade}</span>
-            </div>
-          </div>
-          <div className="score-in mt-5 shrink-0 overflow-hidden sm:mt-0">
-            {(() => {
-              const c = journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E";
-              const msg = journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요";
-              return (
-                <div className="whitespace-nowrap rounded-3xl border-2 border-[#1B2559] bg-white px-7 py-4 text-left shadow-[4px_4px_0_#1B2559]">
-                  <p className="text-sm font-semibold text-[#1B2559]/70">오늘 점수</p>
-                  <p className="flex items-baseline gap-1">
-                    <span className="font-display text-6xl leading-none tabular-nums" style={{ color: c }}>
-                      {journal.score}
-                    </span>
-                    <span className="text-lg font-semibold text-[#1B2559]/60">/ 100</span>
-                  </p>
-                  <div className="mt-2 h-2 w-44 overflow-hidden rounded-full bg-[#1B2559]/10">
-                    <div className="score-bar h-full rounded-full" style={{ width: `${journal.score}%`, background: c }} />
-                  </div>
-                  <p className="mt-2 text-sm font-bold" style={{ color: c }}>
-                    {msg}
-                    {isBest && <span className="ml-2 rounded-full bg-[#FFC93C] px-2 py-0.5 text-xs text-[#1B2559]">최고 기록</span>}
-                  </p>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
-        <h1 className="stamp-fade mt-6 font-display text-3xl tracking-[-0.02em] sm:text-4xl">{job.name} 퇴근 일지</h1>
-        <p className="stamp-fade mt-1 text-[#1B2559]/70">
-          {dateText} · {job.place}
-        </p>
-      </div>
-
-      <Panel>
-        <div className="flex gap-3">
-          <Meter label="남은 체력" value={journal.stats.hp} />
-          <Meter label="스트레스" value={journal.stats.stress} bad />
-          <Meter label={job.perfLabel} value={journal.stats.perf} />
-        </div>
-      </Panel>
+      <JournalCard job={job} journal={journal} stages={stages} isBest={isBest} dateText={dateText} />
 
       <Panel>
         <h2 className="text-xl font-bold">오늘 한 일</h2>
