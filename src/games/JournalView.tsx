@@ -23,7 +23,7 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
           io.disconnect();
         }
       },
-      { threshold: 0.3, rootMargin: "0px 0px -18% 0px" },
+      { threshold: 0.35, rootMargin: "0px 0px -22% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
