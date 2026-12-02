@@ -49,21 +49,32 @@ export default function JournalView({
             </div>
           </div>
           <div className="score-in mt-5 shrink-0 overflow-hidden sm:mt-0">
-            <div
-              className="whitespace-nowrap rounded-3xl border-2 border-[#1B2559] px-8 py-4 text-white shadow-[4px_4px_0_#1B2559]"
-              style={{ background: journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E" }}
-            >
-              <p className="text-sm font-semibold opacity-90">오늘 점수</p>
-              <p className="font-display text-7xl leading-none tabular-nums">{journal.score}</p>
-              <p className="mt-1 font-semibold">
-                {journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요"}
-                {isBest && " · 최고 기록!"}
-              </p>
-            </div>
+            {(() => {
+              const c = journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E";
+              const msg = journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요";
+              return (
+                <div className="whitespace-nowrap rounded-3xl border-2 border-[#1B2559] bg-white px-7 py-4 text-left shadow-[4px_4px_0_#1B2559]">
+                  <p className="text-sm font-semibold text-[#1B2559]/70">오늘 점수</p>
+                  <p className="flex items-baseline gap-1">
+                    <span className="font-display text-6xl leading-none tabular-nums" style={{ color: c }}>
+                      {journal.score}
+                    </span>
+                    <span className="text-lg font-semibold text-[#1B2559]/60">/ 100</span>
+                  </p>
+                  <div className="mt-2 h-2 w-44 overflow-hidden rounded-full bg-[#1B2559]/10">
+                    <div className="score-bar h-full rounded-full" style={{ width: `${journal.score}%`, background: c }} />
+                  </div>
+                  <p className="mt-2 text-sm font-bold" style={{ color: c }}>
+                    {msg}
+                    {isBest && <span className="ml-2 rounded-full bg-[#FFC93C] px-2 py-0.5 text-xs text-[#1B2559]">최고 기록</span>}
+                  </p>
+                </div>
+              );
+            })()}
           </div>
         </div>
-        <h1 className="title-in mt-6 font-display text-3xl tracking-[-0.02em] sm:text-4xl">{job.name} 퇴근 일지</h1>
-        <p className="title-in mt-1 text-[#1B2559]/70">
+        <h1 className="stamp-fade mt-6 font-display text-3xl tracking-[-0.02em] sm:text-4xl">{job.name} 퇴근 일지</h1>
+        <p className="stamp-fade mt-1 text-[#1B2559]/70">
           {dateText} · {job.place}
         </p>
       </div>

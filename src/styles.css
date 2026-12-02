@@ -330,5 +330,7 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
   @keyframes score-grow { from { max-height: 0; opacity: 0; transform: translateY(12px); } 40% { opacity: 0; } to { max-height: 240px; opacity: 1; transform: none; } }
   .score-in { max-height: 240px; margin-left: 0 !important; }
 }
-.title-in { animation: slide-in 0.5s ease-out 1.6s both; }
-@media (prefers-reduced-motion: reduce) { .score-in, .title-in { animation: none; } }
+.stamp-fade { animation: slide-in 0.45s ease-out 0.15s both; }
+@keyframes bar-grow { from { width: 0; } }
+.score-bar { animation: bar-grow 0.9s cubic-bezier(.2,.8,.3,1) 1.4s both; }
+@media (prefers-reduced-motion: reduce) { .score-in, .stamp-fade, .score-bar { animation: none; } }
