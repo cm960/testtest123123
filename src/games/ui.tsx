@@ -42,17 +42,37 @@ export function Callout({ tone = "info", title, children }: { tone?: "good" | "b
   );
 }
 
-/** 작은 막대 게이지 */
-export function Meter({ label, value, color, warn }: { label: string; value: number; color: string; warn?: boolean }) {
+/** 게이지. 숫자가 크고, 상태에 따라 초록/노랑/빨강으로 바뀐다. bad=값이 클수록 나쁨(스트레스) */
+export function Meter({ label, value, bad, color }: { label: string; value: number; bad?: boolean; color?: string }) {
+  const v = Math.round(value);
+  const level = bad ? (v > 70 ? "bad" : v > 40 ? "mid" : "good") : v < 30 ? "bad" : v < 60 ? "mid" : "good";
+  const c = color ?? (level === "good" ? "#1E8E55" : level === "mid" ? "#E09B00" : "#E0412E");
   return (
     <div className="min-w-0 flex-1">
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="truncate font-semibold">{label}</span>
-        <span className={`tabular-nums ${warn ? "font-bold text-[#E0412E]" : "text-[#1B2559]/70"}`}>{Math.round(value)}</span>
+      <div className="flex items-baseline justify-between gap-1">
+        <span className="truncate text-sm font-semibold">{label}</span>
+        <span key={v} className="num-pop font-display text-2xl leading-none tabular-nums" style={{ color: c }}>
+          {v}
+        </span>
       </div>
-      <div key={Math.round(value)} className="meter-flash mt-1 h-2.5 overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
-        <div className="h-full transition-[width] duration-500" style={{ width: `${value}%`, background: color }} />
+      <div className="mt-1 h-3 overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
+        <div className="h-full transition-[width,background-color] duration-500" style={{ width: `${value}%`, background: c }} />
       </div>
+    </div>
+  );
+}
+
+/** 점수 변화 타일. 초록=좋아짐, 빨강=나빠짐 */
+export function Delta({ label, value, goodWhenUp = true }: { label: string; value: number; goodWhenUp?: boolean }) {
+  if (!value) return null;
+  const good = goodWhenUp ? value > 0 : value < 0;
+  return (
+    <div className={`result-in flex flex-col items-center rounded-2xl border-2 border-[#1B2559] px-3 py-2 ${good ? "bg-[#1E8E55] text-white" : "bg-[#E0412E] text-white"}`}>
+      <span className="text-xs font-semibold opacity-90">{label}</span>
+      <span className="font-display text-3xl leading-none tabular-nums">
+        {value > 0 ? "+" : ""}
+        {value}
+      </span>
     </div>
   );
 }

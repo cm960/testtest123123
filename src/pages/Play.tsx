@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import { jobById, type JobId } from "../games/jobs";
 import { gradeOf, saveJournal, type Journal } from "../games/store";
 import { clamp, type Note, type NoteKind, type Stage, type Stats } from "../games/types";
-import { Btn, Callout, Meter, Panel, Result, Todo } from "../games/ui";
+import { Btn, Callout, Delta, Meter, Panel, Result, Todo } from "../games/ui";
 import JournalView from "../games/JournalView";
 import { baristaStages } from "../games/barista";
 import { firefighterStages } from "../games/firefighter";
@@ -181,15 +181,15 @@ export default function Play() {
                 ))}
               </ol>
               <div className="mt-3 flex gap-3">
-                <Meter label="체력" value={stats.hp} color={stats.hp < 30 ? "#E0412E" : "#2BB673"} warn={stats.hp < 30} />
-                <Meter label="스트레스" value={stats.stress} color={stats.stress > 70 ? "#E0412E" : "#FFB020"} warn={stats.stress > 70} />
-                <Meter label={job.perfLabel} value={stats.perf} color="#3A7BFF" />
+                <Meter label="체력" value={stats.hp} />
+                <Meter label="스트레스" value={stats.stress} bad />
+                <Meter label={job.perfLabel} value={stats.perf} />
               </div>
             </div>
 
-            <div className="pointer-events-none flex h-9 items-start justify-center gap-2 overflow-hidden pt-1" aria-live="polite">
+            <div className="pointer-events-none flex h-11 items-start justify-center gap-2 overflow-hidden pt-1" aria-live="polite">
               {pops.map((p) => (
-                <span key={p.id} className={`pop whitespace-nowrap rounded-full border-2 border-current bg-white px-3 py-0.5 text-sm font-bold ${p.good ? "text-[#1E8E55]" : "text-[#E0412E]"}`}>
+                <span key={p.id} className={`pop whitespace-nowrap rounded-full border-2 border-[#1B2559] px-3 py-1 font-display text-lg leading-none text-white shadow-[2px_2px_0_#1B2559] ${p.good ? "bg-[#1E8E55]" : "bg-[#E0412E]"}`}>
                   {p.text}
                 </span>
               ))}
@@ -231,21 +231,14 @@ export default function Play() {
                 stress: stats.stress - stageStart.current.stress,
               };
               const tone = d.perf >= 5 ? "good" : d.perf < 0 ? "bad" : "info";
-              const chip = (label: string, v: number, goodWhenUp: boolean) =>
-                v === 0 ? null : (
-                  <span key={label} className={`rounded-full border-2 border-current px-3 py-1 text-sm font-bold ${(goodWhenUp ? v > 0 : v < 0) ? "text-[#1E8E55]" : "text-[#E0412E]"}`}>
-                    {label} {v > 0 ? "+" : ""}
-                    {v}
-                  </span>
-                );
               return (
                 <section className="mt-4 flex flex-col gap-4">
                   <Result tone={tone} title={tone === "good" ? "이 일을 잘 해냈어요!" : tone === "bad" ? "아쉬운 점이 있었어요" : "무난하게 넘겼어요"}>
-                    <div className="mt-2 flex flex-wrap gap-2 rounded-2xl bg-white/90 p-2 text-[#1B2559]">
-                      {chip(job.perfLabel, d.perf, true)}
-                      {chip("체력", d.hp, true)}
-                      {chip("스트레스", d.stress, false)}
-                      {!d.perf && !d.hp && !d.stress && <span className="px-2 text-sm">변화 없음</span>}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Delta label={job.perfLabel} value={d.perf} />
+                      <Delta label="체력" value={d.hp} />
+                      <Delta label="스트레스" value={d.stress} goodWhenUp={false} />
+                      {!d.perf && !d.hp && !d.stress && <span className="text-sm">변화 없음</span>}
                     </div>
                   </Result>
                   <Callout title="현장 한마디">{stage.tip}</Callout>

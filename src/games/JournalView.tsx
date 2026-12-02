@@ -51,16 +51,21 @@ export default function JournalView({
         <p className="mt-1 text-[#1B2559]/70">
           {dateText} · {job.place}
         </p>
-        <p className="mt-3 text-lg">
-          오늘 점수 <b className="font-display text-3xl tabular-nums">{journal.score}</b>점{isBest && " · 최고 기록이에요!"}
-        </p>
+        <div
+          className="result-in mt-5 rounded-3xl border-2 border-[#1B2559] px-8 py-4 text-white shadow-[4px_4px_0_#1B2559]"
+          style={{ background: journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E" }}
+        >
+          <p className="text-sm font-semibold opacity-90">오늘 점수</p>
+          <p className="font-display text-7xl leading-none tabular-nums">{journal.score}</p>
+          <p className="mt-1 font-semibold">{journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요"}{isBest && " · 최고 기록!"}</p>
+        </div>
       </div>
 
       <Panel>
         <div className="flex gap-3">
-          <Meter label="남은 체력" value={journal.stats.hp} color="#2BB673" />
-          <Meter label="스트레스" value={journal.stats.stress} color="#FFB020" />
-          <Meter label={job.perfLabel} value={journal.stats.perf} color="#3A7BFF" />
+          <Meter label="남은 체력" value={journal.stats.hp} />
+          <Meter label="스트레스" value={journal.stats.stress} bad />
+          <Meter label={job.perfLabel} value={journal.stats.perf} />
         </div>
       </Panel>
 
