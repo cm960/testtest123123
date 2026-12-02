@@ -5,30 +5,19 @@ import type { Journal } from "./store";
 import { josa, type Stage } from "./types";
 import { Btn, Callout, Meter, Panel } from "./ui";
 
-/** 숫자가 0에서 목표까지 올라간다 */
-function useCountUp(target: number, delayMs: number, ms = 900) {
-  const [v, setV] = useState(0);
+/** 점수는 처음부터 보이고, 도장이 찍히는 순간 한 번 통통 튄다 */
+function useScoreBump(delayMs: number) {
+  const [bump, setBump] = useState(false);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setV(target);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now() + delayMs;
-    const tick = (now: number) => {
-      const k = Math.min(1, Math.max(0, (now - t0) / ms));
-      setV(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, delayMs, ms]);
-  return v;
+    const t = window.setTimeout(() => setBump(true), delayMs);
+    return () => window.clearTimeout(t);
+  }, [delayMs]);
+  return bump;
 }
 
 /** 퇴근 일지 첫 장: 종이 카드 위에 도장이 찍히고 점수가 올라간다 */
 function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; journal: Journal; stages: Stage[]; isBest?: boolean; dateText: string }) {
-  const score = useCountUp(journal.score, 900);
+  const bump = useScoreBump(950);
   const c = journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E";
   const msg = journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요";
   return (
@@ -48,8 +37,8 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
             <div>
               <p className="text-sm font-semibold text-[#1B2559]/60">오늘 점수</p>
               <p className="flex items-baseline gap-2">
-                <span className="font-display text-7xl leading-none tabular-nums" style={{ color: c }}>
-                  {score}
+                <span className={`inline-block font-display text-7xl leading-none tabular-nums ${bump ? "score-bump" : ""}`} style={{ color: c }}>
+                  {journal.score}
                 </span>
                 <span className="font-semibold text-[#1B2559]/50">/ 100</span>
               </p>
