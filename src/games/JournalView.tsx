@@ -38,27 +38,34 @@ export default function JournalView({
   return (
     <section className="mt-6 flex flex-col gap-5">
       <div className="flex flex-col items-center text-center">
-        <div
-          className="stamp grid size-40 place-items-center rounded-full border-4 border-dashed border-[#1B2559]"
-          style={{ background: job.color }}
-        >
-          <div>
-            <span className="block text-5xl" aria-hidden>{job.emoji}</span>
-            <span className="mt-1 block font-display text-lg">{journal.grade}</span>
+        <div className="hero flex flex-col items-center sm:flex-row sm:items-center">
+          <div
+            className="stamp grid size-40 shrink-0 place-items-center rounded-full border-4 border-dashed border-[#1B2559]"
+            style={{ background: job.color }}
+          >
+            <div>
+              <span className="block text-5xl" aria-hidden>{job.emoji}</span>
+              <span className="mt-1 block font-display text-lg">{journal.grade}</span>
+            </div>
+          </div>
+          <div className="score-in mt-5 shrink-0 overflow-hidden sm:mt-0">
+            <div
+              className="whitespace-nowrap rounded-3xl border-2 border-[#1B2559] px-8 py-4 text-white shadow-[4px_4px_0_#1B2559]"
+              style={{ background: journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E" }}
+            >
+              <p className="text-sm font-semibold opacity-90">오늘 점수</p>
+              <p className="font-display text-7xl leading-none tabular-nums">{journal.score}</p>
+              <p className="mt-1 font-semibold">
+                {journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요"}
+                {isBest && " · 최고 기록!"}
+              </p>
+            </div>
           </div>
         </div>
-        <h1 className="mt-6 font-display text-3xl tracking-[-0.02em] sm:text-4xl">{job.name} 퇴근 일지</h1>
-        <p className="mt-1 text-[#1B2559]/70">
+        <h1 className="title-in mt-6 font-display text-3xl tracking-[-0.02em] sm:text-4xl">{job.name} 퇴근 일지</h1>
+        <p className="title-in mt-1 text-[#1B2559]/70">
           {dateText} · {job.place}
         </p>
-        <div
-          className="result-in mt-5 rounded-3xl border-2 border-[#1B2559] px-8 py-4 text-white shadow-[4px_4px_0_#1B2559]"
-          style={{ background: journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E" }}
-        >
-          <p className="text-sm font-semibold opacity-90">오늘 점수</p>
-          <p className="font-display text-7xl leading-none tabular-nums">{journal.score}</p>
-          <p className="mt-1 font-semibold">{journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요"}{isBest && " · 최고 기록!"}</p>
-        </div>
       </div>
 
       <Panel>
