@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState } from "react";
+import { pick, shuffle, type StageProps } from "../types";
+import { Btn, Callout, Panel } from "../ui";
+
+const COLS = 4;
+const ROWS = 3;
+const N = COLS * ROWS;
+const EXIT = (ROWS - 1) * COLS; // 왼쪽 아래
+const ALARM = 30;
+const SPREAD_MS = 8000;
+const MAX_FIRES = 6;
+
+type G = {
+  fire: number[];
+  people: (string | null)[];
+  seen: boolean[];
+  heard: boolean[];
+  pos: number;
+  carry: string | null;
+  air: number;
+  saved: string[];
+  msg: { tone: "good" | "bad" | "info"; text: string } | null;
+  over: null | "exit" | "out";
+};
+
+const rc = (i: number) => [Math.floor(i / COLS), i % COLS] as const;
+function neighbors(i: number) {
+  const [r, c] = rc(i);
+  const n: number[] = [];
+  if (r > 0) n.push(i - COLS);
+  if (r < ROWS - 1) n.push(i + COLS);
+  if (c > 0) n.push(i - 1);
+  if (c < COLS - 1) n.push(i + 1);
+  return n;
+}
+const isAdj = (a: number, b: number) => neighbors(a).includes(b);
+function dirName(from: number, to: number) {
+  const d = to - from;
+  return d === 1 ? "오른쪽" : d === -1 ? "왼쪽" : d === COLS ? "아래쪽" : "위쪽";
+}
+
+function makeGame(): G {
+  const near = new Set([EXIT, ...neighbors(EXIT)]);
+  const cells = shuffle(Array.from({ length: N }, (_, i) => i).filter((i) => !near.has(i)));
+  const fire = Array(N).fill(0);
+  cells.slice(0, 3).forEach((i, k) => (fire[i] = k === 0 ? 2 : pick([1, 2])));
+  const people: (string | null)[] = Array(N).fill(null);
+  const spots = shuffle(Array.from({ length: N }, (_, i) => i).filter((i) => i !== EXIT && fire[i] === 0));
+  ["🧒", "👵", "🧑"].forEach((p, k) => (people[spots[k]] = p));
+  const seen = Array(N).fill(false);
+  seen[EXIT] = true;
+  return { fire, people, seen, heard: Array(N).fill(false), pos: EXIT, carry: null, air: 100, saved: [], msg: null, over: null };
+}
+
+export default function Rescue({ change, note, done, mem }: StageProps) {
+  const gRef = useRef<G>(null as unknown as G);
+  if (!gRef.current) gRef.current = makeGame();
+  const [g, setG] = useState<G>(gRef.current);
+  const put = (n: G) => {
+    gRef.current = n;
+    setG(n);
+  };
+  const endedRef = useRef(false);
+
+  // 불이 천천히 번져요
+  useEffect(() => {
+    if (g.over) return;
+    const t = window.setInterval(() => {
+      const cur = gRef.current;
+      if (cur.over) return;
+      const fires = cur.fire.map((f, i) => (f > 0 ? i : -1)).filter((i) => i >= 0);
+      const canIgnite = (i: number) => cur.fire[i] === 0 && !cur.people[i] && i !== cur.pos && i !== EXIT;
+      const fire = [...cur.fire];
+      const growable = fires.filter((i) => fire[i] < 2);
+      const spreadFrom = fires.filter((i) => neighbors(i).some(canIgnite));
+      let text = "";
+      if (spreadFrom.length && fires.length < MAX_FIRES && (Math.random() < 0.6 || !growable.length)) {
+        const from = pick(spreadFrom);
+        const to = pick(neighbors(from).filter(canIgnite));
+        fire[to] = 1;
+        text = "불이 옆방으로 번졌어요! 서둘러요.";
+      } else if (growable.length) {
+        fire[pick(growable)] = 2;
+        text = "불길이 더 세졌어요.";
+      } else return;
+      put({ ...cur, fire, msg: { tone: "bad", text } });
+    }, SPREAD_MS);
+    return () => window.clearInterval(t);
+  }, [g.over]);
+
+  const finish = (n: G) => {
+    put(n);
+    if (endedRef.current) return;
+    endedRef.current = true;
+    mem.rescued = n.saved.length;
+    const left = 3 - n.saved.length;
+    if (n.over === "out") {
+      change({ hp: -20, perf: -15, stress: 15 });
+      note("bad", "공기가 다 떨어져 동료가 나를 끌어내야 했어요. 공기량을 늘 확인해야 해요.");
+    } else {
+      change({ stress: -3 });
+      if (n.air <= ALARM) note("good", "공기 경보가 울리자 욕심내지 않고 탈출했어요.");
+    }
+    if (n.saved.length === 3) note("good", "연기 속에서 세 사람을 모두 찾아 구조했어요.");
+    else if (left > 0) {
+      change({ perf: -3 * left });
+      note("hard", "연기 속에서 공기가 모자라 모두를 직접 구하지는 못했어요. 동료 팀이 남은 사람을 구조했어요.");
+    }
+  };
+
+  const after = (n: G) => {
+    if (n.air <= 0) finish({ ...n, air: 0, over: "out" });
+    else put(n);
+  };
+
+  const tap = (i: number) => {
+    const cur = gRef.current;
+    if (cur.over || !isAdj(cur.pos, i)) return;
+    if (cur.fire[i] > 0) {
+      const fire = [...cur.fire];
+      fire[i] -= 1;
+      change({ hp: -1, ...(fire[i] === 0 ? { perf: 2 } : {}) });
+      after({ ...cur, fire, air: cur.air - 4, msg: { tone: fire[i] === 0 ? "good" : "info", text: fire[i] === 0 ? "💦 불을 껐어요! 이제 들어갈 수 있어요." : "💦 불길이 약해졌어요. 한 번 더!" } });
+      return;
+    }
+    const seen = [...cur.seen];
+    seen[i] = true;
+    const heard = [...cur.heard];
+    heard[i] = false;
+    const people = [...cur.people];
+    let carry = cur.carry;
+    let msg: G["msg"] = null;
+    const p = people[i];
+    if (p && !carry) {
+      carry = p;
+      people[i] = null;
+      msg = { tone: "good", text: `${p} 사람을 찾았어요! "괜찮아요, 소방관이에요." 출구로 모셔 가요.` };
+    } else if (p && carry) {
+      msg = { tone: "info", text: `${p} 여기에도 사람이 있어요. 한 명씩만 모실 수 있으니 먼저 밖으로 나갔다 와요.` };
+    } else if (i === EXIT && carry) {
+      msg = { tone: "info", text: "출구예요. '밖으로 데리고 나가기'를 눌러요." };
+    }
+    change({ hp: carry ? -2 : -1 });
+    after({ ...cur, seen, heard, people, carry, pos: i, air: cur.air - (cur.carry ? 8 : 5), msg });
+  };
+
+  const shout = () => {
+    const cur = gRef.current;
+    if (cur.over) return;
+    const found = neighbors(cur.pos).filter((n) => cur.people[n]);
+    const heard = [...cur.heard];
+    found.forEach((n) => (heard[n] = true));
+    const text = found.length ? `🗣️ ${found.map((n) => dirName(cur.pos, n)).join(", ")} 방에서 "살려 주세요!" 소리가 들려요.` : "📣 대답이 없어요. 바로 옆방에는 사람이 없는 것 같아요.";
+    after({ ...cur, heard, air: cur.air - 2, msg: { tone: found.length ? "good" : "info", text } });
+  };
+
+  const bringOut = () => {
+    const cur = gRef.current;
+    if (cur.over || cur.pos !== EXIT || !cur.carry) return;
+    change({ perf: 10 });
+    put({ ...cur, saved: [...cur.saved, cur.carry], carry: null, msg: { tone: "good", text: `${cur.carry} 구조 성공! 밖에서 구급대원이 돌봐 줘요.` } });
+  };
+
+  const escape = () => {
+    const cur = gRef.current;
+    if (cur.over || cur.pos !== EXIT) return;
+    finish({ ...cur, over: "exit", msg: null });
+  };
+
+  if (g.over) {
+    const left = 3 - g.saved.length;
+    return (
+      <div className="flex flex-col gap-4">
+        {g.over === "out" ? (
+          <Callout tone="bad" title="공기가 다 떨어졌어요">
+            숨이 차서 더 움직일 수 없었어요. 무전을 들은 동료가 달려와 나를 밖으로 데리고 나왔어요. 진짜 현장에서는 공기 경보가 울리면 바로 나와야 해요.
+          </Callout>
+        ) : (
+          <Callout tone={g.saved.length === 3 ? "good" : "info"} title="건물 밖으로 탈출했어요">
+            {g.air <= ALARM ? "공기 경보를 듣고 제때 나왔어요. 나를 지켜야 다른 사람도 구할 수 있어요." : `공기가 ${g.air} 남았을 때 나왔어요.`}
+          </Callout>
+        )}
+        <Panel>
+          <p className="font-bold">내가 구한 사람 {g.saved.length}명</p>
+          <p className="mt-1 text-3xl" aria-hidden>{g.saved.length ? g.saved.join(" ") : "–"}</p>
+          {left > 0 && (
+            <p className="mt-2 leading-relaxed break-keep">
+              남은 {left}명은 새 공기통을 멘 동료 팀이 들어가 모두 무사히 구조했어요. 소방관은 혼자가 아니라 팀으로 일해요.
+            </p>
+          )}
+        </Panel>
+        <Btn tone="primary" onClick={done} className="self-end">
+          현장 정리하기
+        </Btn>
+      </div>
+    );
+  }
+
+  const alarm = g.air <= ALARM;
+  const atExit = g.pos === EXIT;
+  const airColor = g.air > 60 ? "#2BB673" : g.air > ALARM ? "#F5A623" : "#E0412E";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Panel className="p-3 sm:p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-bold">🎒 공기호흡기 공기량</span>
+          <span className={`text-2xl font-bold tabular-nums ${alarm ? "text-[#E0412E]" : ""}`}>{g.air}</span>
+        </div>
+        <div className="mt-1 h-5 overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
+          <div className="h-full transition-[width] duration-300" style={{ width: `${g.air}%`, background: airColor }} />
+        </div>
+        <p className="mt-2 text-sm text-[#1B2559]/70">
+          구조 {g.saved.length} / 3{g.carry ? ` · 업은 사람 ${g.carry}` : ""}
+        </p>
+      </Panel>
+
+      {alarm && (
+        <div role="alert" className="animate-pulse rounded-2xl border-2 border-[#E0412E] bg-[#E0412E] px-4 py-3 text-center font-bold text-white">
+          🚨 공기 경보! 지금 나가야 해요
+        </div>
+      )}
+
+      <div className="rounded-3xl border-2 border-[#1B2559] bg-[#2E3350] p-2 shadow-[4px_4px_0_#1B2559]">
+        <div className="grid grid-cols-4 gap-1.5">
+          {g.fire.map((f, i) => {
+            const here = g.pos === i;
+            const adj = isAdj(g.pos, i);
+            const seen = g.seen[i];
+            const person = seen && g.people[i];
+            const bg = f > 0 ? (f >= 2 ? "bg-[#FF7A1A]" : "bg-[#FFB347]") : seen ? "bg-[#F3F0E8]" : "bg-[#5A607A]";
+            const label = here ? "내 위치" : f > 0 ? `불 ${f}단계${adj ? ", 눌러서 물 뿌리기" : ""}` : seen ? (person ? "사람이 있는 방" : "살펴본 방") : "연기로 안 보이는 방";
+            return (
+              <button
+                key={i}
+                onClick={() => tap(i)}
+                disabled={!adj}
+                aria-label={`위에서 ${rc(i)[0] + 1}번째 줄, 왼쪽에서 ${rc(i)[1] + 1}번째 방: ${label}`}
+                className={`relative flex aspect-square min-h-16 flex-col items-center justify-center rounded-xl border-2 text-2xl transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${bg} ${
+                  here ? "border-[#3A7BFF] ring-4 ring-[#3A7BFF]/50" : adj ? "border-white active:scale-95" : "border-transparent"
+                } ${f > 0 ? "shadow-[0_0_14px_#FF7A1A]" : ""}`}
+              >
+                {i === EXIT && <span className="absolute top-0.5 left-1 text-[10px] font-bold text-[#1E8E55]">🚪출구</span>}
+                {here ? (
+                  <span aria-hidden>
+                    🧑‍🚒{g.carry && <span className="text-lg">{g.carry}</span>}
+                  </span>
+                ) : f > 0 ? (
+                  <span aria-hidden className="flicker">{f >= 2 ? "🔥🔥" : "🔥"}</span>
+                ) : person ? (
+                  <span aria-hidden className="wave">{g.people[i]}</span>
+                ) : !seen ? (
+                  <span aria-hidden className="text-xl font-bold text-white/70">{g.heard[i] ? "🗣️" : "💨?"}</span>
+                ) : null}
+                {adj && f > 0 && <span className="absolute bottom-0.5 rounded-md bg-white/90 px-1 text-[10px] font-bold text-[#1B2559]">💦 뿌리기</span>}
+                {adj && f === 0 && !here && <span className="absolute bottom-0.5 text-[10px] font-bold text-[#3A7BFF]">{seen ? "이동" : "이동 ▸"}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <p className="text-sm leading-relaxed text-[#1B2559]/70 break-keep">
+        흰 테두리 방을 눌러 움직여요(공기 −5, 사람을 업으면 −8). 불난 방을 누르면 물을 뿌려요(−4). 사람을 찾으면 출구로 모셔 와요.
+      </p>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Btn onClick={shout} className="px-2">
+          📣 소리쳐 부르기
+        </Btn>
+        {atExit && g.carry ? (
+          <Btn tone="primary" onClick={bringOut} className="px-2">
+            밖으로 데리고 나가기
+          </Btn>
+        ) : (
+          <Btn onClick={escape} disabled={!atExit} className={`px-2 ${alarm && atExit ? "bg-[#E0412E] text-white" : ""}`}>
+            🚪 탈출하기
+          </Btn>
+        )}
+      </div>
+      {!atExit && <p className="text-xs text-[#1B2559]/60">탈출하려면 왼쪽 아래 출구로 돌아와요.</p>}
+
+      {g.msg && <Callout tone={g.msg.tone}>{g.msg.text}</Callout>}
+    </div>
+  );
+}

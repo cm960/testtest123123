@@ -1,44 +1,89 @@
-// _base 첫 화면 견본: 소유자 설정(공지·영업시간)을 읽어 보여 주고, 문의를 서버에 저장한다. 새 템플릿은 통째로 바꾼다.
-import { useState, type FormEvent } from "react";
-import { content, settings } from "../content";
-import { api } from "../lib/api";
-import { usePublicSettings } from "../lib/data";
-import { describeSetting } from "../lib/settings";
+import { Link } from "react-router";
+import { jobs } from "../games/jobs";
+import { useJournals } from "../games/store";
+import { ro } from "../games/types";
 
 export default function Home() {
-  const s = usePublicSettings(settings);
-  const [sent, setSent] = useState<{ code?: string; error?: string; busy?: boolean }>({});
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    setSent({ busy: true });
-    try {
-      const r = await api<{ code: string }>("/api/inquiries", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-      form.reset();
-      setSent({ code: r.code });
-    } catch (err) { setSent({ error: (err as Error).message }); }
-  }
+  const all = useJournals();
+  const stamped = jobs.filter((j) => all[j.id]).length;
+
   return (
-    <main className="mx-auto grid max-w-xl gap-8 px-gutter py-12">
-      {s.notice && <p className="rounded-control bg-ground-2 px-4 py-2 text-step--1" role="note">{s.notice}</p>}
-      <header>
-        <h1 className="font-display text-step-4 font-semibold leading-heading tracking-heading">{content.title}</h1>
-        <p className="mt-2 text-ink-2">
-          {describeSetting(settings.hours, s.hours)} · {describeSetting(settings.closed, s.closed)} 휴무
-          {!s.open && " · 지금은 온라인 접수를 잠시 멈췄어요"}
-        </p>
-      </header>
-      {sent.code ? (
-        <p className="rounded-card border border-ok/30 bg-ok/10 p-5" role="status">문의를 보냈어요. 접수 번호 <b className="font-mono">{sent.code}</b></p>
-      ) : (
-        <form onSubmit={submit} className="grid gap-4">
-          <label className="grid gap-1.5"><span className="font-medium">이름</span><input name="name" required autoComplete="name" className="px-3" /></label>
-          <label className="grid gap-1.5"><span className="font-medium">연락처</span><input name="contact" required placeholder="010-0000-0000" className="px-3" /></label>
-          <label className="grid gap-1.5"><span className="font-medium">문의 내용</span><textarea name="message" required rows={4} className="px-3 py-2" /></label>
-          {sent.error && <p className="text-step--1 text-danger" role="alert">{sent.error}</p>}
-          <button disabled={sent.busy || !s.open} className="h-control rounded-control bg-accent font-medium text-on-accent hover:opacity-90 disabled:opacity-50">{sent.busy ? "보내는 중…" : "문의 보내기"}</button>
-        </form>
-      )}
+    <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
+      <div className="mx-auto max-w-5xl px-5 pb-20 pt-10 sm:pt-16">
+        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-[clamp(2.6rem,8vw,5rem)] leading-[1.05] tracking-[-0.02em]">
+              오늘 하루,
+              <br />
+              <span className="text-[#3A7BFF]">이 일</span>을 해볼까?
+            </h1>
+            <p className="mt-4 max-w-lg text-lg leading-relaxed text-[#1B2559]/80">
+              출근부터 퇴근까지 진짜 직업의 하루를 살아 봐요. 어떤 일을 하는지, 무엇이 힘든지 직접 겪고 나면 퇴근 일지에 정리해 드려요.
+            </p>
+          </div>
+          <div className="rounded-2xl border-2 border-[#1B2559] bg-white px-5 py-4 shadow-[4px_4px_0_#1B2559]">
+            <p className="text-sm font-semibold">내 직업 수첩</p>
+            <div className="mt-2 flex gap-1.5">
+              {jobs.map((j) => (
+                <span
+                  key={j.id}
+                  title={j.name}
+                  className={`grid size-9 place-items-center rounded-full border-2 text-lg ${
+                    all[j.id] ? "border-[#1B2559]" : "border-dashed border-[#1B2559]/30 opacity-40 grayscale"
+                  }`}
+                  style={{ background: all[j.id] ? j.color : "transparent" }}
+                >
+                  {j.emoji}
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-[#1B2559]/70">
+              체험 완료 {stamped} / {jobs.length}
+            </p>
+          </div>
+        </header>
+
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2">
+          {jobs.map((j) => {
+            const s = all[j.id];
+            return (
+              <li key={j.id} className="flex flex-col rounded-3xl border-2 border-[#1B2559] bg-white p-6 shadow-[6px_6px_0_#1B2559]">
+                <div className="flex items-start justify-between gap-4">
+                  <span
+                    className="grid size-20 place-items-center rounded-full border-2 border-[#1B2559] text-5xl"
+                    style={{ background: j.color }}
+                    aria-hidden
+                  >
+                    {j.emoji}
+                  </span>
+                  <span className="rounded-full bg-[#1B2559]/5 px-3 py-1 text-sm">
+                    {s ? `최고 등급: ${s.best.grade}` : "아직 체험 전이에요"}
+                  </span>
+                </div>
+                <h2 className="mt-5 font-display text-3xl tracking-[-0.01em]">{j.name}</h2>
+                <p className="mt-1 text-sm text-[#1B2559]/60">근무지: {j.place}</p>
+                <p className="mt-2 leading-relaxed text-[#1B2559]/80">{j.pitch}</p>
+                <div className="mt-auto flex flex-wrap gap-3 pt-5">
+                  <Link
+                    to={`/play/${j.id}`}
+                    className="rounded-full border-2 border-[#1B2559] bg-[#3A7BFF] px-5 py-2.5 font-bold text-white shadow-[3px_3px_0_#1B2559] active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1B2559]"
+                  >
+                    {ro(j.name)} 출근하기
+                  </Link>
+                  {s && (
+                    <Link
+                      to={`/journal/${j.id}`}
+                      className="rounded-full border-2 border-[#1B2559] bg-white px-5 py-2.5 font-semibold shadow-[3px_3px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
+                    >
+                      퇴근 일지 보기
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </main>
   );
 }

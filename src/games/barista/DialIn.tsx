@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from "react";
+import type { StageProps } from "../types";
+import { Btn, Callout, Panel } from "../ui";
+
+const SPEED = 250; // 화면 1초 = 게임 속 1초를 250ms로 빠르게
+const MAX_TRY = 4;
+type Try = { grind: number; sec: number; gram: number; taste: string; ok: boolean };
+
+function taste(sec: number, gram: number) {
+  const parts: string[] = [];
+  if (sec < 22) parts.push("시고 싱거워요. 물이 너무 빨리 빠졌어요");
+  else if (sec > 32) parts.push("쓰고 텁텁해요. 물이 너무 오래 머물렀어요");
+  if (gram < 30) parts.push("양이 적어 너무 진해요");
+  else if (gram > 42) parts.push("양이 많아 묽어요");
+  return parts.length ? parts.join(", ") + "." : "새콤달콤 균형이 좋아요!";
+}
+
+export default function DialIn({ change, note, done, mem }: StageProps) {
+  // 오늘 원두 상태: 맞는 분쇄도가 날마다 조금씩 달라진다
+  const offset = useRef<number>((mem.dialOffset as number) ?? (mem.dialOffset = Math.floor(Math.random() * 5) - 2)).current;
+  const [grind, setGrind] = useState(3);
+  const [running, setRunning] = useState(false);
+  const [sec, setSec] = useState(0);
+  const [gram, setGram] = useState(0);
+  const [tries, setTries] = useState<Try[]>([]);
+  const t0 = useRef(0);
+  const finished = tries.some((t) => t.ok) || tries.length >= MAX_TRY;
+
+  const shotTime = 4 + grind * 3.5 + offset * 2; // 36g 나오는 데 걸리는 시간
+  const rate = 36 / shotTime;
+
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => {
+      const s = (Date.now() - t0.current) / SPEED;
+      setSec(s);
+      setGram(Math.max(0, (s - 4) * rate * (shotTime / (shotTime - 4))));
+      if (s > 60) setRunning(false);
+    }, 50);
+    return () => window.clearInterval(t);
+  }, [running, rate, shotTime]);
+
+  const pull = () => {
+    setSec(0);
+    setGram(0);
+    t0.current = Date.now();
+    setRunning(true);
+  };
+
+  const stop = () => {
+    setRunning(false);
+    const g = Math.round(gram);
+    const s = Math.round(sec);
+    const ok = s >= 22 && s <= 32 && g >= 30 && g <= 42;
+    const next = [...tries, { grind, sec: s, gram: g, taste: taste(s, g), ok }];
+    setTries(next);
+    change({ hp: -2 });
+    if (ok) {
+      change({ perf: next.length === 1 ? 15 : 10 });
+      note("good", `${next.length}번 만에 오늘 원두에 맞는 에스프레소 맛을 찾았어요.`);
+    } else if (next.length >= MAX_TRY) {
+      change({ perf: -8, stress: 8 });
+      note("bad", "오픈 전까지 에스프레소 맛을 맞추지 못해 손님에게 아쉬운 맛을 냈어요.");
+    }
+  };
+
+  const last = tries[tries.length - 1];
+  const cupFill = Math.min(100, (gram / 50) * 100);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Panel>
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
+          <div className="flex flex-col items-center">
+            <div className="h-10 w-28 rounded-t-lg border-2 border-[#1B2559] bg-[#C9CED8]" aria-hidden />
+            <div className={`h-6 w-1.5 ${running && sec > 4 ? "bg-[#6B3E26]" : "bg-transparent"}`} aria-hidden />
+            <div className="relative h-24 w-20 overflow-hidden rounded-b-2xl border-2 border-[#1B2559] bg-white" aria-hidden>
+              <div className="absolute inset-x-0 border-t-2 border-dashed border-[#3A7BFF]" style={{ bottom: `${(36 / 50) * 100}%` }} />
+              <div className="absolute inset-x-0 bottom-0 bg-[#6B3E26]" style={{ height: `${cupFill}%` }} />
+            </div>
+            <p className="mt-1 text-xs text-[#1B2559]/60">파란 선이 36g</p>
+          </div>
+          <div className="flex-1">
+            <div className="flex gap-6 text-center sm:text-left">
+              <div>
+                <p className="text-sm text-[#1B2559]/70">추출 시간</p>
+                <p className="font-display text-4xl tabular-nums">{Math.floor(sec)}초</p>
+              </div>
+              <div>
+                <p className="text-sm text-[#1B2559]/70">나온 양</p>
+                <p className="font-display text-4xl tabular-nums">{Math.round(gram)}g</p>
+              </div>
+            </div>
+            <p className="mt-2 text-sm text-[#1B2559]/70">목표: 22~32초 동안 30~42g. 화면 시계는 실제보다 빨리 흘러요.</p>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <label htmlFor="grind" className="font-semibold">
+            원두 분쇄도: {grind} ({grind <= 3 ? "굵게" : grind >= 7 ? "곱게" : "중간"})
+          </label>
+          <input
+            id="grind"
+            type="range"
+            min={1}
+            max={9}
+            value={grind}
+            disabled={running || finished}
+            onChange={(e) => setGrind(Number(e.target.value))}
+            className="mt-2 w-full accent-[#3A7BFF]"
+          />
+          <div className="flex justify-between text-sm text-[#1B2559]/60">
+            <span>굵게 (물이 빨리 빠져요)</span>
+            <span>곱게 (물이 천천히 빠져요)</span>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          {!running ? (
+            <Btn tone="primary" onClick={pull} disabled={finished}>
+              추출 시작 ({tries.length + 1}번째 / {MAX_TRY})
+            </Btn>
+          ) : (
+            <Btn tone="on" onClick={stop}>
+              추출 멈추기
+            </Btn>
+          )}
+        </div>
+      </Panel>
+
+      {last && (
+        <Callout tone={last.ok ? "good" : "bad"} title={`맛보기 ${tries.length}번째`}>
+          분쇄도 {last.grind}, {last.sec}초, {last.gram}g: {last.taste}
+          {!last.ok && !finished && (
+            <p className="mt-1 font-semibold">
+              {last.sec < 22 ? "원두를 더 곱게 갈아 보세요." : last.sec > 32 ? "원두를 더 굵게 갈아 보세요." : "시간은 좋아요. 파란 선 근처에서 멈춰 보세요."}
+            </p>
+          )}
+        </Callout>
+      )}
+
+      {finished && (
+        <Btn tone="primary" onClick={done} className="self-end">
+          가게 문 열기
+        </Btn>
+      )}
+    </div>
+  );
+}

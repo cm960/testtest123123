@@ -23,7 +23,7 @@
 @theme static {
   /* --- families ------------------------------------------------------------------ */
   --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
-  --font-display: var(--font-body);
+  --font-display: "Bagel Fat One", var(--font-body);
   --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-sans: var(--font-body);
 
@@ -300,3 +300,16 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
   .owner-fade { animation: owner-fade-in 0.2s ease-out; }
   @media (min-width: 900px) { .owner-sheet { animation-name: owner-panel-in; } }
 }
+
+/* 직업 체험 게임 효과 */
+@keyframes pop-up { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
+.pop { animation: pop-up 0.9s ease-out forwards; }
+@keyframes shake-x { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+.shake { animation: shake-x 0.35s ease-in-out; }
+@keyframes flicker { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12) translateY(-2px); } }
+.flicker { display: inline-block; animation: flicker 0.5s ease-in-out infinite; }
+@keyframes wave { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+.wave { display: inline-block; animation: wave 0.6s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes stamp-in { from { transform: scale(1.8) rotate(-20deg); opacity: 0; } to { transform: scale(1) rotate(-8deg); opacity: 1; } }
+.stamp { animation: stamp-in 0.45s cubic-bezier(.2,1.4,.4,1) forwards; }
+@media (prefers-reduced-motion: reduce) { .pop, .shake, .flicker, .wave, .stamp { animation: none; } .stamp { transform: rotate(-8deg); } }
