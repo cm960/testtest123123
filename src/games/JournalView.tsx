@@ -1,23 +1,48 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import type { Job } from "./jobs";
 import type { Journal } from "./store";
 import { josa, type Stage } from "./types";
 import { Btn, Callout, Meter, Panel } from "./ui";
 
-/** 점수는 처음부터 보이고, 도장이 찍히는 순간 한 번 통통 튄다 */
-function useScoreBump(delayMs: number) {
-  const [bump, setBump] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setBump(true), delayMs);
-    return () => window.clearTimeout(t);
-  }, [delayMs]);
-  return bump;
+/** 직업 색을 도장 잉크처럼 진하게 */
+function ink(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.round(v * 0.55);
+  return `rgb(${f(n >> 16)} ${f((n >> 8) & 255)} ${f(n & 255)})`;
+}
+
+/** 고무도장: 두 겹 테두리, 둘레 글씨, 가운데 등급 */
+function Stamp({ job, grade, dateText }: { job: Job; grade: string; dateText: string }) {
+  const c = ink(job.color);
+  const ring = "직업 체험 놀이터 · 퇴근 확인 · 직업 체험 놀이터 · 퇴근 확인 · ";
+  return (
+    <svg viewBox="0 0 200 200" className="size-full" role="img" aria-label={`${grade} 도장`} style={{ color: c, mixBlendMode: "multiply" }}>
+      <defs>
+        <filter id="ink-grain" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+        </filter>
+        <path id="ring-path" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
+      </defs>
+      <g fill="none" stroke="currentColor" filter="url(#ink-grain)">
+        <circle cx="100" cy="100" r="95" strokeWidth="6" />
+        <circle cx="100" cy="100" r="66" strokeWidth="2.5" />
+      </g>
+      <text fill="currentColor" fontSize="13.5" fontWeight="800" letterSpacing="1.5" filter="url(#ink-grain)">
+        <textPath href="#ring-path" startOffset="0">{ring}</textPath>
+      </text>
+      <g fill="currentColor" textAnchor="middle" filter="url(#ink-grain)">
+        <text x="100" y="92" fontSize="40">{job.emoji}</text>
+        <text x="100" y="124" fontSize="22" fontWeight="900" className="font-display">{grade}</text>
+        <text x="100" y="146" fontSize="11" fontWeight="700">{dateText}</text>
+      </g>
+    </svg>
+  );
 }
 
 /** 퇴근 일지 첫 장: 종이 카드 위에 도장이 찍히고 점수가 올라간다 */
 function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; journal: Journal; stages: Stage[]; isBest?: boolean; dateText: string }) {
-  const bump = useScoreBump(950);
   const c = journal.score >= 70 ? "#1E8E55" : journal.score >= 50 ? "#E09B00" : "#E0412E";
   const msg = journal.score >= 70 ? "아주 잘했어요!" : journal.score >= 50 ? "꽤 잘했어요" : "다음엔 더 잘할 수 있어요";
   return (
@@ -25,10 +50,10 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
       <article className="overflow-hidden rounded-3xl border-2 border-[#1B2559] bg-white shadow-[6px_6px_0_#1B2559]">
         <div className="h-3" style={{ background: job.color }} />
         <div className="px-6 pb-6 pt-5 sm:px-8">
-          <p className="pr-24 text-sm font-semibold text-[#1B2559]/60 sm:pr-32">
+          <p className="pr-32 text-sm font-semibold text-[#1B2559]/60 sm:pr-40">
             {dateText} · {job.place}
           </p>
-          <h1 className="mt-1 pr-24 font-display text-3xl tracking-[-0.02em] sm:pr-36 sm:text-4xl">{job.name} 퇴근 일지</h1>
+          <h1 className="mt-1 pr-32 font-display text-3xl tracking-[-0.02em] sm:pr-40 sm:text-4xl">{job.name} 퇴근 일지</h1>
           <p className="mt-1 text-[#1B2559]/70">
             근무 {stages[0].time} ~ {stages[stages.length - 1].time} · {stages.length}가지 일
           </p>
@@ -37,7 +62,7 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
             <div>
               <p className="text-sm font-semibold text-[#1B2559]/60">오늘 점수</p>
               <p className="flex items-baseline gap-2">
-                <span className={`inline-block font-display text-7xl leading-none tabular-nums ${bump ? "score-bump" : ""}`} style={{ color: c }}>
+                <span className="score-slam inline-block font-display text-7xl leading-none tabular-nums" style={{ color: c }}>
                   {journal.score}
                 </span>
                 <span className="font-semibold text-[#1B2559]/50">/ 100</span>
@@ -55,11 +80,8 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
         </div>
       </article>
 
-      <div className="stamp-slam absolute -top-4 right-3 grid size-28 place-items-center rounded-full border-4 border-[#1B2559] text-center shadow-[3px_3px_0_#1B2559] sm:-top-6 sm:right-6 sm:size-32" style={{ background: job.color }}>
-        <div>
-          <span className="block text-4xl" aria-hidden>{job.emoji}</span>
-          <span className="block font-display text-base leading-tight">{journal.grade}</span>
-        </div>
+      <div className="stamp-slam absolute -top-5 right-2 size-32 sm:-top-7 sm:right-5 sm:size-40">
+        <Stamp job={job} grade={journal.grade} dateText={dateText} />
       </div>
       {isBest && (
         <span className="best-in absolute -bottom-3 left-6 rounded-full border-2 border-[#1B2559] bg-[#FFC93C] px-3 py-1 text-sm font-bold shadow-[2px_2px_0_#1B2559]">
