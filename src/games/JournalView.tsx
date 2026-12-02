@@ -12,30 +12,37 @@ function ink(hex: string) {
   return `rgb(${f(n >> 16)} ${f((n >> 8) & 255)} ${f(n & 255)})`;
 }
 
-/** 고무도장: 두 겹 테두리, 둘레 글씨, 가운데 등급 */
+/** 고무도장: 바깥 굵은 테두리, 점선 띠, 위아래 둥근 글씨, 별, 가운데 등급 */
 function Stamp({ job, grade, dateText }: { job: Job; grade: string; dateText: string }) {
   const c = ink(job.color);
-  const ring = "직업 체험 놀이터 · 퇴근 확인 · 직업 체험 놀이터 · 퇴근 확인 · ";
   return (
     <svg viewBox="0 0 200 200" className="size-full" role="img" aria-label={`${grade} 도장`} style={{ color: c, mixBlendMode: "multiply" }}>
       <defs>
         <filter id="ink-grain" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" />
         </filter>
-        <path id="ring-path" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" />
+        <path id="arc-top" d="M30,100 A70,70 0 0,1 170,100" />
+        <path id="arc-bottom" d="M20,100 A80,80 0 0,0 180,100" />
       </defs>
-      <g fill="none" stroke="currentColor" filter="url(#ink-grain)">
-        <circle cx="100" cy="100" r="95" strokeWidth="6" />
-        <circle cx="100" cy="100" r="66" strokeWidth="2.5" />
-      </g>
-      <text fill="currentColor" fontSize="13.5" fontWeight="800" letterSpacing="1.5" filter="url(#ink-grain)">
-        <textPath href="#ring-path" startOffset="0">{ring}</textPath>
-      </text>
-      <g fill="currentColor" textAnchor="middle" filter="url(#ink-grain)">
-        <text x="100" y="92" fontSize="40">{job.emoji}</text>
-        <text x="100" y="124" fontSize="22" fontWeight="900" className="font-display">{grade}</text>
-        <text x="100" y="146" fontSize="11" fontWeight="700">{dateText}</text>
+      <g>
+        <g fill="none" stroke="currentColor" filter="url(#ink-grain)">
+          <circle cx="100" cy="100" r="96" strokeWidth="7" />
+          <circle cx="100" cy="100" r="87" strokeWidth="2" strokeDasharray="2 4" />
+          <circle cx="100" cy="100" r="60" strokeWidth="3" />
+        </g>
+        <g fill="currentColor" fontWeight="800" textAnchor="middle">
+          <text fontSize="14">
+            <textPath href="#arc-top" startOffset="50%">★ 직업 체험 놀이터 ★</textPath>
+          </text>
+          <text fontSize="13.5">
+            <textPath href="#arc-bottom" startOffset="50%">★ 하루 근무 완료 ★</textPath>
+          </text>
+                    <text x="100" y="92" fontSize="42">{job.emoji}</text>
+          <text x="100" y="124" fontSize="25" fontWeight="900" className="font-display" letterSpacing="1">{grade}</text>
+          <line x1="62" y1="132" x2="138" y2="132" stroke="currentColor" strokeWidth="1.5" />
+          <text x="100" y="145" fontSize="9.5" fontWeight="700">{dateText}</text>
+        </g>
       </g>
     </svg>
   );
@@ -50,10 +57,10 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
       <article className="overflow-hidden rounded-3xl border-2 border-[#1B2559] bg-white shadow-[6px_6px_0_#1B2559]">
         <div className="h-3" style={{ background: job.color }} />
         <div className="px-6 pb-6 pt-5 sm:px-8">
-          <p className="pr-32 text-sm font-semibold text-[#1B2559]/60 sm:pr-40">
+          <p className="pr-36 text-sm font-semibold text-[#1B2559]/60 sm:pr-48">
             {dateText} · {job.place}
           </p>
-          <h1 className="mt-1 pr-32 font-display text-3xl tracking-[-0.02em] sm:pr-40 sm:text-4xl">{job.name} 퇴근 일지</h1>
+          <h1 className="mt-1 pr-36 font-display text-3xl tracking-[-0.02em] sm:pr-48 sm:text-4xl">{job.name} 퇴근 일지</h1>
           <p className="mt-1 text-[#1B2559]/70">
             근무 {stages[0].time} ~ {stages[stages.length - 1].time} · {stages.length}가지 일
           </p>
@@ -80,7 +87,7 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
         </div>
       </article>
 
-      <div className="stamp-slam absolute -top-5 right-2 size-32 sm:-top-7 sm:right-5 sm:size-40">
+      <div className="stamp-slam absolute -top-6 right-1 size-36 sm:-top-9 sm:right-4 sm:size-48">
         <Stamp job={job} grade={journal.grade} dateText={dateText} />
       </div>
       {isBest && (
