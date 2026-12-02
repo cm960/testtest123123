@@ -302,8 +302,8 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
 }
 
 /* 직업 체험 게임 효과 */
-@keyframes pop-up { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }
-.pop { animation: pop-up 0.9s ease-out forwards; }
+@keyframes pop-up { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+.pop { animation: pop-up 1.4s ease-out forwards; }
 @keyframes shake-x { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
 .shake { animation: shake-x 0.35s ease-in-out; }
 @keyframes flicker { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12) translateY(-2px); } }
@@ -313,3 +313,12 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
 @keyframes stamp-in { from { transform: scale(1.8) rotate(-20deg); opacity: 0; } to { transform: scale(1) rotate(-8deg); opacity: 1; } }
 .stamp { animation: stamp-in 0.45s cubic-bezier(.2,1.4,.4,1) forwards; }
 @media (prefers-reduced-motion: reduce) { .pop, .shake, .flicker, .wave, .stamp { animation: none; } .stamp { transform: rotate(-8deg); } }
+@keyframes slide-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.slide-in { animation: slide-in 0.4s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes result-in { 0% { opacity: 0; transform: scale(0.85); } 60% { transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+.result-in { animation: result-in 0.45s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes bounce-y { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+.bounce { display: inline-block; animation: bounce-y 0.7s ease-in-out 2; }
+@keyframes meter-flash { 0% { box-shadow: 0 0 0 0 rgba(58,123,255,.6); } 100% { box-shadow: 0 0 0 10px rgba(58,123,255,0); } }
+.meter-flash { animation: meter-flash 0.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .slide-in, .result-in, .bounce, .meter-flash { animation: none; } }

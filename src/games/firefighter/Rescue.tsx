@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { pick, shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 const COLS = 4;
 const ROWS = 3;
@@ -19,7 +19,7 @@ type G = {
   carry: string | null;
   air: number;
   saved: string[];
-  msg: { tone: "good" | "bad" | "info"; text: string } | null;
+  msg: { tone: "good" | "bad" | "info"; title: string; text?: string } | null;
   over: null | "exit" | "out";
 };
 
@@ -78,12 +78,12 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
         const from = pick(spreadFrom);
         const to = pick(neighbors(from).filter(canIgnite));
         fire[to] = 1;
-        text = "불이 옆방으로 번졌어요! 서둘러요.";
+        text = "불이 옆방으로 번졌어요!";
       } else if (growable.length) {
         fire[pick(growable)] = 2;
-        text = "불길이 더 세졌어요.";
+        text = "불길이 더 세졌어요!";
       } else return;
-      put({ ...cur, fire, msg: { tone: "bad", text } });
+      put({ ...cur, fire, msg: { tone: "bad", title: text, text: "서둘러요!" } });
     }, SPREAD_MS);
     return () => window.clearInterval(t);
   }, [g.over]);
@@ -120,7 +120,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
       const fire = [...cur.fire];
       fire[i] -= 1;
       change({ hp: -1, ...(fire[i] === 0 ? { perf: 2 } : {}) });
-      after({ ...cur, fire, air: cur.air - 4, msg: { tone: fire[i] === 0 ? "good" : "info", text: fire[i] === 0 ? "💦 불을 껐어요! 이제 들어갈 수 있어요." : "💦 불길이 약해졌어요. 한 번 더!" } });
+      after({ ...cur, fire, air: cur.air - 4, msg: fire[i] === 0 ? { tone: "good", title: "불을 껐어요!", text: "이제 들어갈 수 있어요." } : { tone: "info", title: "불길이 약해졌어요", text: "한 번 더 뿌려요!" } });
       return;
     }
     const seen = [...cur.seen];
@@ -134,11 +134,11 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     if (p && !carry) {
       carry = p;
       people[i] = null;
-      msg = { tone: "good", text: `${p} 사람을 찾았어요! "괜찮아요, 소방관이에요." 출구로 모셔 가요.` };
+      msg = { tone: "good", title: `${p} 사람을 찾았어요!`, text: "출구로 모셔 가요." };
     } else if (p && carry) {
-      msg = { tone: "info", text: `${p} 여기에도 사람이 있어요. 한 명씩만 모실 수 있으니 먼저 밖으로 나갔다 와요.` };
+      msg = { tone: "info", title: `${p} 여기도 사람이!`, text: "한 명씩만 모실 수 있어요. 먼저 나갔다 와요." };
     } else if (i === EXIT && carry) {
-      msg = { tone: "info", text: "출구예요. '밖으로 데리고 나가기'를 눌러요." };
+      msg = { tone: "info", title: "출구 도착!", text: "'밖으로 데리고 나가기'를 눌러요." };
     }
     change({ hp: carry ? -2 : -1 });
     after({ ...cur, seen, heard, people, carry, pos: i, air: cur.air - (cur.carry ? 8 : 5), msg });
@@ -150,15 +150,17 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     const found = neighbors(cur.pos).filter((n) => cur.people[n]);
     const heard = [...cur.heard];
     found.forEach((n) => (heard[n] = true));
-    const text = found.length ? `🗣️ ${found.map((n) => dirName(cur.pos, n)).join(", ")} 방에서 "살려 주세요!" 소리가 들려요.` : "📣 대답이 없어요. 바로 옆방에는 사람이 없는 것 같아요.";
-    after({ ...cur, heard, air: cur.air - 2, msg: { tone: found.length ? "good" : "info", text } });
+    const msg: G["msg"] = found.length
+      ? { tone: "good", title: "\"살려 주세요!\"", text: `${found.map((n) => dirName(cur.pos, n)).join(", ")} 방에서 소리가 나요.` }
+      : { tone: "info", title: "대답이 없어요", text: "옆방엔 사람이 없어요." };
+    after({ ...cur, heard, air: cur.air - 2, msg });
   };
 
   const bringOut = () => {
     const cur = gRef.current;
     if (cur.over || cur.pos !== EXIT || !cur.carry) return;
     change({ perf: 10 });
-    put({ ...cur, saved: [...cur.saved, cur.carry], carry: null, msg: { tone: "good", text: `${cur.carry} 구조 성공! 밖에서 구급대원이 돌봐 줘요.` } });
+    put({ ...cur, saved: [...cur.saved, cur.carry], carry: null, msg: { tone: "good", title: `${cur.carry} 구조 성공!`, text: "구급대원에게 넘겼어요." } });
   };
 
   const escape = () => {
@@ -172,22 +174,18 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     return (
       <div className="flex flex-col gap-4">
         {g.over === "out" ? (
-          <Callout tone="bad" title="공기가 다 떨어졌어요">
-            숨이 차서 더 움직일 수 없었어요. 무전을 들은 동료가 달려와 나를 밖으로 데리고 나왔어요. 진짜 현장에서는 공기 경보가 울리면 바로 나와야 해요.
-          </Callout>
+          <Result tone="bad" title="공기가 떨어졌어요!" emoji="😵">
+            동료가 나를 끌어냈어요. 경보가 울리면 바로 나와야 해요.
+          </Result>
         ) : (
-          <Callout tone={g.saved.length === 3 ? "good" : "info"} title="건물 밖으로 탈출했어요">
-            {g.air <= ALARM ? "공기 경보를 듣고 제때 나왔어요. 나를 지켜야 다른 사람도 구할 수 있어요." : `공기가 ${g.air} 남았을 때 나왔어요.`}
-          </Callout>
+          <Result tone={g.saved.length === 3 ? "good" : "info"} title={g.saved.length === 3 ? "모두 구조 완료!" : "무사히 탈출!"} emoji="🚪">
+            {g.air <= ALARM ? "경보를 듣고 제때 나왔어요." : `공기 ${g.air} 남기고 나왔어요.`}
+          </Result>
         )}
         <Panel>
           <p className="font-bold">내가 구한 사람 {g.saved.length}명</p>
           <p className="mt-1 text-3xl" aria-hidden>{g.saved.length ? g.saved.join(" ") : "–"}</p>
-          {left > 0 && (
-            <p className="mt-2 leading-relaxed break-keep">
-              남은 {left}명은 새 공기통을 멘 동료 팀이 들어가 모두 무사히 구조했어요. 소방관은 혼자가 아니라 팀으로 일해요.
-            </p>
-          )}
+          {left > 0 && <p className="mt-2 break-keep">남은 {left}명은 동료 팀이 구조했어요. 소방관은 팀으로 일해요.</p>}
         </Panel>
         <Btn tone="primary" onClick={done} className="self-end">
           현장 정리하기
@@ -200,8 +198,19 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
   const atExit = g.pos === EXIT;
   const airColor = g.air > 60 ? "#2BB673" : g.air > ALARM ? "#F5A623" : "#E0412E";
 
+  const task = alarm
+    ? "🚨 지금 바로 출구로 가서 탈출해요"
+    : g.carry
+      ? atExit
+        ? "🚪 '밖으로 데리고 나가기'를 눌러요"
+        : `${g.carry} 업었어요. 왼쪽 아래 출구로 가요`
+      : g.saved.length === 3
+        ? "🎉 모두 구했어요! 출구에서 탈출해요"
+        : "🔍 방을 눌러 이동하며 사람을 찾아요";
+
   return (
     <div className="flex flex-col gap-3">
+      <p className="font-bold">{task}</p>
       <Panel className="p-3 sm:p-4">
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-bold">🎒 공기호흡기 공기량</span>
@@ -260,9 +269,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
         </div>
       </div>
 
-      <p className="text-sm leading-relaxed text-[#1B2559]/70 break-keep">
-        흰 테두리 방을 눌러 움직여요(공기 −5, 사람을 업으면 −8). 불난 방을 누르면 물을 뿌려요(−4). 사람을 찾으면 출구로 모셔 와요.
-      </p>
+      <p className="text-sm text-[#1B2559]/70 break-keep">흰 테두리 방 = 이동, 🔥 방 = 물 뿌리기. 움직일 때마다 공기가 줄어요.</p>
 
       <div className="grid grid-cols-2 gap-2">
         <Btn onClick={shout} className="px-2">
@@ -280,7 +287,11 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
       </div>
       {!atExit && <p className="text-xs text-[#1B2559]/60">탈출하려면 왼쪽 아래 출구로 돌아와요.</p>}
 
-      {g.msg && <Callout tone={g.msg.tone}>{g.msg.text}</Callout>}
+      {g.msg && (
+        <Result key={g.msg.title + g.air} tone={g.msg.tone} title={g.msg.title} emoji={g.msg.tone === "good" ? "✨" : g.msg.tone === "bad" ? "⚠️" : "👀"}>
+          {g.msg.text}
+        </Result>
+      )}
     </div>
   );
 }

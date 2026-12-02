@@ -50,9 +50,44 @@ export function Meter({ label, value, color, warn }: { label: string; value: num
         <span className="truncate font-semibold">{label}</span>
         <span className={`tabular-nums ${warn ? "font-bold text-[#E0412E]" : "text-[#1B2559]/70"}`}>{Math.round(value)}</span>
       </div>
-      <div className="mt-1 h-2.5 overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
+      <div key={Math.round(value)} className="meter-flash mt-1 h-2.5 overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
         <div className="h-full transition-[width] duration-500" style={{ width: `${value}%`, background: color }} />
       </div>
     </div>
+  );
+}
+
+/** 큰 결과 배너. 잘했는지 못했는지 한눈에. */
+export function Result({ tone, title, children, emoji }: { tone: "good" | "bad" | "info"; title?: string; emoji?: string; children?: ReactNode }) {
+  const c =
+    tone === "good"
+      ? { bg: "bg-[#1E8E55] text-white", e: "🎉", t: "잘했어요!" }
+      : tone === "bad"
+        ? { bg: "bg-[#E0412E] text-white", e: "😮", t: "아쉬워요" }
+        : { bg: "bg-[#FFC93C] text-[#1B2559]", e: "👀", t: "그럭저럭" };
+  return (
+    <div role="status" className={`result-in flex items-center gap-4 rounded-3xl border-2 border-[#1B2559] p-4 shadow-[4px_4px_0_#1B2559] ${c.bg}`}>
+      <span className="bounce shrink-0 text-5xl" aria-hidden>
+        {emoji ?? c.e}
+      </span>
+      <div className="min-w-0">
+        <p className="font-display text-2xl leading-tight">{title ?? c.t}</p>
+        {children && <div className="mt-1 leading-relaxed">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** 지금 할 일. 단계 시작에 짧게. */
+export function Todo({ items }: { items: string[] }) {
+  return (
+    <ol className="grid gap-2">
+      {items.map((t, i) => (
+        <li key={t} className="slide-in flex items-center gap-3 rounded-2xl border-2 border-[#1B2559] bg-white px-4 py-3 shadow-[3px_3px_0_#1B2559]" style={{ animationDelay: `${i * 90}ms` }}>
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#3A7BFF] font-display text-white">{i + 1}</span>
+          <span className="font-semibold">{t}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

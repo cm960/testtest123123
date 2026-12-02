@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pick, shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Callout, Panel, Result } from "../ui";
 
 type Tag = "fragile" | "heavy" | "fresh";
 type Box = { id: number; town: string; num: number; tag?: Tag; mine: boolean };
@@ -196,9 +196,9 @@ export default function Sort({ change, note, done, mem }: StageProps) {
         {last && <Callout tone={last.ok ? "good" : "bad"}>{last.text}</Callout>}
         {part === "beltDone" && (
           <>
-            <Callout tone={missed ? "info" : "good"} title="분류 끝">
-              내 구역 상자 {grabbed.length}개를 꺼냈어요. {missed ? `놓친 상자는 ${missed}개예요.` : "놓친 상자 없이 다 찾았어요!"}
-            </Callout>
+            <Result tone={missed ? "info" : "good"} title={missed ? `분류 끝! ${missed}개 놓쳤어요` : "분류 끝! 하나도 안 놓쳤어요"}>
+              내 구역 상자 {grabbed.length}개를 꺼냈어요.
+            </Result>
             {grabbed.length ? (
               <Btn tone="primary" onClick={() => setPart("load")} className="self-end">
                 트럭에 싣기
@@ -254,9 +254,9 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       {loadMsg && <Callout tone={loadMsg.ok ? "good" : "bad"}>{loadMsg.text}</Callout>}
       {part === "end" && (
         <>
-          <Callout tone="good" title="출발 준비 끝">
-            상자 {grabbed.length}개를 트럭에 다 실었어요. 이제 어느 길로 돌지 정해요.
-          </Callout>
+          <Result tone={loadBad.current.heavyUp || loadBad.current.fragileDown || !grabbed.length ? "info" : "good"} title="출발 준비 끝" emoji="🚚">
+            상자 {grabbed.length}개를 트럭에 실었어요.
+          </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             적재 마치기
           </Btn>

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 type Scene = { emoji: string; place: string; text: string; options: { t: string; ok: boolean }[]; why: string; miss: string };
 const scenes: Scene[] = [
@@ -13,7 +13,7 @@ const scenes: Scene[] = [
       { t: "컵에 물을 받아 냄비에 붓는다", ok: false },
       { t: "부채로 세게 부쳐 불을 날린다", ok: false },
     ],
-    why: "기름 불에 물을 부으면 뜨거운 기름이 튀면서 불이 더 커져요. 뚜껑이나 젖은 담요로 덮어 공기를 막고, 가스레인지 불도 꺼요.",
+    why: "기름 불에 물을 부으면 기름이 튀며 불이 더 커져요. 덮어서 공기를 막아요.",
     miss: "기름 냄비 불에는 물 대신 덮어서 공기를 막아야 해요.",
   },
   {
@@ -25,7 +25,7 @@ const scenes: Scene[] = [
       { t: "바로 물을 뿌린다", ok: false },
       { t: "손으로 플러그를 잡아 뽑는다", ok: false },
     ],
-    why: "전기가 흐르는 곳에 물을 뿌리면 감전될 수 있어요. 차단기로 전기를 먼저 끊고 소화기로 꺼요. 불붙은 플러그를 맨손으로 만지는 것도 위험해요.",
+    why: "전기가 흐르는 곳에 물을 뿌리면 감전돼요. 전기를 먼저 끊고 소화기로 꺼요.",
     miss: "전기 불에는 물보다 전기 차단이 먼저예요.",
   },
   {
@@ -37,7 +37,7 @@ const scenes: Scene[] = [
       { t: "모래를 한 줌만 뿌리고 나간다", ok: false },
       { t: "문을 활짝 열어 바람을 들인다", ok: false },
     ],
-    why: "종이나 나무처럼 흔한 물건이 타는 불은 물로 끄는 게 좋아요. 다 꺼진 것 같아도 속에 불씨가 남을 수 있어서 충분히 식혀요. 바람이 들면 불이 더 커져요.",
+    why: "종이·나무 불은 물로 꺼요. 속에 불씨가 남을 수 있어 충분히 식혀요.",
     miss: "종이·나무 불은 물로 충분히 꺼야 해요.",
   },
   {
@@ -49,7 +49,7 @@ const scenes: Scene[] = [
       { t: "환풍기 스위치를 켠다", ok: false },
       { t: "바로 물을 뿌린다", ok: false },
     ],
-    why: "가스가 계속 새어 나오면 불이 다시 붙어요. 밸브를 잠가 가스를 먼저 끊어요. 가스 냄새가 날 때 전기 스위치를 켜면 작은 불꽃이 생겨 위험해요.",
+    why: "가스가 계속 새면 불이 다시 붙어요. 밸브부터 잠그고, 스위치는 켜지 않아요.",
     miss: "가스 불은 밸브부터 잠가야 해요.",
   },
 ];
@@ -84,9 +84,9 @@ export default function FireType({ change, note, done }: StageProps) {
   if (end) {
     return (
       <div className="flex flex-col gap-4">
-        <Callout tone={rightRef.current >= 3 ? "good" : "info"} title={`${list.length}곳 중 ${rightRef.current}곳을 알맞게 판단했어요`}>
-          불마다 끄는 법이 달라요. 기름은 덮고, 전기는 끊고, 가스는 잠그고, 종이·나무는 물로 꺼요.
-        </Callout>
+        <Result tone={rightRef.current === list.length ? "good" : rightRef.current >= 2 ? "info" : "bad"} title={`${list.length}곳 중 ${rightRef.current}곳 정답!`} emoji="🧯">
+          기름은 덮고, 전기는 끊고, 가스는 잠그고, 종이·나무는 물로!
+        </Result>
         <Btn tone="primary" onClick={done} className="self-end">
           안으로 들어가기
         </Btn>
@@ -100,6 +100,7 @@ export default function FireType({ change, note, done }: StageProps) {
       <p className="text-sm text-[#1B2559]/70">
         현장 {i + 1} / {list.length}
       </p>
+      <p className="font-bold">🔥 무엇이 타는지 보고 끄는 법을 골라요</p>
       <Panel>
         <div className="flex gap-4">
           <span className="text-5xl" aria-hidden>{s.emoji}</span>
@@ -119,9 +120,9 @@ export default function FireType({ change, note, done }: StageProps) {
         </div>
       ) : (
         <>
-          <Callout tone={o.ok ? "good" : "bad"} title={o.ok ? "불이 잡혔어요!" : "앗, 불이 더 커질 뻔했어요"}>
+          <Result tone={o.ok ? "good" : "bad"} title={o.ok ? "불이 잡혔어요!" : "불이 더 커졌어요!"} emoji={o.ok ? "💧" : "🔥"}>
             {s.why}
-          </Callout>
+          </Result>
           <Btn tone="primary" onClick={next} className="self-end">
             {i + 1 >= list.length ? "판단 마치기" : "다음 방"}
           </Btn>

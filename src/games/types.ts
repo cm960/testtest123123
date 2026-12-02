@@ -20,7 +20,8 @@ export type StageProps = {
 export type Stage = {
   time: string; // "07:30"
   title: string; // "오픈 준비"
-  brief: string; // 이 단계에서 할 일 한두 문장
+  brief: string; // 이 단계에서 할 일 한 문장
+  goals?: string[]; // 할 일 2~3개, 짧게
   tip: string; // 단계가 끝난 뒤 '현장 한마디'
   Comp: (p: StageProps) => ReactNode;
 };

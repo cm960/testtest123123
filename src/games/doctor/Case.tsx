@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Callout, Panel, Result } from "../ui";
 import type { CaseData } from "./cases";
 
 type Step = "ask" | "test" | "dx" | "tx" | "explain" | "end";
@@ -101,6 +101,18 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
   };
 
   const cur = steps.findIndex(([s]) => s === step);
+  const taskLine =
+    step === "ask"
+      ? `🗣️ 질문 ${limit}개를 골라 단서를 찾아요`
+      : step === "test"
+        ? "🧪 꼭 필요한 검사만 체크하고 '검사하기'"
+        : step === "dx"
+          ? "🔎 단서와 검사 결과로 병을 골라요"
+          : step === "tx"
+            ? "💊 알맞은 치료를 골라요"
+            : step === "explain"
+              ? `💬 ${data.explainTo}에게 설명할 말을 골라요`
+              : "✅ 진료가 끝났어요";
   const txPick = tx === null ? null : data.tx[tx];
   const exPick = ex === null ? null : data.explain[ex];
   const goodTx = data.tx.find((t) => t.correct)!;
@@ -119,6 +131,8 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
           </li>
         ))}
       </ol>
+
+      <p className="font-bold">{taskLine}</p>
 
       <Panel>
         <div className="flex gap-4">
@@ -157,9 +171,9 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
           )}
           <Panel>
             <p className="font-semibold">
-              무엇을 물어볼까요? ({asked.length} / {limit})
+              질문 {asked.length} / {limit}
             </p>
-            {limit < 3 && <p className="mt-1 text-sm font-semibold text-[#E0412E]">너무 피곤해서 질문을 하나 덜 할 수 있어요.</p>}
+            {limit < 3 && <p className="mt-1 text-sm font-semibold text-[#E0412E]">너무 피곤해서 질문을 하나 덜 해요.</p>}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {data.questions.map((q, i) => (
                 <Btn key={i} onClick={() => ask(i)} disabled={asked.includes(i) || asked.length >= limit} className="text-left">
@@ -169,9 +183,9 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
             </div>
           </Panel>
           {asked.length >= limit && (
-            <Callout tone={clues.length ? "good" : "bad"}>
-              {clues.length ? `단서 ${clues.length}개를 찾았어요. 이제 검사로 확인해 봐요.` : "중요한 단서를 찾지 못했어요. 검사 결과를 잘 살펴봐요."}
-            </Callout>
+            <Result tone={clues.length ? "good" : "bad"} title={clues.length ? `단서 ${clues.length}개 발견!` : "단서를 못 찾았어요"} emoji="🔎">
+              {clues.length ? "이제 검사로 확인해요." : "검사 결과를 잘 살펴봐요."}
+            </Result>
           )}
           <Btn tone="primary" onClick={toTest} disabled={!asked.length} className="self-end">
             검사하러 가기
@@ -182,7 +196,7 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
       {step === "test" && (
         <>
           <Panel>
-            <p className="font-semibold">어떤 검사를 할까요? 필요한 것만 골라요.</p>
+            <p className="font-semibold">필요한 검사만 골라요</p>
             <div className="mt-3 grid gap-2">
               {data.tests.map((t, i) => {
                 const sel = tests.has(i);
@@ -213,9 +227,15 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
             </Btn>
           ) : (
             <>
-              {missing.length === 0 && extra.length === 0 && <Callout tone="good" title="딱 필요한 검사만 했어요">검사 {minutes}분 만에 진단에 필요한 결과가 모두 나왔어요.</Callout>}
-              {extra.length > 0 && <Callout tone="bad" title="환자가 오래 기다렸어요">필요 없는 검사 때문에 시간이 더 걸리고 검사 비용도 늘었어요.</Callout>}
-              {missing.length > 0 && <Callout tone="bad" title="꼭 필요한 검사를 빠뜨렸어요">{missing.map((t) => t.name).join(", ")} 결과가 없어서 진단을 확신하기 어려워요.</Callout>}
+              {missing.length === 0 && extra.length === 0 ? (
+                <Result tone="good" title="딱 필요한 검사만!" emoji="🧪">
+                  {minutes}분 만에 결과가 다 나왔어요.
+                </Result>
+              ) : (
+                <Result tone="bad" title={missing.length ? "필요한 검사를 빠뜨렸어요" : "환자가 오래 기다렸어요"} emoji="🧪">
+                  {missing.length ? `${missing.map((t) => t.name).join(", ")} 결과가 없어요.` : "필요 없는 검사로 시간과 비용이 늘었어요."}
+                </Result>
+              )}
               <Btn tone="primary" onClick={() => setStep("dx")} className="self-end">
                 진단하러 가기
               </Btn>
@@ -226,9 +246,9 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
 
       {step === "dx" && (
         <>
-          {missing.length > 0 && <Callout tone="bad">⚠️ 필요한 검사 결과가 빠져 있어요. 맞혀도 칭찬이 조금 줄어요.</Callout>}
+          {missing.length > 0 && <Callout tone="bad">⚠️ 검사 결과가 빠져 있어 진단이 더 어려워요.</Callout>}
           <Panel>
-            <p className="font-semibold">단서와 검사 결과를 보고 진단을 골라요.</p>
+            <p className="font-semibold">무슨 병일까요?</p>
             <div className="mt-3 grid gap-2">
               {data.dx.map((d, i) => (
                 <Btn key={d.label} tone={dxOk && d.correct ? "on" : "plain"} onClick={() => pickDx(i)} disabled={dxOk || wrongDx.includes(i)} className="text-left">
@@ -238,15 +258,15 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
             </div>
           </Panel>
           {wrongDx.length > 0 && !dxOk && (
-            <Callout tone="bad" title="다시 생각해 봐요">
+            <Result key={wrongDx.length} tone="bad" title="틀렸어요. 다시!" emoji="❌">
               {data.dx[wrongDx[wrongDx.length - 1]].why}
-            </Callout>
+            </Result>
           )}
           {dxOk && (
             <>
-              <Callout tone="good" title={wrongDx.length ? "이제 맞혔어요" : "정확한 진단이에요"}>
+              <Result tone="good" title={wrongDx.length ? "이제 맞혔어요!" : "정확한 진단!"} emoji="🩺">
                 {data.dx.find((d) => d.correct)!.why}
-              </Callout>
+              </Result>
               <Btn tone="primary" onClick={() => setStep("tx")} className="self-end">
                 치료 정하기
               </Btn>
@@ -269,10 +289,10 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
           </Panel>
           {txPick && (
             <>
-              <Callout tone={txPick.correct ? "good" : "bad"} title={txPick.correct ? "알맞은 치료예요" : "아쉬운 치료예요"}>
+              <Result tone={txPick.correct ? "good" : "bad"} title={txPick.correct ? "알맞은 치료!" : "틀린 치료예요"} emoji="💊">
                 {txPick.why}
-                {!txPick.correct && <p className="mt-1 font-semibold">알맞은 치료: {goodTx.label}</p>}
-              </Callout>
+              </Result>
+              {!txPick.correct && <Callout title="알맞은 치료">{goodTx.label}</Callout>}
               <Btn tone="primary" onClick={() => setStep("explain")} className="self-end">
                 설명하러 가기
               </Btn>
@@ -296,19 +316,19 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
 
       {step === "end" && exPick && (
         <>
-          <Callout tone={exPick.kind === "good" ? "good" : "bad"} title={exPick.kind === "good" ? "잘 전달됐어요" : exPick.kind === "jargon" ? "환자가 이해하지 못했어요" : "설명이 너무 짧았어요"}>
+          <Result tone={exPick.kind === "good" ? "good" : "bad"} title={exPick.kind === "good" ? "잘 전달됐어요!" : exPick.kind === "jargon" ? "너무 어려웠어요" : "너무 짧았어요"} emoji="💬">
             {exPick.result}
-          </Callout>
-          <Callout tone={score >= 4 ? "good" : "info"} title={`진료 결과: 5개 중 ${score}개 잘했어요`}>
-            <ul className="space-y-0.5">
+          </Result>
+          <Result tone={score >= 4 ? "good" : score >= 2 ? "info" : "bad"} title={`진료 끝! 5개 중 ${score}개 성공`} emoji="🏁">
+            <ul className="mt-1 space-y-0.5 rounded-2xl bg-white/90 p-2 text-sm text-[#1B2559]">
               <li>{clues.length >= keyTotal ? "✅" : "▫️"} 문진 단서 {clues.length}개 찾기</li>
               <li>{!missing.length && !extra.length ? "✅" : "▫️"} 필요한 검사만 하기 ({minutes}분)</li>
               <li>{!wrongDx.length ? "✅" : "▫️"} 한 번에 진단하기{wrongDx.length ? ` (${wrongDx.length}번 틀림)` : ""}</li>
               <li>{txPick?.correct ? "✅" : "▫️"} 알맞은 치료 고르기</li>
               <li>{exPick.kind === "good" ? "✅" : "▫️"} 쉬운 말로 설명하기</li>
             </ul>
-            <p className="mt-2 font-semibold">{data.lesson}</p>
-          </Callout>
+          </Result>
+          <Callout title="기억해요">{data.lesson}</Callout>
           <Btn tone="primary" onClick={done} className="self-end">
             진료 마치기
           </Btn>

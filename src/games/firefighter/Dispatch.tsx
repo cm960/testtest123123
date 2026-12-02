@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 type Kind = "fire" | "rescue" | "ems";
 const kinds: [Kind, string][] = [
@@ -12,12 +12,12 @@ const kindName: Record<Kind, string> = { fire: "화재", rescue: "구조", ems: 
 
 type Call = { who: string; text: string; kind: Kind; why: string };
 const small: Call[] = [
-  { who: "📞 아파트 관리실", text: "엘리베이터가 층 사이에 멈췄는데 안에 사람이 갇혔어요!", kind: "rescue", why: "갇힌 사람을 꺼내는 일은 구조 출동이에요. 구조대가 장비로 문을 열어요." },
-  { who: "📞 손녀", text: "할아버지가 갑자기 쓰러지셨는데 숨을 잘 못 쉬세요.", kind: "ems", why: "아픈 사람을 응급처치하고 병원으로 옮기는 건 구급 출동이에요. 구급차가 바로 가요." },
-  { who: "📞 공원 관리인", text: "놀이터에서 아이가 넘어졌는데 팔이 많이 부었어요. 많이 아파해요.", kind: "ems", why: "다친 사람을 살피고 병원으로 데려가는 건 구급 출동이에요." },
-  { who: "📞 산책하던 시민", text: "강아지가 좁은 하수구 틈에 빠져서 못 나와요.", kind: "rescue", why: "빠지거나 갇힌 생명을 꺼내는 일도 구조 출동이에요. 소방관은 동물도 구해요." },
+  { who: "📞 아파트 관리실", text: "엘리베이터가 멈췄는데 안에 사람이 갇혔어요!", kind: "rescue", why: "갇힌 사람을 꺼내는 일은 구조 출동이에요." },
+  { who: "📞 손녀", text: "할아버지가 갑자기 쓰러지셨는데 숨을 잘 못 쉬세요.", kind: "ems", why: "아픈 사람을 병원으로 옮기는 건 구급 출동이에요." },
+  { who: "📞 공원 관리인", text: "놀이터에서 아이가 넘어져 팔이 많이 부었어요.", kind: "ems", why: "다친 사람을 살피고 병원에 데려가는 건 구급 출동이에요." },
+  { who: "📞 산책하던 시민", text: "강아지가 좁은 하수구 틈에 빠져서 못 나와요.", kind: "rescue", why: "갇힌 생명을 꺼내는 일은 구조 출동이에요. 동물도 구해요." },
 ];
-const bigFire: Call = { who: "📞 이웃 주민", text: "옆집 아파트 3층 주방에서 검은 연기가 나요! 탄 냄새도 심해요.", kind: "fire", why: "연기와 탄 냄새는 불이 났다는 신호예요. 화재 출동! 오늘의 큰 출동이에요." };
+const bigFire: Call = { who: "📞 이웃 주민", text: "옆집 아파트 3층 주방에서 검은 연기가 나요! 탄 냄새도 심해요.", kind: "fire", why: "연기와 탄 냄새는 불이 났다는 신호예요. 오늘의 큰 출동!" };
 
 type Gear = { id: string; emoji: string; name: string };
 const gear: Gear[] = [
@@ -112,6 +112,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
         <p className="text-sm text-[#1B2559]/70">
           상황실 신고 {ci + 1} / {calls.length}
         </p>
+        <p className="font-bold">📞 신고를 읽고 어떤 출동인지 골라요</p>
         <Panel className="bg-[#FFFDF2]">
           <p className="text-sm font-bold text-[#E0412E]">🚨 119 상황실</p>
           <p className="mt-1 text-sm text-[#1B2559]/70">{call.who}</p>
@@ -130,9 +131,9 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
           </>
         ) : (
           <>
-            <Callout tone={answer === call.kind ? "good" : "bad"} title={answer === call.kind ? `맞아요, ${kindName[call.kind]} 출동!` : `이건 ${kindName[call.kind]} 출동이에요`}>
+            <Result tone={answer === call.kind ? "good" : "bad"} title={answer === call.kind ? `정답! ${kindName[call.kind]} 출동` : `틀렸어요. ${kindName[call.kind]} 출동이에요`}>
               {call.why}
-            </Callout>
+            </Result>
             <Btn tone="primary" onClick={nextCall} className="self-end">
               {ci + 1 >= calls.length ? "출동 준비하기" : "다음 신고"}
             </Btn>
@@ -146,12 +147,10 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
     <div className="flex flex-col gap-4">
       <Panel>
         <div className="flex items-center justify-between gap-3">
-          <p className="font-bold">🔔 화재 출동! 장비를 갖춰요</p>
+          <p className="font-bold">🔔 화재 출동! 1번부터 순서대로 눌러요</p>
           <p className={`text-2xl font-bold tabular-nums ${elapsed > 15 ? "text-[#E0412E]" : ""}`}>{elapsed.toFixed(1)}초</p>
         </div>
-        <p className="mt-1 text-sm leading-relaxed text-[#1B2559]/70 break-keep">
-          훈련 때 배운 순서: 몸을 감싸는 옷 → 숨 쉬는 장비 → 얼굴 → 머리 → 손. 틀리면 2초가 더해져요.
-        </p>
+        <p className="mt-1 text-sm text-[#1B2559]/70 break-keep">옷 → 공기통 → 얼굴 → 머리 → 손. 틀리면 +2초.</p>
         <div className="mt-4 flex items-center gap-4">
           <span className="text-6xl" aria-hidden>🧑‍🚒</span>
           <ol className="grid flex-1 gap-1">
@@ -188,14 +187,9 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
         </div>
       ) : (
         <>
-          <Callout tone={final <= 15 ? "good" : final <= 25 ? "info" : "bad"} title={`${final.toFixed(1)}초 만에 출동 준비 끝!`}>
-            {final <= 15
-              ? "아주 빨라요! 몸에 익은 순서대로 장비를 갖췄어요."
-              : final <= 25
-                ? "출동했어요. 조금 더 연습하면 더 빨라질 거예요."
-                : "출동이 조금 늦었어요. 장비 순서를 몸에 익히면 더 빨라져요."}
-            {wrong > 0 && ` 순서를 ${wrong}번 헷갈렸어요.`}
-          </Callout>
+          <Result tone={final <= 15 ? "good" : final <= 25 ? "info" : "bad"} title={final <= 15 ? "번개처럼 빨라요!" : final <= 25 ? "출동 준비 끝" : "출동이 늦었어요"} emoji="🚒">
+            {final.toFixed(1)}초 걸렸어요.{wrong > 0 && ` 순서를 ${wrong}번 헷갈렸어요.`}
+          </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             소방차 타기
           </Btn>

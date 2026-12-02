@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Callout, Panel, Result } from "../ui";
 import { bestRoute, byId, depot, keepsRules, km, routeBlocks, stops } from "./data";
 
 type P = { x: number; y: number };
@@ -124,10 +124,12 @@ export default function Route({ change, note, done, mem }: StageProps) {
         </div>
       ) : (
         <>
-          <Callout tone={ok && extra <= 2 ? "good" : ok ? "info" : "bad"} title={`내 길 ${km(len)}km · 가장 짧은 길 ${km(best.blocks)}km`}>
-            {extra === 0 ? "가장 짧은 길을 찾았어요! " : `가장 짧은 길보다 ${km(extra)}km 더 길어요. `}
+          <Result tone={ok && extra <= 2 ? "good" : ok ? "info" : "bad"} title={extra === 0 ? "가장 짧은 길이에요!" : `가장 짧은 길보다 ${km(extra)}km 길어요`} emoji="🗺️">
+            내 길 {km(len)}km · 가장 짧은 길 {km(best.blocks)}km
+          </Result>
+          <Callout tone={ok ? "good" : "bad"}>
             {order.indexOf("fresh") < 2 ? "신선식품은 앞쪽에 넣었어요. " : "신선식품이 늦게 도착할 것 같아요. "}
-            {order[order.length - 1] === "late" ? "오후 2시 집도 마지막으로 잘 미뤘어요." : "오후 2시 집에 너무 일찍 가면 아무도 없을 거예요."}
+            {order[order.length - 1] === "late" ? "오후 2시 집도 마지막으로 잘 미뤘어요." : "오후 2시 집에 너무 일찍 가면 아무도 없어요."}
           </Callout>
           <p className="text-sm text-[#1B2559]/70">가장 짧은 길: {best.ids.map((id) => byId(id).name.split(" ").slice(-1)[0]).join(" → ")}</p>
           <Btn tone="primary" onClick={done} className="self-end">

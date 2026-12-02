@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 const SPEED = 250; // 화면 1초 = 게임 속 1초를 250ms로 빠르게
 const MAX_TRY = 4;
@@ -129,14 +129,14 @@ export default function DialIn({ change, note, done, mem }: StageProps) {
       </Panel>
 
       {last && (
-        <Callout tone={last.ok ? "good" : "bad"} title={`맛보기 ${tries.length}번째`}>
-          분쇄도 {last.grind}, {last.sec}초, {last.gram}g: {last.taste}
+        <Result key={tries.length} tone={last.ok ? "good" : "bad"} title={last.ok ? "맛이 딱 맞아요!" : `${tries.length}번째: 아직이에요`}>
+          {last.sec}초, {last.gram}g. {last.taste}
           {!last.ok && !finished && (
             <p className="mt-1 font-semibold">
               {last.sec < 22 ? "원두를 더 곱게 갈아 보세요." : last.sec > 32 ? "원두를 더 굵게 갈아 보세요." : "시간은 좋아요. 파란 선 근처에서 멈춰 보세요."}
             </p>
           )}
-        </Callout>
+        </Result>
       )}
 
       {finished && (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { pick, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 type Base = "water" | "milk" | "soy";
 type Syrup = "none" | "vanilla" | "choco";
@@ -152,9 +152,9 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   if (finished) {
     return (
       <div className="flex flex-col gap-4">
-        <Callout tone={lost ? "info" : "good"} title="점심 피크가 지나갔어요">
-          음료 {served}잔을 만들었고, 기다리다 떠난 손님은 {lost}명이에요.
-        </Callout>
+        <Result tone={lost ? "info" : "good"} title={lost ? "점심 피크 끝! 떠난 손님이 있어요" : "점심 피크 끝! 한 명도 안 놓쳤어요"}>
+          음료 {served}잔 완성, 떠난 손님 {lost}명
+        </Result>
         <Btn tone="primary" onClick={done} className="self-end">
           한숨 돌리기
         </Btn>
@@ -227,7 +227,9 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
         )}
       </Panel>
       {last && (
-        <Callout tone={last.ok ? "good" : "bad"}>{last.text}</Callout>
+        <Result key={served} tone={last.ok ? "good" : "bad"} title={last.ok ? "완벽한 한 잔!" : "주문과 달라요"}>
+          {last.text}
+        </Result>
       )}
     </div>
   );

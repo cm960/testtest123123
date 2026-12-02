@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 const patients = [
-  { id: "chest", emoji: "🧔", who: "50대 아저씨", text: "가슴이 쥐어짜듯 아프고 식은땀을 흘려요.", rank: 1, why: "심장 혈관이 막히는 병(심근경색)일 수 있어요. 늦으면 생명이 위험해서 가장 먼저 봐요." },
-  { id: "baby", emoji: "👶", who: "돌 지난 아기", text: "열이 39.8도이고 축 처져서 잘 울지도 않아요.", rank: 2, why: "아기는 어른보다 빨리 나빠질 수 있어요. 높은 열에 기운까지 없으면 서둘러 봐야 해요." },
-  { id: "cut", emoji: "🧑‍🎓", who: "고등학생", text: "칼에 손가락을 살짝 베였어요. 피는 멈췄어요.", rank: 3, why: "피가 멈춰서 조금 기다려도 괜찮아요. 순서가 되면 소독하고 상처를 살펴요." },
-  { id: "ankle", emoji: "🧑", who: "대학생", text: "어제 발목을 삐었는데 아직 부어 있어요.", rank: 3, why: "아프지만 위급하진 않아요. 얼음찜질을 하며 기다리다 엑스레이로 뼈를 확인해요." },
+  { id: "chest", emoji: "🧔", who: "50대 아저씨", text: "가슴이 쥐어짜듯 아프고 식은땀을 흘려요.", rank: 1, why: "심근경색일 수 있어요. 늦으면 생명이 위험해 가장 먼저 봐요." },
+  { id: "baby", emoji: "👶", who: "돌 지난 아기", text: "열이 39.8도이고 축 처져서 잘 울지도 않아요.", rank: 2, why: "아기는 빨리 나빠져요. 높은 열에 축 처지면 서둘러요." },
+  { id: "cut", emoji: "🧑‍🎓", who: "고등학생", text: "칼에 손가락을 살짝 베였어요. 피는 멈췄어요.", rank: 3, why: "피가 멈춰서 기다려도 괜찮아요." },
+  { id: "ankle", emoji: "🧑", who: "대학생", text: "어제 발목을 삐었는데 아직 부어 있어요.", rank: 3, why: "아프지만 위급하진 않아요. 기다렸다 엑스레이를 찍어요." },
 ];
 
 export default function Triage({ change, note, done }: StageProps) {
@@ -41,11 +41,7 @@ export default function Triage({ change, note, done }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel>
-        <p className="leading-relaxed">
-          응급실 대기실에 환자 네 명이 있어요. <b>먼저 볼 환자부터</b> 차례로 눌러 진료 순서를 정해요.
-        </p>
-      </Panel>
+      <p className="font-bold">🚨 가장 위급한 환자부터 차례로 눌러요</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {list.map((x) => {
           const n = order.indexOf(x.id);
@@ -83,9 +79,9 @@ export default function Triage({ change, note, done }: StageProps) {
         </div>
       ) : (
         <>
-          <Callout tone={ok ? "good" : "bad"} title={ok ? "위급한 환자부터 잘 골랐어요" : "순서가 아쉬워요"}>
-            응급실은 먼저 온 순서가 아니라 더 위급한 환자부터 봐요. 이걸 '중증도 분류'라고 해요.
-          </Callout>
+          <Result tone={ok ? "good" : order[0] === "chest" ? "info" : "bad"} title={ok ? "정확한 순서!" : order[0] === "chest" ? "첫 환자는 맞았어요" : "순서가 틀렸어요"} emoji="🏥">
+            응급실은 온 순서가 아니라 위급한 순서로 봐요.
+          </Result>
           <Panel>
             <p className="font-bold">이렇게 보는 게 좋아요</p>
             <ol className="mt-2 space-y-2">

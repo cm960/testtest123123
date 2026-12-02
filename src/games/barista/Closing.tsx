@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 const tasks = [
   { t: "에스프레소 머신 그룹헤드를 물로 헹궈 커피 찌꺼기 빼기", ok: true, why: "커피 기름이 남으면 내일 커피에서 쓰고 탄 맛이 나요." },
@@ -18,6 +18,7 @@ export default function Closing({ change, note, done, mem }: StageProps) {
   const list = useMemo(() => shuffle(tasks), []);
   const [on, setOn] = useState<Set<string>>(new Set());
   const [checked, setChecked] = useState(false);
+  const [verdict, setVerdict] = useState<{ missed: number; traps: number } | null>(null);
   const sold = (mem.sold as number) ?? 0;
 
   const toggle = (t: string) =>
@@ -33,6 +34,7 @@ export default function Closing({ change, note, done, mem }: StageProps) {
     const missed = tasks.filter((x) => x.ok && !on.has(x.t));
     const traps = tasks.filter((x) => !x.ok && on.has(x.t));
     change({ hp: -6 });
+    setVerdict({ missed: missed.length, traps: traps.length });
     if (!missed.length && !traps.length) {
       change({ perf: 8 });
       note("good", "마감 정리를 빠짐없이 꼼꼼하게 끝냈어요.");
@@ -54,6 +56,14 @@ export default function Closing({ change, note, done, mem }: StageProps) {
           오늘 점심에만 음료 {sold}잔이 나갔어요. 이제 내일을 위해 가게를 정리해요. <b>해야 할 일만</b> 골라서 누르고 마감을 끝내요.
         </p>
       </Panel>
+      {verdict && (
+        <Result tone={!verdict.missed && !verdict.traps ? "good" : verdict.missed + verdict.traps >= 3 ? "bad" : "info"} title={!verdict.missed && !verdict.traps ? "완벽한 마감!" : "빨간 칸을 확인해요"}>
+          {verdict.missed ? `빠뜨린 일 ${verdict.missed}개` : ""}
+          {verdict.missed && verdict.traps ? ", " : ""}
+          {verdict.traps ? `하면 안 되는 일 ${verdict.traps}개` : ""}
+          {!verdict.missed && !verdict.traps ? "해야 할 일만 정확히 골랐어요." : ""}
+        </Result>
+      )}
       <div className="grid gap-2">
         {list.map((x) => {
           const sel = on.has(x.t);
@@ -83,7 +93,6 @@ export default function Closing({ change, note, done, mem }: StageProps) {
         </Btn>
       ) : (
         <>
-          <Callout>초록은 잘한 일, 빨강은 빠뜨렸거나 하면 안 되는 일이에요.</Callout>
           <Btn tone="primary" onClick={done} className="self-end">
             불 끄고 문 잠그기
           </Btn>

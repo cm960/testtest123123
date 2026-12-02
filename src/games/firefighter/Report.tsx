@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Callout, Panel } from "../ui";
+import { Btn, Panel, Result } from "../ui";
 
 const tasks = [
-  { t: "공기호흡기 공기통 충전하기", ok: true, why: "다음 출동 때 빈 공기통을 메고 들어가면 큰일이에요." },
-  { t: "호스를 펴서 말린 뒤 감아 정리하기", ok: true, why: "잘 마른 호스라야 다음 출동 때 바로 펼 수 있어요." },
-  { t: "소방차 물탱크 가득 채우기", ok: true, why: "현장에 도착하자마자 물을 뿌릴 수 있게 준비해요." },
-  { t: "그을린 방화복을 세탁하고 말리기", ok: true, why: "그을음에는 몸에 해로운 물질이 묻어 있어서 깨끗이 빨아야 해요." },
-  { t: "장비 점검 기록 남기기", ok: true, why: "무엇을 고치고 채웠는지 적어 두면 다음 근무자도 알 수 있어요." },
-  { t: "그을음 묻은 방화복을 그대로 걸어 두기", ok: false, why: "그을음 속 해로운 물질이 그대로 남아 몸에 닿을 수 있어요." },
-  { t: "다 쓴 공기통을 그대로 차에 싣기", ok: false, why: "다음 출동 때 공기가 없어 안으로 들어갈 수 없어요." },
-  { t: "젖은 호스를 둘둘 말아 그대로 두기", ok: false, why: "젖은 채로 두면 곰팡이가 생기고 호스가 상해요." },
+  { t: "공기호흡기 공기통 충전하기", ok: true, why: "빈 공기통으론 다음 출동 때 들어갈 수 없어요." },
+  { t: "호스를 펴서 말린 뒤 감아 정리하기", ok: true, why: "잘 마른 호스라야 바로 펼 수 있어요." },
+  { t: "소방차 물탱크 가득 채우기", ok: true, why: "도착하자마자 물을 뿌릴 수 있게 준비해요." },
+  { t: "그을린 방화복을 세탁하고 말리기", ok: true, why: "그을음엔 몸에 해로운 물질이 묻어 있어요." },
+  { t: "장비 점검 기록 남기기", ok: true, why: "다음 근무자도 알 수 있게 적어 둬요." },
+  { t: "그을음 묻은 방화복을 그대로 걸어 두기", ok: false, why: "해로운 물질이 몸에 닿을 수 있어요." },
+  { t: "다 쓴 공기통을 그대로 차에 싣기", ok: false, why: "다음 출동 때 공기가 없어요." },
+  { t: "젖은 호스를 둘둘 말아 그대로 두기", ok: false, why: "곰팡이가 생기고 호스가 상해요." },
 ];
 
 const kindOpts = ["화재", "구조", "구급"];
@@ -53,6 +53,8 @@ export default function Report({ change, note, done, mem }: StageProps) {
       return n;
     });
 
+  const verdict = { missed: tasks.filter((x) => x.ok && !on.has(x.t)).length, traps: tasks.filter((x) => !x.ok && on.has(x.t)).length };
+
   const finishCheck = () => {
     setChecked(true);
     const missed = tasks.filter((x) => x.ok && !on.has(x.t));
@@ -88,11 +90,7 @@ export default function Report({ change, note, done, mem }: StageProps) {
   if (part === "check") {
     return (
       <div className="flex flex-col gap-4">
-        <Panel>
-          <p className="leading-relaxed break-keep">
-            소방서로 돌아왔어요. 언제 또 출동할지 모르니 장비부터 챙겨요. <b>해야 할 일만</b> 골라 눌러요.
-          </p>
-        </Panel>
+        <p className="font-bold">🧰 해야 할 일만 골라 누르고 '점검 끝내기'</p>
         <div className="grid gap-2">
           {list.map((x) => {
             const sel = on.has(x.t);
@@ -122,7 +120,11 @@ export default function Report({ change, note, done, mem }: StageProps) {
           </Btn>
         ) : (
           <>
-            <Callout>초록은 잘한 일, 빨강은 빠뜨렸거나 하면 안 되는 일이에요.</Callout>
+            <Result tone={verdict.missed + verdict.traps === 0 ? "good" : verdict.missed + verdict.traps >= 3 ? "bad" : "info"} title={verdict.missed + verdict.traps === 0 ? "완벽한 점검!" : "빨간 칸을 확인해요"} emoji="🧰">
+              {verdict.missed > 0 && `${verdict.missed}개를 빠뜨렸어요. `}
+              {verdict.traps > 0 && `하면 안 되는 일 ${verdict.traps}개를 했어요.`}
+              {verdict.missed + verdict.traps === 0 && "다음 출동 준비 끝!"}
+            </Result>
             <Btn tone="primary" onClick={() => setPart("report")} className="self-end">
               보고서 쓰기
             </Btn>
@@ -136,7 +138,7 @@ export default function Report({ change, note, done, mem }: StageProps) {
     <div className="flex flex-col gap-4">
       <Panel>
         <p className="font-bold">📝 출동 보고서</p>
-        <p className="mt-1 text-sm text-[#1B2559]/70 break-keep">오늘 3층 아파트 출동을 떠올려 정확히 적어요. 보고서는 불이 난 까닭을 밝히고 같은 일이 또 생기지 않게 막는 데 쓰여요.</p>
+        <p className="mt-1 text-sm text-[#1B2559]/70 break-keep">오늘 3층 아파트 출동을 떠올려 세 칸을 채워요.</p>
         <div className="mt-4 grid gap-4">
           <Row label="출동 종류" opts={kindOpts} value={kind} set={setKind} good={okKind} sent={sent} />
           <Row label="화재 원인" opts={causes} value={cause} set={setCause} good={okCause} sent={sent} />
@@ -149,9 +151,9 @@ export default function Report({ change, note, done, mem }: StageProps) {
         </Btn>
       ) : (
         <>
-          <Callout tone={okKind && okCause && okCount ? "good" : "info"} title={okKind && okCause && okCount ? "현장을 정확히 기억해 보고했어요" : "조금 다르게 적었어요"}>
-            실제로는 화재 출동, 원인은 {realCause}, 내가 직접 구조한 사람은 {realCount}명이었어요.
-          </Callout>
+          <Result tone={okKind && okCause && okCount ? "good" : "bad"} title={okKind && okCause && okCount ? "정확한 보고서!" : "틀린 칸이 있어요"} emoji="📝">
+            실제: 화재 출동, 원인 {realCause}, 직접 구조 {realCount}명.
+          </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             근무 마치기
           </Btn>
