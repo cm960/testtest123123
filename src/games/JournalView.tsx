@@ -26,7 +26,19 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
       { threshold: 0.25, rootMargin: "0px 0px -35% 0px" },
     );
     io.observe(el);
-    return () => io.disconnect();
+    // 페이지 맨 아래에 있는 칸은 화면 가운데까지 못 올라오니, 끝까지 내리면 켠다
+    const onScroll = () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+        setOn(true);
+        io.disconnect();
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
   return (
     <div ref={ref} className={`reveal ${on ? "reveal-on" : ""} ${className}`}>
