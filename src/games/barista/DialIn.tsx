@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { pick } from "../types";
+import { Guide } from "./Guide";
 import type { StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
 
@@ -78,8 +79,22 @@ export default function DialIn({ change, note, done, mem }: StageProps) {
   const last = tries[tries.length - 1];
   const cupFill = Math.min(100, (gram / 50) * 100);
 
+  const now = running
+    ? "커피가 파란 선(36g) 근처까지 차면 '추출 멈추기'!"
+    : finished
+      ? last?.ok
+        ? "맛을 찾았어요. '가게 문 열기'를 눌러요."
+        : "기회를 다 썼어요. 그래도 문은 열어야죠. '가게 문 열기'"
+      : last
+        ? last.sec < 22 || last.gram > 42
+          ? `${last.sec}초면 너무 빨라요. 분쇄도 숫자를 올려서(더 곱게) 다시 '추출 시작'`
+          : last.sec > 32 || last.gram < 30
+            ? `${last.sec}초면 너무 느려요. 분쇄도 숫자를 내려서(더 굵게) 다시 '추출 시작'`
+            : "다시 '추출 시작'"
+        : "아래 힌트를 읽고 분쇄도를 고른 뒤 '추출 시작'을 눌러요.";
   return (
     <div className="flex flex-col gap-4">
+      <Guide goal="22~32초 동안 30~42g의 에스프레소 뽑기. 분쇄도가 곱을수록 물이 천천히 나와요." now={now} tone={running ? "warn" : finished && last?.ok ? "good" : "info"} />
       <div className="slide-in flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border-2 border-[#1B2559] bg-[#FFF7DF] px-4 py-3">
         <span className="font-bold">☕ 오늘의 원두</span>
         <span>{today.bean}</span>

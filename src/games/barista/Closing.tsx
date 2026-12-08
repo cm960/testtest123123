@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Panel, Result } from "../ui";
+import { Btn, Result } from "../ui";
+import { Guide } from "./Guide";
 
 const tasks = [
   { t: "에스프레소 머신 그룹헤드를 물로 헹궈 커피 찌꺼기 빼기", ok: true, why: "커피 기름이 남으면 내일 커피에서 쓰고 탄 맛이 나요." },
@@ -63,11 +64,11 @@ export default function Closing({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel>
-        <p className="leading-relaxed">
-          오늘 점심에만 음료 {sold}잔이 나갔어요. 이제 내일을 위해 가게를 정리해요. <b>해야 할 일만</b> 골라서 누르고 마감을 끝내요.
-        </p>
-      </Panel>
+      <Guide
+        goal={<>오늘 음료 {sold}잔을 판 가게를 내일 아침 바로 쓸 수 있게 정리하기. 아래 9칸 중 <b>해야 할 일만</b> 골라요. 3개는 하면 안 되는 일이에요.</>}
+        now={checked ? "빨간 칸의 이유를 읽어 보고 '불 끄고 문 잠그기'" : `해야 할 일을 눌러 고르기 (지금 ${on.size}개) → 다 골랐으면 '마감 끝내기'`}
+        tone={checked ? "good" : "info"}
+      />
       {verdict && (
         <Result tone={!verdict.missed && !verdict.traps ? "good" : verdict.missed + verdict.traps >= 3 ? "bad" : "info"} title={!verdict.missed && !verdict.traps ? "완벽한 마감!" : "빨간 칸을 확인해요"}>
           {verdict.missed ? `빠뜨린 일 ${verdict.missed}개` : ""}

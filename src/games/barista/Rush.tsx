@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pick, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
+import { Guide } from "./Guide";
 
 type Base = "water" | "milk" | "soy";
 type Syrup = "none" | "vanilla" | "choco" | "caramel";
@@ -177,6 +178,17 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <Guide
+        goal="손님 8명의 음료를 주문서대로 만들기. 아래 막대가 다 줄어든 손님은 떠나요."
+        now={
+          !queue.length
+            ? "다음 손님을 기다려요…"
+            : ticket
+              ? "주문서와 똑같이 컵·원두·샷·채우기·시럽을 고르고 '손님께 내보내기'. 빨간 글씨는 절대 틀리면 안 돼요!"
+              : "주문서를 하나 눌러 고르기. 막대가 짧은(오래 기다린) 손님부터!"
+        }
+        tone={ticket && ticket.allergy ? "warn" : "info"}
+      />
       <p className="text-sm text-[#1B2559]/70">
         {todayDay.name} · 손님 {TOTAL}명 중 {made}명 도착 · 완료 {served} · 떠남 {lost}
       </p>
@@ -218,8 +230,8 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
         })}
       </div>
 
-      <Panel>
-        {ticket ? (
+      {ticket && (
+        <Panel>
           <>
             <p className="font-bold">
               만드는 중: {ticket.temp === "ice" ? "아이스" : "따뜻한"} {ticket.drink}
@@ -235,10 +247,8 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
               손님께 내보내기
             </Btn>
           </>
-        ) : (
-          <p className="text-[#1B2559]/70">위에서 만들 주문서를 하나 골라요. 오래 기다린 손님부터 만드는 게 좋아요.</p>
-        )}
-      </Panel>
+        </Panel>
+      )}
       {last && (
         <Result key={served} tone={last.ok ? "good" : "bad"} title={last.ok ? "완벽한 한 잔!" : "주문과 달라요"}>
           {last.text}
