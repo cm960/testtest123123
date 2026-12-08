@@ -66,8 +66,6 @@ export default function Closing({ change, note, done, mem }: StageProps) {
     <div className="flex flex-col gap-4">
       <Guide
         goal={<>오늘 음료 {sold}잔을 판 가게를 내일 아침 바로 쓸 수 있게 정리하기. 아래 9칸 중 <b>해야 할 일만</b> 골라요. 3개는 하면 안 되는 일이에요.</>}
-        now={checked ? "빨간 칸의 이유를 읽어 보고 '불 끄고 문 잠그기'" : `해야 할 일을 눌러 고르기 (지금 ${on.size}개) → 다 골랐으면 '마감 끝내기'`}
-        tone={checked ? "good" : "info"}
       />
       {verdict && (
         <Result tone={!verdict.missed && !verdict.traps ? "good" : verdict.missed + verdict.traps >= 3 ? "bad" : "info"} title={!verdict.missed && !verdict.traps ? "완벽한 마감!" : "빨간 칸을 확인해요"}>

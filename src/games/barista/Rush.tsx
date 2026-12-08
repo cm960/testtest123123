@@ -27,6 +27,53 @@ const DAYS = [
   { name: "🤰 동네 주민 많은 날", ice: 0.5, shots: 0.15, decaf: 0.45, soy: 0.4 },
 ];
 let day = DAYS[0];
+/** 레시피 메뉴얼: 음료마다 뭘 넣는지 */
+function Manual({ onClose }: { onClose: () => void }) {
+  const syrupName: Record<Syrup, string> = { none: "없음", vanilla: "바닐라 시럽", choco: "초코 소스", caramel: "카라멜 시럽" };
+  const baseName: Record<Base, string> = { water: "💧 물", milk: "🥛 우유", soy: "🫘 두유" };
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#1B2559]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="manual-title" onClick={onClose}>
+      <div className="slide-in w-full max-w-md rounded-3xl border-2 border-[#1B2559] bg-[#FFFBEA] p-5 shadow-[6px_6px_0_#1B2559]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 id="manual-title" className="font-display text-2xl">📖 레시피 메뉴얼</h3>
+          <Btn tone="plain" onClick={onClose} className="px-3 py-1.5 text-sm">
+            닫기
+          </Btn>
+        </div>
+        <table className="mt-3 w-full text-sm">
+          <thead>
+            <tr className="border-b-2 border-[#1B2559] text-left">
+              <th className="py-1.5">음료</th>
+              <th className="py-1.5">채우기</th>
+              <th className="py-1.5">시럽·소스</th>
+            </tr>
+          </thead>
+          <tbody>
+            {drinks.map((d) => (
+              <tr key={d.name} className="border-b border-dashed border-[#1B2559]/30">
+                <td className="py-1.5 font-semibold">{d.name}</td>
+                <td className="py-1.5">{baseName[d.base]}</td>
+                <td className="py-1.5">{syrupName[d.syrup]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-4 font-bold">손님 요청은 이렇게</p>
+        <ul className="mt-1 grid gap-1 text-sm">
+          <li>· 기본은 <b>뜨거운 컵, 기본 원두, 1샷</b></li>
+          <li>· "아이스" → 🧊 얼음 컵</li>
+          <li>· "샷 추가" → 2샷</li>
+          <li>· "디카페인" → 디카페인 원두</li>
+          <li>
+            · "두유로 바꿔 주세요" → 🫘 두유. <span className="font-bold text-[#E0412E]">알레르기는 절대 틀리면 안 돼요</span>
+          </li>
+        </ul>
+        <p className="mt-3 text-xs text-[#1B2559]/60">메뉴얼을 보는 동안에도 손님은 기다려요.</p>
+      </div>
+    </div>
+  );
+}
+
 const guests = ["🧑", "👩", "👴", "👧", "🧔", "👩‍🦱", "👨‍🦳", "🧑‍💼"];
 const blank: Build = { temp: "hot", decaf: false, shots: 1, base: "water", syrup: "none" };
 
@@ -84,6 +131,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   const [sel, setSel] = useState<number | null>(null);
   const [b, setB] = useState<Build>(blank);
   const [served, setServed] = useState(0);
+  const [manual, setManual] = useState(false);
   const [lost, setLost] = useState(0);
   const [last, setLast] = useState<{ ok: boolean; text: string } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -179,16 +227,14 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   return (
     <div className="flex flex-col gap-4">
       <Guide
-        goal="손님 8명의 음료를 주문서대로 만들기. 아래 막대가 다 줄어든 손님은 떠나요."
-        now={
-          !queue.length
-            ? "다음 손님을 기다려요…"
-            : ticket
-              ? "주문서와 똑같이 컵·원두·샷·채우기·시럽을 고르고 '손님께 내보내기'. 빨간 글씨는 절대 틀리면 안 돼요!"
-              : "주문서를 하나 눌러 고르기. 막대가 짧은(오래 기다린) 손님부터!"
+        goal="손님 8명의 음료를 주문서대로 만들기. 막대가 다 줄어든 손님은 떠나요."
+        action={
+          <Btn tone="plain" onClick={() => setManual(true)} className="px-3 py-1.5 text-sm">
+            📖 메뉴얼
+          </Btn>
         }
-        tone={ticket && ticket.allergy ? "warn" : "info"}
       />
+      {manual && <Manual onClose={() => setManual(false)} />}
       <p className="text-sm text-[#1B2559]/70">
         {todayDay.name} · 손님 {TOTAL}명 중 {made}명 도착 · 완료 {served} · 떠남 {lost}
       </p>
