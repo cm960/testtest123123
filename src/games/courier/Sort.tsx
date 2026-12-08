@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pick, shuffle, type StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
+import { WEATHER, dayOf } from "./data";
+import { Guide } from "./Guide";
 
 type Tag = "fragile" | "heavy" | "fresh";
 type Box = { id: number; town: string; num: number; tag?: Tag; mine: boolean };
@@ -8,15 +10,12 @@ type Shelf = "up" | "down";
 
 const GAP = 1600;
 const CROSS = 5000;
-const COUNT = 14;
-const END = (COUNT - 1) * GAP + CROSS + 300;
 const W = 92;
-const MINE = ["햇살동", "은행동"];
-const OTHER = ["달빛동", "바람동", "별빛동", "구름동"];
 const TAG: Record<Tag, string> = { fragile: "🍷 깨짐주의", heavy: "🏋️ 무거움(20kg)", fresh: "🥬 신선식품" };
 
-function makeBoxes(): Box[] {
+function makeBoxes(MINE: string[], OTHER: string[], COUNT: number): Box[] {
   const mineTags: (Tag | undefined)[] = ["heavy", "fragile", "fresh", "heavy", "fragile", undefined, undefined];
+  if (COUNT > 16) mineTags.push("fragile", undefined, "heavy");
   const mine = mineTags.map((tag, i) => ({ town: MINE[i % 2], tag, mine: true }));
   const other = Array.from({ length: COUNT - mine.length }, () => ({
     town: pick(OTHER),
@@ -37,7 +36,11 @@ function BoxFace({ b, small }: { b: Box; small?: boolean }) {
 }
 
 export default function Sort({ change, note, done, mem }: StageProps) {
-  const boxes = useMemo(makeBoxes, []);
+  const day = useMemo(() => dayOf(mem), [mem]);
+  const COUNT = day.boxCount;
+  const END = (COUNT - 1) * GAP + CROSS + 300;
+  const zoneLabel = `${day.zone[0]} · ${day.zone[1]}`;
+  const boxes = useMemo(() => makeBoxes(day.zone, day.others, COUNT), [day, COUNT]);
   const [part, setPart] = useState<"ready" | "belt" | "beltDone" | "load" | "end">("ready");
   const [t, setT] = useState(0);
   const [grabbed, setGrabbed] = useState<number[]>([]);
@@ -88,7 +91,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [part, boxes]);
+  }, [part, boxes, END]);
 
   const grab = (b: Box) => {
     if (grabbedRef.current.has(b.id) || rejected.includes(b.id)) return;
@@ -144,9 +147,13 @@ export default function Sort({ change, note, done, mem }: StageProps) {
   if (part === "ready") {
     return (
       <div className="flex flex-col gap-4">
+        <Guide goal={`내 구역(${zoneLabel}) 상자만 골라 싣기`} day={day} />
         <Panel>
           <p className="text-sm font-semibold text-[#1B2559]/70">오늘 내 구역</p>
-          <p className="mt-1 text-2xl font-bold">햇살동 · 은행동</p>
+          <p className="mt-1 text-2xl font-bold">{zoneLabel}</p>
+          <p className="mt-1 text-sm font-semibold text-[#1B2559]/70">
+            {WEATHER[day.weather].emoji} {WEATHER[day.weather].name} · {WEATHER[day.weather].line}
+          </p>
           <p className="mt-2 leading-relaxed">상자 {COUNT}개가 벨트를 타고 지나가요. 내 구역 상자만 눌러서 꺼내요. 다른 동네 상자를 집으면 다시 올려놓아야 해요.</p>
         </Panel>
         <Btn tone="primary" onClick={() => setPart("belt")} className="self-end">
@@ -160,8 +167,9 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     const left = Math.max(0, COUNT - Math.ceil((t - 0) / GAP));
     return (
       <div className="flex flex-col gap-4">
+        <Guide goal={`${zoneLabel} 상자만 누르기`} day={day} />
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="rounded-full border-2 border-[#1B2559] bg-white px-3 py-1 font-bold">내 구역: 햇살동 · 은행동</span>
+          <span className="rounded-full border-2 border-[#1B2559] bg-white px-3 py-1 font-bold">내 구역: {zoneLabel}</span>
           <span className="text-[#1B2559]/70">
             꺼낸 상자 {grabbed.length} · 놓친 상자 {missed} · 남은 상자 {part === "belt" ? left : 0}
           </span>
@@ -229,6 +237,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <Guide goal="무거운 짐은 아래 칸, 깨지기 쉬운 짐은 위 칸" day={day} />
       <Panel>
         <p className="mb-2 text-sm font-semibold">🚚 내 트럭 짐칸</p>
         <div className="overflow-hidden rounded-xl border-2 border-[#1B2559]">

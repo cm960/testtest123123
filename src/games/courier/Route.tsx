@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
 import type { StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
-import { bestRoute, byId, depot, keepsRules, km, routeBlocks, stops } from "./data";
+import { bestRoute, dayOf, depot, keepsRules, km, routeBlocks, type Spot } from "./data";
+import { Guide } from "./Guide";
 
 type P = { x: number; y: number };
 
-function pathPoints(ids: string[]) {
+function pathPoints(stops: Spot[], ids: string[]) {
   const pts: P[] = [depot];
   let at: P = depot;
   for (const id of ids) {
-    const s = byId(id);
+    const s = stops.find((x) => x.id === id)!;
     pts.push({ x: s.x, y: at.y }, { x: s.x, y: s.y });
     at = s;
   }
@@ -19,9 +20,12 @@ function pathPoints(ids: string[]) {
 export default function Route({ change, note, done, mem }: StageProps) {
   const [order, setOrder] = useState<string[]>([]);
   const [confirmed, setConfirmed] = useState(false);
-  const best = useMemo(bestRoute, []);
+  const day = useMemo(() => dayOf(mem), [mem]);
+  const stops = day.stops;
+  const byId = (id: string) => stops.find((x) => x.id === id)!;
+  const best = useMemo(() => bestRoute(stops), [stops]);
   const full = order.length === stops.length;
-  const len = routeBlocks(order);
+  const len = routeBlocks(stops, order);
 
   const tap = (id: string) => {
     if (confirmed || order.includes(id)) return;
@@ -61,6 +65,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <Guide goal="시간 약속을 지키면서 되도록 짧은 길로" day={day} />
       <Panel className="p-2 sm:p-3">
         <svg viewBox="-0.7 -0.7 9.4 7.4" className="w-full" role="img" aria-label="배송 구역 지도">
           <rect x="-0.7" y="-0.7" width="9.4" height="7.4" fill="#C9D2E6" rx="0.3" />
@@ -69,8 +74,8 @@ export default function Route({ change, note, done, mem }: StageProps) {
             const y = Math.floor(k / 8);
             return <rect key={k} x={x + 0.13} y={y + 0.13} width={0.74} height={0.74} rx={0.1} fill={(x + y) % 3 === 0 ? "#BFE5C2" : "#F4F6FB"} />;
           })}
-          {confirmed && <polyline points={pathPoints(best.ids)} fill="none" stroke="#1E8E55" strokeWidth={0.08} strokeDasharray="0.18 0.14" strokeLinejoin="round" />}
-          {order.length > 0 && <polyline points={pathPoints(order)} fill="none" stroke="#3A7BFF" strokeWidth={0.13} strokeLinejoin="round" strokeLinecap="round" />}
+          {confirmed && <polyline points={pathPoints(stops, best.ids)} fill="none" stroke="#1E8E55" strokeWidth={0.08} strokeDasharray="0.18 0.14" strokeLinejoin="round" />}
+          {order.length > 0 && <polyline points={pathPoints(stops, order)} fill="none" stroke="#3A7BFF" strokeWidth={0.13} strokeLinejoin="round" strokeLinecap="round" />}
           <g>
             <circle cx={depot.x} cy={depot.y} r={0.42} fill="#1B2559" />
             <text x={depot.x} y={depot.y + 0.15} fontSize={0.42} textAnchor="middle">🏢</text>

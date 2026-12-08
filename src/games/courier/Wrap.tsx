@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
-import { hhmm } from "./data";
+import { WEATHER, dayOf, hhmm, type Weather } from "./data";
+import { Guide } from "./Guide";
 
-const CHECKS = ["📋 완료 기록 확인", "🧹 차량 정리"];
+const EXTRA: Record<Weather, string> = {
+  sunny: "⛽ 내일 쓸 기름 넣기",
+  rain: "🛍️ 비닐 포장 보충",
+  heat: "💧 얼음물 채워 두기",
+  snow: "🧂 모래주머니·체인 확인",
+  holiday: "📦 내일 물량 미리 보기",
+};
 
 export default function Wrap({ change, note, done, mem }: StageProps) {
   const delivered = (mem.delivered as number) ?? 0;
@@ -11,6 +18,8 @@ export default function Wrap({ change, note, done, mem }: StageProps) {
   const stairs = (mem.stairs as number) ?? 0;
   const kmNum = (mem.routeKm as number) ?? 0;
   const endMin = mem.endMin as number | undefined;
+  const day = useMemo(() => dayOf(mem), [mem]);
+  const CHECKS = useMemo(() => ["📋 완료 기록 확인", "🧹 차량 정리", EXTRA[day.weather]], [day]);
 
   const [pick, setPick] = useState<"good" | "bad" | null>(undelivered > 0 ? null : "good");
   const [checked, setChecked] = useState<boolean[]>(CHECKS.map(() => false));
@@ -45,6 +54,7 @@ export default function Wrap({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <Guide goal="못 간 집은 알리고, 기록 확인하고 퇴근" day={day} />
       <div className="grid grid-cols-2 gap-3">
         {tiles.map(([l, v]) => (
           <Panel key={l} className="!p-3 text-center">
@@ -74,7 +84,7 @@ export default function Wrap({ change, note, done, mem }: StageProps) {
       {pick && (
         <>
           <p className="text-sm font-semibold">퇴근 전에 눌러요</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {CHECKS.map((c, k) => (
               <Btn key={c} tone={checked[k] ? "on" : "plain"} onClick={() => check(k)} aria-pressed={checked[k]}>
                 {checked[k] ? "✅ " : ""}
@@ -88,7 +98,7 @@ export default function Wrap({ change, note, done, mem }: StageProps) {
       {allChecked && (
         <>
           <Result tone="good" title="오늘 하루 끝!" emoji="🌙">
-            상자 {delivered}개를 전달하고 {kmNum}km를 달렸어요.
+            {WEATHER[day.weather].emoji} {WEATHER[day.weather].name}인 날, 상자 {delivered}개를 전달하고 {kmNum}km를 달렸어요.
           </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             퇴근하기
