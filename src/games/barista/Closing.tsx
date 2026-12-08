@@ -12,10 +12,22 @@ const tasks = [
   { t: "남은 우유를 내일 바로 쓰게 바 위에 꺼내 두기", ok: false, why: "밤새 상온에 둔 우유는 상해서 버려야 해요." },
   { t: "개봉한 원두 봉지를 열어 둔 채로 두기", ok: false, why: "공기에 닿은 원두는 향이 날아가고 맛이 변해요." },
   { t: "머신 청소는 내일 아침에 몰아서 하기", ok: false, why: "밤새 굳은 찌꺼기는 지우기 어렵고, 오픈 준비 시간도 모자라요." },
+  { t: "제빙기 얼음을 비우고 안쪽을 닦기", ok: true, why: "얼음통은 물때와 곰팡이가 생기기 쉬운 곳이에요." },
+  { t: "시럽 펌프를 분리해 뜨거운 물로 씻기", ok: true, why: "설탕이 굳으면 펌프가 막히고 벌레가 꼬여요." },
+  { t: "내일 쓸 원두·우유·컵 재고를 세어 부족한 것 적기", ok: true, why: "아침에 재료가 없으면 손님을 돌려보내야 해요." },
+  { t: "에스프레소 머신 전원을 완전히 끄기", ok: false, why: "대부분의 카페는 머신 예열에 오래 걸려 끄지 않거나 절전만 해요. 점장 지시를 따라요." },
+  { t: "바닥에 남은 물기는 자연히 마르게 두기", ok: false, why: "미끄러지기 쉽고 물때가 생겨요. 바로 닦아요." },
+  { t: "남은 디저트를 유통기한 상관없이 내일 그대로 팔기", ok: false, why: "유통기한이 지난 음식을 팔면 손님이 아플 수 있어요." },
 ];
+/** 하면 안 되는 일 3개 + 해야 할 일 6개를 그날그날 섞어 고른다 */
+function todayTasks() {
+  const good = shuffle(tasks.filter((x) => x.ok)).slice(0, 6);
+  const bad = shuffle(tasks.filter((x) => !x.ok)).slice(0, 3);
+  return shuffle([...good, ...bad]);
+}
 
 export default function Closing({ change, note, done, mem }: StageProps) {
-  const list = useMemo(() => shuffle(tasks), []);
+  const list = useMemo(() => todayTasks(), []);
   const [on, setOn] = useState<Set<string>>(new Set());
   const [checked, setChecked] = useState(false);
   const [verdict, setVerdict] = useState<{ missed: number; traps: number } | null>(null);
@@ -31,8 +43,8 @@ export default function Closing({ change, note, done, mem }: StageProps) {
 
   const finish = () => {
     setChecked(true);
-    const missed = tasks.filter((x) => x.ok && !on.has(x.t));
-    const traps = tasks.filter((x) => !x.ok && on.has(x.t));
+    const missed = list.filter((x) => x.ok && !on.has(x.t));
+    const traps = list.filter((x) => !x.ok && on.has(x.t));
     change({ hp: -6 });
     setVerdict({ missed: missed.length, traps: traps.length });
     if (!missed.length && !traps.length) {

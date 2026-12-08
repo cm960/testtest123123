@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
+import { pick } from "../types";
 import type { StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
 
 const SPEED = 250; // 화면 1초 = 게임 속 1초를 250ms로 빠르게
 const MAX_TRY = 4;
+type Today = { bean: string; weather: string; hint: string; offset: number };
+/** 오늘의 원두와 날씨. offset이 클수록 물이 천천히 나와서 더 굵게 갈아야 한다 */
+const TODAYS: Today[] = [
+  { bean: "브라질 산토스 (볶은 지 3일)", weather: "☀️ 맑고 건조", hint: "갓 볶은 원두는 가스가 많아 물이 천천히 나와요. 평소보다 굵게.", offset: 2 },
+  { bean: "에티오피아 예가체프 (볶은 지 10일)", weather: "🌧️ 비, 습함", hint: "습한 날엔 원두가 물기를 머금어 추출이 느려져요.", offset: 1 },
+  { bean: "콜롬비아 수프리모 (볶은 지 7일)", weather: "⛅ 보통", hint: "딱 마시기 좋은 때예요. 중간 분쇄도부터 시도해 봐요.", offset: 0 },
+  { bean: "과테말라 안티구아 (볶은 지 14일)", weather: "☀️ 맑음", hint: "볶은 지 오래된 원두는 가스가 빠져 물이 빨리 나와요. 조금 곱게.", offset: -1 },
+  { bean: "케냐 AA (볶은 지 20일)", weather: "❄️ 춥고 건조", hint: "건조하고 오래된 원두는 물이 금방 빠져요. 곱게 갈아요.", offset: -2 },
+];
 type Try = { grind: number; sec: number; gram: number; taste: string; ok: boolean };
 
 function taste(sec: number, gram: number) {
@@ -16,8 +26,9 @@ function taste(sec: number, gram: number) {
 }
 
 export default function DialIn({ change, note, done, mem }: StageProps) {
-  // 오늘 원두 상태: 맞는 분쇄도가 날마다 조금씩 달라진다
-  const offset = useRef<number>((mem.dialOffset as number) ?? (mem.dialOffset = Math.floor(Math.random() * 5) - 2)).current;
+  // 오늘 원두 상태: 날마다 다른 원두·날씨라 맞는 분쇄도가 달라진다
+  const today = useRef<Today>((mem.dialToday as Today) ?? (mem.dialToday = pick(TODAYS))).current;
+  const offset = today.offset;
   const [grind, setGrind] = useState(3);
   const [running, setRunning] = useState(false);
   const [sec, setSec] = useState(0);
@@ -69,6 +80,12 @@ export default function DialIn({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="slide-in flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border-2 border-[#1B2559] bg-[#FFF7DF] px-4 py-3">
+        <span className="font-bold">☕ 오늘의 원두</span>
+        <span>{today.bean}</span>
+        <span className="font-semibold">{today.weather}</span>
+        <span className="w-full text-sm text-[#1B2559]/80">{today.hint}</span>
+      </div>
       <Panel>
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-end">
           <div className="flex flex-col items-center">

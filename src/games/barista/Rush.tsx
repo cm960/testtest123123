@@ -3,7 +3,7 @@ import { pick, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
 
 type Base = "water" | "milk" | "soy";
-type Syrup = "none" | "vanilla" | "choco";
+type Syrup = "none" | "vanilla" | "choco" | "caramel";
 type Build = { temp: "hot" | "ice"; decaf: boolean; shots: 1 | 2; base: Base; syrup: Syrup };
 type Ticket = Build & { id: number; drink: string; guest: string; ask: string[]; at: number; allergy: boolean };
 
@@ -14,7 +14,18 @@ const drinks: { name: string; base: Base; syrup: Syrup }[] = [
   { name: "카페 라떼", base: "milk", syrup: "none" },
   { name: "바닐라 라떼", base: "milk", syrup: "vanilla" },
   { name: "카페 모카", base: "milk", syrup: "choco" },
+  { name: "카라멜 마키아토", base: "milk", syrup: "caramel" },
+  { name: "카푸치노", base: "milk", syrup: "none" },
+  { name: "롱블랙", base: "water", syrup: "none" },
 ];
+/** 그날 손님 성향: 아이스 비율·요청 빈도가 날마다 다르다 */
+const DAYS = [
+  { name: "🥵 무더운 날", ice: 0.85, shots: 0.25, decaf: 0.15, soy: 0.3 },
+  { name: "🥶 추운 날", ice: 0.2, shots: 0.35, decaf: 0.2, soy: 0.3 },
+  { name: "🏢 회사원 점심", ice: 0.55, shots: 0.55, decaf: 0.1, soy: 0.25 },
+  { name: "🤰 동네 주민 많은 날", ice: 0.5, shots: 0.15, decaf: 0.45, soy: 0.4 },
+];
+let day = DAYS[0];
 const guests = ["🧑", "👩", "👴", "👧", "🧔", "👩‍🦱", "👨‍🦳", "🧑‍💼"];
 const blank: Build = { temp: "hot", decaf: false, shots: 1, base: "water", syrup: "none" };
 
@@ -22,16 +33,16 @@ let seq = 0;
 function makeTicket(): Ticket {
   const d = pick(drinks);
   const t: Ticket = { ...blank, base: d.base, syrup: d.syrup, id: ++seq, drink: d.name, guest: pick(guests), ask: [], at: Date.now(), allergy: false };
-  t.temp = Math.random() < 0.55 ? "ice" : "hot";
-  if (Math.random() < 0.3) {
+  t.temp = Math.random() < day.ice ? "ice" : "hot";
+  if (Math.random() < day.shots) {
     t.shots = 2;
     t.ask.push("샷 추가");
   }
-  if (Math.random() < 0.25) {
+  if (Math.random() < day.decaf) {
     t.decaf = true;
     t.ask.push("디카페인");
   }
-  if (d.base === "milk" && Math.random() < 0.35) {
+  if (d.base === "milk" && Math.random() < day.soy) {
     t.base = "soy";
     t.allergy = true;
     t.ask.push("두유로 바꿔 주세요 (우유 알레르기)");
@@ -65,6 +76,8 @@ function Seg<T extends string | number | boolean>({ label, value, set, opts }: {
 }
 
 export default function Rush({ change, note, done, mem, stats }: StageProps) {
+  const todayDay = useRef((mem.rushDay as (typeof DAYS)[number]) ?? (mem.rushDay = pick(DAYS))).current;
+  day = todayDay;
   const [queue, setQueue] = useState<Ticket[]>(() => [makeTicket(), makeTicket()]);
   const [made, setMade] = useState(2);
   const [sel, setSel] = useState<number | null>(null);
@@ -165,7 +178,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[#1B2559]/70">
-        오늘 점심 손님 {TOTAL}명 중 {made}명 도착 · 완료 {served} · 떠남 {lost}
+        {todayDay.name} · 손님 {TOTAL}명 중 {made}명 도착 · 완료 {served} · 떠남 {lost}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {queue.map((t) => {
@@ -216,7 +229,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
               <Seg label="원두" value={b.decaf} set={(v) => setB({ ...b, decaf: v })} opts={[[false, "기본 원두"], [true, "디카페인 원두"]]} />
               <Seg label="에스프레소 샷" value={b.shots} set={(v) => setB({ ...b, shots: v })} opts={[[1, "1샷"], [2, "2샷"]]} />
               <Seg label="채우기" value={b.base} set={(v) => setB({ ...b, base: v })} opts={[["water", "💧 물"], ["milk", "🥛 우유"], ["soy", "🫘 두유"]]} />
-              <Seg label="시럽·소스" value={b.syrup} set={(v) => setB({ ...b, syrup: v })} opts={[["none", "없음"], ["vanilla", "바닐라 시럽"], ["choco", "초코 소스"]]} />
+              <Seg label="시럽·소스" value={b.syrup} set={(v) => setB({ ...b, syrup: v })} opts={[["none", "없음"], ["vanilla", "바닐라 시럽"], ["choco", "초코 소스"], ["caramel", "카라멜 시럽"]]} />
             </div>
             <Btn tone="primary" onClick={serve} className="mt-5 w-full">
               손님께 내보내기
