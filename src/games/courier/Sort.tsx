@@ -7,10 +7,12 @@ import { Guide } from "./Guide";
 
 type Tag = "fragile" | "heavy" | "fresh";
 type Box = { id: number; town: string; num: number; tag?: Tag; mine: boolean };
-type Shelf = "up" | "down";
 
-const GAP = 1700;
-const CROSS = 6000;
+const COLS = 4;
+const ROWS = 3;
+
+const GAP = 1600;
+const CROSS = 5000;
 const W = 92;
 const TAG: Record<Tag, string> = { fragile: "🍷 깨짐주의", heavy: "🏋️ 무거움(20kg)", fresh: "🥬 신선식품" };
 
@@ -26,17 +28,15 @@ function makeBoxes(MINE: string[], OTHER: string[], COUNT: number): Box[] {
   return shuffle([...mine, ...other]).map((b, i) => ({ ...b, id: i, num: 1 + Math.floor(Math.random() * 40) }));
 }
 
-function BoxFace({ b }: { b: Box }) {
+function BoxFace({ b, small }: { b: Box; small?: boolean }) {
   return (
     <span className="flex flex-col items-center leading-tight">
-      <span className="font-bold">{b.town}</span>
+      <span className={`font-bold ${small ? "text-sm" : ""}`}>{b.town}</span>
       <span className="text-xs">{b.num}번지</span>
       {b.tag && <span className="mt-0.5 text-[11px] font-semibold">{TAG[b.tag]}</span>}
     </span>
   );
 }
-
-type Held = { id: number; x: number; y: number; over: Shelf | null };
 
 export default function Sort({ change, note, done, mem }: StageProps) {
   const day = useMemo(() => dayOf(mem), [mem]);
@@ -44,22 +44,27 @@ export default function Sort({ change, note, done, mem }: StageProps) {
   const END = (COUNT - 1) * GAP + CROSS + 300;
   const zoneLabel = `${day.zone[0]} · ${day.zone[1]}`;
   const boxes = useMemo(() => makeBoxes(day.zone, day.others, COUNT), [day, COUNT]);
-  const [part, setPart] = useState<"ready" | "belt" | "end">("ready");
+  const [part, setPart] = useState<"ready" | "belt" | "beltDone" | "load" | "end">("ready");
   const [t, setT] = useState(0);
-  const [held, setHeld] = useState<Held | null>(null);
-  const [placed, setPlaced] = useState<{ id: number; shelf: Shelf }[]>([]);
+  const [grabbed, setGrabbed] = useState<number[]>([]);
   const [rejected, setRejected] = useState<number[]>([]);
   const [missed, setMissed] = useState(0);
   const [last, setLast] = useState<{ ok: boolean; text: string } | null>(null);
-  const placedRef = useRef<Set<number>>(new Set());
-  const heldRef = useRef<number | null>(null);
+  const grabbedRef = useRef<Set<number>>(new Set());
   const resolved = useRef<Set<number>>(new Set());
-  const counts = useRef({ wrong: 0, miss: 0, heavyUp: 0, fragileDown: 0 });
+  const wrongRef = useRef(0);
+  const missRef = useRef(0);
   const changeRef = useRef(change);
   changeRef.current = change;
   const noteRef = useRef(note);
   noteRef.current = note;
-  const finishRef = useRef<() => void>(() => {});
+
+  // 적재(쌓기)
+  const [cargo, setCargo] = useState<number[][]>(() => Array.from({ length: COLS }, () => []));
+  const [held, setHeld] = useState<{ id: number; x: number; y: number; over: number | null } | null>(null);
+  const heldRef = useRef<number | null>(null);
+  const [loadMsg, setLoadMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const loadBad = useRef({ heavyUp: 0, fragileDown: 0 });
 
   useEffect(() => {
     if (part !== "belt") return;
@@ -69,19 +74,22 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       const e = performance.now() - start;
       setT(e);
       for (const b of boxes) {
-        if (resolved.current.has(b.id) || heldRef.current === b.id) continue;
+        if (resolved.current.has(b.id)) continue;
         if (e > b.id * GAP + CROSS) {
           resolved.current.add(b.id);
-          if (b.mine && !placedRef.current.has(b.id)) {
-            counts.current.miss++;
-            setMissed(counts.current.miss);
+          if (b.mine && !grabbedRef.current.has(b.id)) {
+            missRef.current++;
+            setMissed(missRef.current);
             changeRef.current({ perf: -3 });
             setLast({ ok: false, text: `${b.town} ${b.num}번지 상자를 놓쳤어요. 다른 기사님이 대신 찾아 줘야 했어요.` });
           }
         }
       }
-      if (e >= END && heldRef.current === null) {
-        finishRef.current();
+      if (e >= END) {
+        if (missRef.current) noteRef.current("bad", `내 구역 상자 ${missRef.current}개를 놓쳐서 다른 기사님이 대신 찾아 줘야 했어요.`);
+        if (wrongRef.current) noteRef.current("bad", `다른 구역 상자를 ${wrongRef.current}번 잘못 집었어요.`);
+        if (!missRef.current && !wrongRef.current) noteRef.current("good", "새벽 분류 때 내 구역 상자만 하나도 빠짐없이 골라냈어요.");
+        setPart("beltDone");
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -90,85 +98,120 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     return () => cancelAnimationFrame(raf);
   }, [part, boxes, END]);
 
-  finishRef.current = () => {
-    const c = counts.current;
-    changeRef.current({ hp: -6 });
-    if (c.miss) noteRef.current("bad", `내 구역 상자 ${c.miss}개를 놓쳐서 다른 기사님이 대신 찾아 줘야 했어요.`);
-    if (c.wrong) noteRef.current("bad", `다른 구역 상자를 ${c.wrong}번 잘못 집었어요.`);
-    if (!c.miss && !c.wrong) noteRef.current("good", "새벽 분류 때 내 구역 상자만 하나도 빠짐없이 골라냈어요.");
-    if (c.heavyUp) noteRef.current("bad", "무거운 상자를 트럭 위 칸에 실었어요.");
-    if (c.fragileDown) noteRef.current("bad", "깨지기 쉬운 상자를 아래 칸에 실어 다른 상자에 눌리게 했어요.");
-    if (!c.heavyUp && !c.fragileDown && placedRef.current.size) noteRef.current("good", "무거운 짐은 아래, 깨지기 쉬운 짐은 위에 잘 실었어요.");
-    mem.boxes = placedRef.current.size;
-    setPart("end");
-  };
-
-  const shelfAt = (x: number, y: number): Shelf | null => {
-    const el = document.elementFromPoint(x, y)?.closest("[data-shelf]") as HTMLElement | null;
-    return (el?.dataset.shelf as Shelf | undefined) ?? null;
-  };
-
-  const down = (e: RPointerEvent<HTMLButtonElement>, b: Box) => {
-    if (part !== "belt" || placedRef.current.has(b.id) || rejected.includes(b.id) || heldRef.current !== null) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    heldRef.current = b.id;
-    setHeld({ id: b.id, x: e.clientX, y: e.clientY, over: null });
-  };
-  const move = (e: RPointerEvent<HTMLButtonElement>) => {
-    if (heldRef.current === null) return;
-    const over = shelfAt(e.clientX, e.clientY);
-    setHeld((h) => (h ? { ...h, x: e.clientX, y: e.clientY, over } : h));
-  };
-  const up = (e: RPointerEvent<HTMLButtonElement>, b: Box) => {
-    if (heldRef.current !== b.id) return;
-    const shelf = shelfAt(e.clientX, e.clientY);
-    heldRef.current = null;
-    setHeld(null);
-    if (!shelf) return;
-    drop(b, shelf);
-  };
-
-  const drop = (b: Box, shelf: Shelf) => {
-    if (!b.mine) {
-      counts.current.wrong++;
+  const grab = (b: Box) => {
+    if (grabbedRef.current.has(b.id) || rejected.includes(b.id)) return;
+    if (b.mine) {
+      grabbedRef.current.add(b.id);
+      setGrabbed((g) => [...g, b.id]);
+      setLast({ ok: true, text: `${b.town} ${b.num}번지, 내 구역 상자예요!` });
+    } else {
+      wrongRef.current++;
       change({ stress: 3 });
       setRejected((r) => [...r, b.id]);
       setLast({ ok: false, text: `${b.town}은 내 구역이 아니에요. 상자를 다시 벨트에 올려놓았어요.` });
+    }
+  };
+
+  const toLoad = grabbed.map((id) => boxes[id]);
+  const inCargo = new Set(cargo.flat());
+  const pile = toLoad.filter((b) => !inCargo.has(b.id));
+
+  const colAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y)?.closest("[data-col]") as HTMLElement | null;
+    return el ? Number(el.dataset.col) : null;
+  };
+  const down = (e: RPointerEvent<HTMLElement>, id: number) => {
+    if (heldRef.current !== null) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    heldRef.current = id;
+    setHeld({ id, x: e.clientX, y: e.clientY, over: null });
+  };
+  const moveP = (e: RPointerEvent<HTMLElement>) => {
+    if (heldRef.current === null) return;
+    const over = colAt(e.clientX, e.clientY);
+    setHeld((h) => (h ? { ...h, x: e.clientX, y: e.clientY, over } : h));
+  };
+  const up = (e: RPointerEvent<HTMLElement>, id: number) => {
+    if (heldRef.current !== id) return;
+    const col = colAt(e.clientX, e.clientY);
+    heldRef.current = null;
+    setHeld(null);
+    if (col === null) return;
+    stack(id, col);
+  };
+
+  /** 상자를 그 줄 맨 위에 올린다 */
+  const stack = (id: number, col: number) => {
+    const b = boxes[id];
+    const column = cargo[col];
+    if (column.length >= ROWS) {
+      setLoadMsg({ ok: false, text: "이 줄은 꽉 찼어요. 다른 줄에 쌓아요." });
       return;
     }
-    placedRef.current.add(b.id);
-    setPlaced((p) => [...p, { id: b.id, shelf }]);
-    if (b.tag === "heavy" && shelf === "up") {
-      counts.current.heavyUp++;
-      change({ perf: -3, stress: 2 });
-      setLast({ ok: false, text: "무거운 상자가 위 칸에서 흔들려요. 차가 멈출 때 떨어질 수 있어요." });
-    } else if (b.tag === "fragile" && shelf === "down") {
-      counts.current.fragileDown++;
-      mem.broken = true;
-      change({ perf: -2 });
-      setLast({ ok: false, text: "깨지기 쉬운 상자를 아래 칸에 넣었어요. 위에 쌓인 상자에 눌릴 것 같아요." });
-    } else if (b.tag === "heavy" || b.tag === "fragile") {
-      change({ perf: 3 });
-      setLast({ ok: true, text: b.tag === "heavy" ? "무거운 상자는 아래 칸에 든든하게!" : "깨지기 쉬운 상자는 위 칸에 살살!" });
+    const below = column.length ? boxes[column[column.length - 1]] : null;
+    const next = cargo.map((c, k) => (k === col ? [...c, id] : c.filter((x) => x !== id)));
+    setCargo(next);
+    if (below?.tag === "fragile") {
+      setLoadMsg({ ok: false, text: `깨짐주의 상자 위에 올렸어요. 안에서 "쨍그랑" 소리가 날 것 같아요.` });
+    } else if (b.tag === "heavy" && below) {
+      setLoadMsg({ ok: false, text: "무거운 상자가 다른 상자 위에서 흔들려요. 차가 서면 무너질 수 있어요." });
+    } else if (b.tag === "heavy") {
+      setLoadMsg({ ok: true, text: "무거운 상자는 바닥에 든든하게!" });
+    } else if (b.tag === "fragile") {
+      setLoadMsg({ ok: true, text: "깨짐주의 상자는 맨 위에. 이 위엔 아무것도 올리지 말아요." });
     } else {
-      change({ perf: 1 });
-      setLast({ ok: true, text: `${b.town} ${b.num}번지, 내 구역 상자예요! 실었어요.` });
+      setLoadMsg({ ok: true, text: below ? "차곡차곡 쌓았어요." : "바닥에 놓았어요." });
     }
+  };
+
+  /** 줄 맨 위 상자를 눌러 다시 내린다 */
+  const unstack = (col: number) => {
+    const column = cargo[col];
+    if (!column.length || part !== "load") return;
+    setCargo(cargo.map((c, k) => (k === col ? c.slice(0, -1) : c)));
+    setLoadMsg({ ok: true, text: "상자를 다시 내렸어요." });
+  };
+
+  const finishLoad = () => {
+    let heavyUp = 0;
+    let fragileDown = 0;
+    for (const column of cargo) {
+      column.forEach((id, r) => {
+        const b = boxes[id];
+        if (b.tag === "heavy" && r > 0) heavyUp++;
+        if (b.tag === "fragile" && r < column.length - 1) fragileDown++;
+      });
+    }
+    loadBad.current = { heavyUp, fragileDown };
+    change({ hp: -6 });
+    if (heavyUp) {
+      change({ perf: -3 * heavyUp, stress: 2 });
+      note("bad", `무거운 상자 ${heavyUp}개를 다른 상자 위에 쌓았어요.`);
+    }
+    if (fragileDown) {
+      mem.broken = true;
+      change({ perf: -3 * fragileDown });
+      note("bad", `깨지기 쉬운 상자 ${fragileDown}개 위에 다른 상자를 올렸어요.`);
+    }
+    if (!heavyUp && !fragileDown && grabbed.length) {
+      change({ perf: 6 });
+      note("good", "무거운 짐은 바닥에, 깨지기 쉬운 짐은 맨 위에 잘 쌓았어요.");
+    }
+    mem.boxes = grabbed.length;
+    setPart("end");
   };
 
   if (part === "ready") {
     return (
       <div className="flex flex-col gap-4">
-        <Guide goal={`내 구역(${zoneLabel}) 상자만 끌어서 트럭에 싣기`} day={day} />
+        <Guide goal={`내 구역(${zoneLabel}) 상자만 골라 트럭에 쌓기`} day={day} />
         <Panel>
           <p className="text-sm font-semibold text-[#1B2559]/70">오늘 내 구역</p>
           <p className="mt-1 text-2xl font-bold">{zoneLabel}</p>
           <p className="mt-1 text-sm font-semibold text-[#1B2559]/70">
             {WEATHER[day.weather].emoji} {WEATHER[day.weather].name} · {WEATHER[day.weather].line}
           </p>
-          <p className="mt-2 leading-relaxed">
-            상자 {COUNT}개가 벨트를 타고 지나가요. 내 구역 상자를 <b>손으로 끌어서</b> 트럭 짐칸에 놓아요. 무거운 짐은 아래 칸, 깨지기 쉬운 짐은 위 칸이에요.
-          </p>
+          <p className="mt-2 leading-relaxed">상자 {COUNT}개가 벨트를 타고 지나가요. 내 구역 상자만 눌러서 꺼낸 다음, 트럭 짐칸에 직접 쌓아요.</p>
         </Panel>
         <Btn tone="primary" onClick={() => setPart("belt")} className="self-end">
           벨트 돌리기
@@ -177,94 +220,125 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     );
   }
 
-  const left = Math.max(0, COUNT - Math.ceil(t / GAP));
-  const heldBox = held ? boxes[held.id] : null;
-
-  const shelfRow = (s: Shelf, label: string, hint: string) => {
-    const on = held?.over === s;
+  if (part === "belt" || part === "beltDone") {
+    const left = Math.max(0, COUNT - Math.ceil((t - 0) / GAP));
     return (
-      <div
-        data-shelf={s}
-        className={`flex min-h-20 flex-wrap content-start items-start gap-1.5 p-2 transition-colors ${s === "up" ? "border-b-4 border-[#1B2559]" : ""} ${on ? "bg-[#DCEBFF]" : "bg-[#F3F6FF]"}`}
-      >
-        <span className="w-full text-xs font-bold text-[#1B2559]/60">
-          {label} <span className="font-semibold text-[#1B2559]/40">· {hint}</span>
-        </span>
-        {placed
-          .filter((x) => x.shelf === s)
-          .map((x) => (
-            <span key={x.id} className="slide-in rounded-lg border-2 border-[#1B2559] bg-[#E8C48A] px-1.5 py-0.5 text-xs font-semibold">
-              📦{boxes[x.id].tag ? TAG[boxes[x.id].tag!].split(" ")[0] : ""}
-            </span>
-          ))}
-        {held && <span className="w-full text-center text-xs font-semibold text-[#3A7BFF]">여기에 놓기</span>}
+      <div className="flex flex-col gap-4">
+        <Guide goal={`${zoneLabel} 상자만 누르기`} day={day} />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="rounded-full border-2 border-[#1B2559] bg-white px-3 py-1 font-bold">내 구역: {zoneLabel}</span>
+          <span className="text-[#1B2559]/70">
+            꺼낸 상자 {grabbed.length} · 놓친 상자 {missed} · 남은 상자 {part === "belt" ? left : 0}
+          </span>
+        </div>
+        <div
+          className="relative h-36 overflow-hidden rounded-2xl border-2 border-[#1B2559] bg-[#56627F] shadow-[4px_4px_0_#1B2559]"
+          style={{
+            backgroundImage: "repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 18px, transparent 18px 36px)",
+            backgroundPositionX: `${(t / 40) % 36}px`,
+          }}
+        >
+          {part === "belt" &&
+            boxes.map((b) => {
+              const p = (t - b.id * GAP) / CROSS;
+              if (p < 0 || p > 1 || grabbed.includes(b.id)) return null;
+              const off = rejected.includes(b.id);
+              return (
+                <button
+                  key={b.id}
+                  onClick={() => grab(b)}
+                  disabled={off}
+                  aria-label={`${b.town} ${b.num}번지 상자${b.tag ? `, ${TAG[b.tag]}` : ""}`}
+                  className={`absolute top-1/2 rounded-xl border-2 border-[#1B2559] bg-[#E8C48A] px-1 py-2 text-[#1B2559] shadow-[2px_2px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${off ? "opacity-50" : ""}`}
+                  style={{ width: W, left: `calc((100% + ${W}px) * ${p} - ${W}px)`, transform: "translateY(-50%)" }}
+                >
+                  <BoxFace b={b} />
+                </button>
+              );
+            })}
+          {part === "beltDone" && <p className="absolute inset-0 grid place-items-center text-lg font-bold text-white">벨트가 멈췄어요</p>}
+        </div>
+        {last && <Callout tone={last.ok ? "good" : "bad"}>{last.text}</Callout>}
+        {part === "beltDone" && (
+          <>
+            <Result tone={missed ? "info" : "good"} title={missed ? `분류 끝! ${missed}개 놓쳤어요` : "분류 끝! 하나도 안 놓쳤어요"}>
+              내 구역 상자 {grabbed.length}개를 꺼냈어요.
+            </Result>
+            {grabbed.length ? (
+              <Btn tone="primary" onClick={() => setPart("load")} className="self-end">
+                트럭에 싣기
+              </Btn>
+            ) : (
+              <Btn tone="primary" onClick={finishLoad} className="self-end">
+                다음으로
+              </Btn>
+            )}
+          </>
+        )}
       </div>
     );
-  };
+  }
+
+  const tile = (b: Box, extra = "") => (
+    <span className={`flex h-full w-full flex-col items-center justify-center rounded-lg border-2 border-[#1B2559] bg-[#E8C48A] text-[11px] font-semibold leading-tight text-[#1B2559] shadow-[2px_2px_0_#1B2559] ${extra}`}>
+      <span className="text-base leading-none">{b.tag === "heavy" ? "🏋️" : b.tag === "fragile" ? "🍷" : b.tag === "fresh" ? "🥬" : "📦"}</span>
+      <span className="truncate">{b.town.slice(0, 3)}</span>
+    </span>
+  );
+  const heldBox = held ? boxes[held.id] : null;
+  const allStacked = pile.length === 0;
 
   return (
     <div className="flex flex-col gap-4" style={{ touchAction: held ? "none" : undefined }}>
-      <Guide goal={`${zoneLabel} 상자만 끌어서 칸에 놓기`} day={day} />
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="rounded-full border-2 border-[#1B2559] bg-white px-3 py-1 font-bold">내 구역: {zoneLabel}</span>
-        <span className="text-[#1B2559]/70">
-          실은 상자 {placed.length} · 놓친 상자 {missed} · 남은 상자 {part === "belt" ? left : 0}
-        </span>
-      </div>
-
-      <div
-        className="relative h-36 overflow-hidden rounded-2xl border-2 border-[#1B2559] bg-[#56627F] shadow-[4px_4px_0_#1B2559]"
-        style={{
-          touchAction: "none",
-          backgroundImage: "repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 18px, transparent 18px 36px)",
-          backgroundPositionX: `${(t / 40) % 36}px`,
-        }}
-      >
-        {part === "belt" &&
-          boxes.map((b) => {
-            const p = (t - b.id * GAP) / CROSS;
-            const isHeld = held?.id === b.id;
-            if ((p < 0 || p > 1) && !isHeld) return null;
-            if (placed.some((x) => x.id === b.id)) return null;
-            const off = rejected.includes(b.id);
-            return (
-              <button
-                key={b.id}
-                onPointerDown={(e) => down(e, b)}
-                onPointerMove={move}
-                onPointerUp={(e) => up(e, b)}
-                onPointerCancel={(e) => up(e, b)}
-                disabled={off}
-                aria-label={`${b.town} ${b.num}번지 상자${b.tag ? `, ${TAG[b.tag]}` : ""}`}
-                className={`absolute top-1/2 cursor-grab touch-none select-none rounded-xl border-2 border-[#1B2559] bg-[#E8C48A] px-1 py-2 text-[#1B2559] shadow-[2px_2px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${off ? "opacity-50" : ""} ${isHeld ? "opacity-0" : ""}`}
-                style={{ width: W, left: `calc((100% + ${W}px) * ${Math.min(1, Math.max(0, p))} - ${W}px)`, transform: "translateY(-50%)" }}
-              >
-                <BoxFace b={b} />
-              </button>
-            );
-          })}
-        {part === "end" && <p className="absolute inset-0 grid place-items-center text-lg font-bold text-white">벨트가 멈췄어요</p>}
-      </div>
-
-      <p className="text-center text-sm font-semibold text-[#1B2559]/70">{held ? "⬇️ 트럭 칸 위에 놓아요" : "상자를 끌어서 아래 트럭 칸에 놓아요"}</p>
-
+      <Guide goal="무거운 짐은 바닥에, 깨지기 쉬운 짐은 맨 위에 쌓기" day={day} />
       <Panel>
-        <p className="mb-2 text-sm font-semibold">🚚 내 트럭 짐칸</p>
-        <div className="overflow-hidden rounded-xl border-2 border-[#1B2559]">
-          {shelfRow("up", "위 칸", "깨지기 쉬운 짐")}
-          {shelfRow("down", "아래 칸", "무거운 짐")}
+        <p className="mb-2 text-sm font-semibold">🚚 내 트럭 짐칸 {held ? <span className="text-[#3A7BFF]">· 놓을 줄 위에서 손을 떼요</span> : <span className="text-[#1B2559]/60">· 맨 위 상자를 누르면 다시 내려요</span>}</p>
+        <div className="grid grid-cols-4 gap-1.5 rounded-xl border-2 border-[#1B2559] bg-[#56627F] p-2 pt-3" style={{ touchAction: "none" }}>
+          {cargo.map((column, col) => (
+            <div key={col} data-col={col} className={`flex flex-col-reverse gap-1 rounded-lg border-2 border-dashed p-1 transition-colors ${held?.over === col ? "border-[#FFE4A8] bg-white/20" : "border-white/20"}`} style={{ height: ROWS * 56 + 16 }}>
+              {column.map((id, r) => (
+                <button key={id} onClick={() => unstack(col)} disabled={part !== "load" || r !== column.length - 1} className="slide-in h-12 w-full disabled:cursor-default" aria-label={`${boxes[id].town} ${boxes[id].num}번지 상자 내리기`}>
+                  {tile(boxes[id])}
+                </button>
+              ))}
+              {column.length === 0 && <span className="h-12 w-full rounded-lg border border-white/20 text-center text-[10px] leading-[3rem] text-white/50">바닥</span>}
+            </div>
+          ))}
         </div>
       </Panel>
 
-      {last && <Callout tone={last.ok ? "good" : "bad"}>{last.text}</Callout>}
+      {part === "load" && (
+        <Panel>
+          <p className="mb-2 text-sm font-semibold">
+            실을 상자 {pile.length}개 <span className="font-normal text-[#1B2559]/60">· 끌어서 짐칸 줄 위에 놓아요</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {pile.map((b) => (
+              <button
+                key={b.id}
+                onPointerDown={(e) => down(e, b.id)}
+                onPointerMove={moveP}
+                onPointerUp={(e) => up(e, b.id)}
+                onPointerCancel={(e) => up(e, b.id)}
+                aria-label={`${b.town} ${b.num}번지 상자${b.tag ? `, ${TAG[b.tag]}` : ""}`}
+                className={`w-[92px] cursor-grab touch-none select-none rounded-xl border-2 border-[#1B2559] bg-[#E8C48A] px-1 py-2 text-[#1B2559] shadow-[2px_2px_0_#1B2559] ${held?.id === b.id ? "opacity-30" : ""}`}
+              >
+                <BoxFace b={b} />
+              </button>
+            ))}
+          </div>
+          {allStacked && (
+            <Btn tone="primary" onClick={finishLoad} className="mt-3 w-full">
+              다 실었어요, 출발 준비
+            </Btn>
+          )}
+        </Panel>
+      )}
+      {loadMsg && part === "load" && <Callout tone={loadMsg.ok ? "good" : "bad"}>{loadMsg.text}</Callout>}
 
       {heldBox &&
         createPortal(
-          <div
-            className="pointer-events-none fixed z-50 rounded-xl border-2 border-[#1B2559] bg-[#FFE4A8] px-1 py-2 text-[#1B2559] shadow-[4px_4px_0_#1B2559]"
-            style={{ width: W, left: held!.x - W / 2, top: held!.y - 28, transform: "rotate(-4deg) scale(1.05)" }}
-            aria-hidden
-          >
+          <div className="pointer-events-none fixed z-50 w-[92px] rounded-xl border-2 border-[#1B2559] bg-[#FFE4A8] px-1 py-2 text-[#1B2559] shadow-[4px_4px_0_#1B2559]" style={{ left: held!.x - 46, top: held!.y - 30, transform: "rotate(-4deg) scale(1.05)" }} aria-hidden>
             <BoxFace b={heldBox} />
           </div>,
           document.body,
@@ -272,8 +346,8 @@ export default function Sort({ change, note, done, mem }: StageProps) {
 
       {part === "end" && (
         <>
-          <Result tone={counts.current.heavyUp || counts.current.fragileDown || missed || counts.current.wrong ? "info" : "good"} title={missed ? `출발 준비 끝 · ${missed}개 놓쳤어요` : "출발 준비 끝 · 하나도 안 놓쳤어요"} emoji="🚚">
-            상자 {placed.length}개를 트럭에 실었어요.
+          <Result tone={loadBad.current.heavyUp || loadBad.current.fragileDown ? "info" : "good"} title={loadBad.current.heavyUp || loadBad.current.fragileDown ? "출발 준비 끝 · 쌓은 게 조금 불안해요" : "출발 준비 끝 · 잘 쌓았어요"} emoji="🚚">
+            상자 {grabbed.length}개를 트럭에 실었어요.
           </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             적재 마치기
