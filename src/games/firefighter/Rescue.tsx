@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { pick, shuffle, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
+import { SirenBar } from "./Fx";
 
 const COLS = 4;
 const ROWS = 3;
 const N = COLS * ROWS;
 const EXIT = (ROWS - 1) * COLS; // 왼쪽 아래
 const ALARM = 30;
-const SPREAD_MS = 8000;
-const MAX_FIRES = 6;
+const MAX_AIR = 120;
+const SPREAD_MS = 9000;
+const BREATH_MS = 5000;
+const MAX_FIRES = 5;
 
 type G = {
   fire: number[];
@@ -21,6 +24,7 @@ type G = {
   saved: string[];
   msg: { tone: "good" | "bad" | "info"; title: string; text?: string } | null;
   over: null | "exit" | "out";
+  quake: number;
 };
 
 const rc = (i: number) => [Math.floor(i / COLS), i % COLS] as const;
@@ -34,9 +38,24 @@ function neighbors(i: number) {
   return n;
 }
 const isAdj = (a: number, b: number) => neighbors(a).includes(b);
+/** 대각선까지 주위 8칸 */
+function around(i: number) {
+  const [r, c] = rc(i);
+  const n: number[] = [];
+  for (let dr = -1; dr <= 1; dr++)
+    for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) n.push(rr * COLS + cc);
+    }
+  return n;
+}
 function dirName(from: number, to: number) {
-  const d = to - from;
-  return d === 1 ? "오른쪽" : d === -1 ? "왼쪽" : d === COLS ? "아래쪽" : "위쪽";
+  const [fr, fc] = rc(from);
+  const [tr, tc] = rc(to);
+  const v = tr < fr ? "위" : tr > fr ? "아래" : "";
+  const h = tc < fc ? "왼쪽" : tc > fc ? "오른쪽" : "";
+  return v && h ? `${h} ${v}` : v ? `${v}쪽` : h;
 }
 
 function makeGame(): G {
@@ -49,7 +68,7 @@ function makeGame(): G {
   ["🧒", "👵", "🧑"].forEach((p, k) => (people[spots[k]] = p));
   const seen = Array(N).fill(false);
   seen[EXIT] = true;
-  return { fire, people, seen, heard: Array(N).fill(false), pos: EXIT, carry: null, air: 100, saved: [], msg: null, over: null };
+  return { fire, people, seen, heard: Array(N).fill(false), pos: EXIT, carry: null, air: MAX_AIR, saved: [], msg: null, over: null, quake: 0 };
 }
 
 export default function Rescue({ change, note, done, mem }: StageProps) {
@@ -83,9 +102,23 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
         fire[pick(growable)] = 2;
         text = "불길이 더 세졌어요!";
       } else return;
-      put({ ...cur, fire, msg: { tone: "bad", title: text, text: "서둘러요!" } });
+      put({ ...cur, fire, quake: Date.now(), msg: { tone: "bad", title: text, text: "서둘러요!" } });
     }, SPREAD_MS);
     return () => window.clearInterval(t);
+  }, [g.over]);
+
+  // 가만히 있어도 숨은 쉬어요: 공기가 조금씩 줄어요
+  useEffect(() => {
+    if (g.over) return;
+    const t = window.setInterval(() => {
+      const cur = gRef.current;
+      if (cur.over) return;
+      const air = cur.air - 1;
+      if (air <= 0) finish({ ...cur, air: 0, over: "out" });
+      else put({ ...cur, air });
+    }, BREATH_MS);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.over]);
 
   const finish = (n: G) => {
@@ -141,18 +174,18 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
       msg = { tone: "info", title: "출구 도착!", text: "'밖으로 데리고 나가기'를 눌러요." };
     }
     change({ hp: carry ? -2 : -1 });
-    after({ ...cur, seen, heard, people, carry, pos: i, air: cur.air - (cur.carry ? 8 : 5), msg });
+    after({ ...cur, seen, heard, people, carry, pos: i, air: cur.air - (cur.carry ? 7 : 5), msg });
   };
 
   const shout = () => {
     const cur = gRef.current;
     if (cur.over) return;
-    const found = neighbors(cur.pos).filter((n) => cur.people[n]);
+    const found = around(cur.pos).filter((n) => cur.people[n]);
     const heard = [...cur.heard];
     found.forEach((n) => (heard[n] = true));
     const msg: G["msg"] = found.length
       ? { tone: "good", title: "\"살려 주세요!\"", text: `${found.map((n) => dirName(cur.pos, n)).join(", ")} 방에서 소리가 나요.` }
-      : { tone: "info", title: "대답이 없어요", text: "옆방엔 사람이 없어요." };
+      : { tone: "info", title: "대답이 없어요", text: "주위 8칸에는 사람이 없어요." };
     after({ ...cur, heard, air: cur.air - 2, msg });
   };
 
@@ -196,7 +229,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
 
   const alarm = g.air <= ALARM;
   const atExit = g.pos === EXIT;
-  const airColor = g.air > 60 ? "#2BB673" : g.air > ALARM ? "#F5A623" : "#E0412E";
+  const airColor = g.air > 72 ? "#2BB673" : g.air > ALARM ? "#F5A623" : "#E0412E";
 
   const task = alarm
     ? "🚨 지금 바로 출구로 가서 탈출해요"
@@ -209,15 +242,16 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
         : "🔍 방을 눌러 이동하며 사람을 찾아요";
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={`flex flex-col gap-3 rounded-3xl ${alarm ? "ff-vignette" : ""}`}>
       <p className="font-bold">{task}</p>
       <Panel className="p-3 sm:p-4">
+        <SirenBar className="mb-3" />
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-bold">🎒 공기호흡기 공기량</span>
           <span className={`text-2xl font-bold tabular-nums ${alarm ? "text-[#E0412E]" : ""}`}>{g.air}</span>
         </div>
         <div className="mt-1 h-5 overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
-          <div className="h-full transition-[width] duration-300" style={{ width: `${g.air}%`, background: airColor }} />
+          <div className="h-full transition-[width] duration-300" style={{ width: `${(g.air / MAX_AIR) * 100}%`, background: airColor }} />
         </div>
         <p className="mt-2 text-sm text-[#1B2559]/70">
           구조 {g.saved.length} / 3{g.carry ? ` · 업은 사람 ${g.carry}` : ""}
@@ -230,7 +264,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
         </div>
       )}
 
-      <div className="rounded-3xl border-2 border-[#1B2559] bg-[#2E3350] p-2 shadow-[4px_4px_0_#1B2559]">
+      <div key={g.quake} className={`rounded-3xl border-2 border-[#1B2559] bg-[#2E3350] p-2 shadow-[4px_4px_0_#1B2559] ${g.quake ? "ff-quake" : ""}`}>
         <div className="grid grid-cols-4 gap-1.5">
           {g.fire.map((f, i) => {
             const here = g.pos === i;
@@ -269,11 +303,11 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
         </div>
       </div>
 
-      <p className="text-sm text-[#1B2559]/70 break-keep">흰 테두리 방 = 이동, 🔥 방 = 물 뿌리기. 움직일 때마다 공기가 줄어요.</p>
+      <p className="text-sm text-[#1B2559]/70 break-keep">흰 테두리 방 = 이동, 🔥 방 = 물 뿌리기. 숨만 쉬어도 공기가 줄어요. 서둘러요!</p>
 
       <div className="grid grid-cols-2 gap-2">
         <Btn onClick={shout} className="px-2">
-          📣 소리쳐 부르기
+          📣 소리쳐 부르기 <span className="text-xs font-normal">(주위 8칸)</span>
         </Btn>
         {atExit && g.carry ? (
           <Btn tone="primary" onClick={bringOut} className="px-2">

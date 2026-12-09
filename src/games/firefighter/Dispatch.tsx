@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
+import { Countdown, SirenBar, TruckRun, useCountdown } from "./Fx";
+
+const CALL_SEC = 8;
 
 type Kind = "fire" | "rescue" | "ems";
 const kinds: [Kind, string][] = [
@@ -30,15 +33,20 @@ const gear: Gear[] = [
 
 export default function Dispatch({ change, note, done, mem }: StageProps) {
   const calls = useMemo(() => [...shuffle(small).slice(0, 3), bigFire], []);
-  const [part, setPart] = useState<"calls" | "gear" | "end">("calls");
+  const [part, setPart] = useState<"calls" | "gear" | "end" | "ride">("calls");
   const [ci, setCi] = useState(0);
   const [answer, setAnswer] = useState<Kind | null>(null);
   const rightRef = useRef(0);
 
   const call = calls[ci];
-  const choose = (k: Kind) => {
-    setAnswer(k);
-    if (k === call.kind) {
+  const [late, setLate] = useState(false);
+  const choose = (k: Kind | null) => {
+    setAnswer(k ?? call.kind);
+    setLate(k === null);
+    if (k === null) {
+      change({ perf: -4, stress: 5 });
+      note("bad", `'${call.text}' 신고를 제때 나누지 못했어요.`);
+    } else if (k === call.kind) {
       rightRef.current++;
       change({ perf: 4 });
     } else {
@@ -47,8 +55,10 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
     }
     if (call === bigFire) mem.fireCause = "주방 기름 냄비";
   };
+  const left = useCountdown(CALL_SEC, part === "calls" && answer === null, () => choose(null), ci);
   const nextCall = () => {
     setAnswer(null);
+    setLate(false);
     if (ci + 1 >= calls.length) {
       if (rightRef.current === calls.length) note("good", "상황실 신고를 모두 알맞은 출동으로 나눴어요.");
       setPart("gear");
@@ -112,15 +122,16 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
         <p className="text-sm text-[#1B2559]/70">
           상황실 신고 {ci + 1} / {calls.length}
         </p>
-        <p className="font-bold">📞 신고를 읽고 어떤 출동인지 골라요</p>
+        <p className="font-bold">📞 신고를 읽고 {CALL_SEC}초 안에 어떤 출동인지 골라요</p>
         <Panel className="bg-[#FFFDF2]">
+          <SirenBar className="mb-3" />
           <p className="text-sm font-bold text-[#E0412E]">🚨 119 상황실</p>
           <p className="mt-1 text-sm text-[#1B2559]/70">{call.who}</p>
           <p className="mt-2 text-lg leading-relaxed font-semibold break-keep">"{call.text}"</p>
         </Panel>
         {answer === null ? (
           <>
-            <p className="font-semibold">어떤 출동일까요?</p>
+            <Countdown left={left} total={CALL_SEC} />
             <div className="grid grid-cols-3 gap-2">
               {kinds.map(([k, l]) => (
                 <Btn key={k} onClick={() => choose(k)} className="px-2 py-4 text-base">
@@ -131,7 +142,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
           </>
         ) : (
           <>
-            <Result tone={answer === call.kind ? "good" : "bad"} title={answer === call.kind ? `정답! ${kindName[call.kind]} 출동` : `틀렸어요. ${kindName[call.kind]} 출동이에요`}>
+            <Result tone={answer === call.kind && !late ? "good" : "bad"} title={late ? `늦었어요! ${kindName[call.kind]} 출동이에요` : answer === call.kind ? `정답! ${kindName[call.kind]} 출동` : `틀렸어요. ${kindName[call.kind]} 출동이에요`} emoji={late ? "⏰" : undefined}>
               {call.why}
             </Result>
             <Btn tone="primary" onClick={nextCall} className="self-end">
@@ -143,11 +154,18 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
     );
   }
 
+  if (part === "ride") {
+    return <TruckRun title="출동! 아파트 3층 화재" text="사이렌을 울리며 달려요. 현장까지 5분!" onDone={done} />;
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      <div className="ff-flash rounded-2xl border-2 border-[#1B2559] px-4 py-2 text-center font-display text-xl text-white shadow-[4px_4px_0_#1B2559]">
+        🔔 화재 출동! 화재 출동!
+      </div>
       <Panel>
         <div className="flex items-center justify-between gap-3">
-          <p className="font-bold">🔔 화재 출동! 1번부터 순서대로 눌러요</p>
+          <p className="font-bold">1번부터 순서대로 눌러요</p>
           <p className={`text-2xl font-bold tabular-nums ${elapsed > 15 ? "text-[#E0412E]" : ""}`}>{elapsed.toFixed(1)}초</p>
         </div>
         <p className="mt-1 text-sm text-[#1B2559]/70 break-keep">옷 → 공기통 → 얼굴 → 머리 → 손. 틀리면 +2초.</p>
@@ -190,8 +208,8 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
           <Result tone={final <= 15 ? "good" : final <= 25 ? "info" : "bad"} title={final <= 15 ? "번개처럼 빨라요!" : final <= 25 ? "출동 준비 끝" : "출동이 늦었어요"} emoji="🚒">
             {final.toFixed(1)}초 걸렸어요.{wrong > 0 && ` 순서를 ${wrong}번 헷갈렸어요.`}
           </Result>
-          <Btn tone="primary" onClick={done} className="self-end">
-            소방차 타기
+          <Btn tone="primary" onClick={() => setPart("ride")} className="self-end">
+            🚒 소방차 타기
           </Btn>
         </>
       )}
