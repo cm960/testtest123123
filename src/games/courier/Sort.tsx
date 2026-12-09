@@ -11,8 +11,8 @@ type Box = { id: number; town: string; num: number; tag?: Tag; mine: boolean };
 const COLS = 4;
 const ROWS = 3;
 
-const GAP = 1600;
-const CROSS = 5000;
+const GAP = 1330;
+const CROSS = 4170;
 const W = 92;
 const TAG: Record<Tag, string> = { fragile: "🍷 깨짐주의", heavy: "🏋️ 무거움(20kg)", fresh: "🥬 신선식품" };
 
@@ -44,7 +44,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
   const END = (COUNT - 1) * GAP + CROSS + 300;
   const zoneLabel = `${day.zone[0]} · ${day.zone[1]}`;
   const boxes = useMemo(() => makeBoxes(day.zone, day.others, COUNT), [day, COUNT]);
-  const [part, setPart] = useState<"ready" | "belt" | "beltDone" | "load" | "end">("ready");
+  const [part, setPart] = useState<"ready" | "belt" | "beltDone" | "load" | "break" | "end">("ready");
   const [t, setT] = useState(0);
   const [grabbed, setGrabbed] = useState<number[]>([]);
   const [rejected, setRejected] = useState<number[]>([]);
@@ -64,6 +64,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
   const [held, setHeld] = useState<{ id: number; x: number; y: number; over: number | null } | null>(null);
   const heldRef = useRef<number | null>(null);
   const [loadMsg, setLoadMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [broken, setBroken] = useState<number[]>([]);
   const loadBad = useRef({ heavyUp: 0, fragileDown: 0 });
 
   useEffect(() => {
@@ -142,26 +143,13 @@ export default function Sort({ change, note, done, mem }: StageProps) {
 
   /** 상자를 그 줄 맨 위에 올린다 */
   const stack = (id: number, col: number) => {
-    const b = boxes[id];
     const column = cargo[col];
     if (column.length >= ROWS) {
       setLoadMsg({ ok: false, text: "이 줄은 꽉 찼어요. 다른 줄에 쌓아요." });
       return;
     }
-    const below = column.length ? boxes[column[column.length - 1]] : null;
-    const next = cargo.map((c, k) => (k === col ? [...c, id] : c.filter((x) => x !== id)));
-    setCargo(next);
-    if (below?.tag === "fragile") {
-      setLoadMsg({ ok: false, text: `깨짐주의 상자 위에 올렸어요. 안에서 "쨍그랑" 소리가 날 것 같아요.` });
-    } else if (b.tag === "heavy" && below) {
-      setLoadMsg({ ok: false, text: "무거운 상자가 다른 상자 위에서 흔들려요. 차가 서면 무너질 수 있어요." });
-    } else if (b.tag === "heavy") {
-      setLoadMsg({ ok: true, text: "무거운 상자는 바닥에 든든하게!" });
-    } else if (b.tag === "fragile") {
-      setLoadMsg({ ok: true, text: "깨짐주의 상자는 맨 위에. 이 위엔 아무것도 올리지 말아요." });
-    } else {
-      setLoadMsg({ ok: true, text: below ? "차곡차곡 쌓았어요." : "바닥에 놓았어요." });
-    }
+    setCargo(cargo.map((c, k) => (k === col ? [...c, id] : c.filter((x) => x !== id))));
+    setLoadMsg(null);
   };
 
   /** 줄 맨 위 상자를 눌러 다시 내린다 */
@@ -169,20 +157,30 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     const column = cargo[col];
     if (!column.length || part !== "load") return;
     setCargo(cargo.map((c, k) => (k === col ? c.slice(0, -1) : c)));
-    setLoadMsg({ ok: true, text: "상자를 다시 내렸어요." });
+    setLoadMsg(null);
   };
 
   const finishLoad = () => {
     let heavyUp = 0;
-    let fragileDown = 0;
+    const crushed: number[] = [];
     for (const column of cargo) {
       column.forEach((id, r) => {
         const b = boxes[id];
         if (b.tag === "heavy" && r > 0) heavyUp++;
-        if (b.tag === "fragile" && r < column.length - 1) fragileDown++;
+        if (b.tag === "fragile" && r < column.length - 1) crushed.push(id);
       });
     }
+    const fragileDown = crushed.length;
     loadBad.current = { heavyUp, fragileDown };
+    if (fragileDown) {
+      // 깔린 깨짐주의 상자가 깨지는 장면을 먼저 보여주고 결과로
+      setBroken(crushed);
+      setPart("break");
+      setTimeout(() => score(heavyUp, fragileDown), 1500);
+    } else score(heavyUp, 0);
+  };
+
+  const score = (heavyUp: number, fragileDown: number) => {
     change({ hp: -6 });
     if (heavyUp) {
       change({ perf: -3 * heavyUp, stress: 2 });
@@ -297,8 +295,14 @@ export default function Sort({ change, note, done, mem }: StageProps) {
           {cargo.map((column, col) => (
             <div key={col} data-col={col} className={`flex flex-col-reverse gap-1 rounded-lg border-2 border-dashed p-1 transition-colors ${held?.over === col ? "border-[#FFE4A8] bg-white/20" : "border-white/20"}`} style={{ height: ROWS * 56 + 16 }}>
               {column.map((id, r) => (
-                <button key={id} onClick={() => unstack(col)} disabled={part !== "load" || r !== column.length - 1} className="slide-in h-12 w-full disabled:cursor-default" aria-label={`${boxes[id].town} ${boxes[id].num}번지 상자 내리기`}>
-                  {tile(boxes[id])}
+                <button key={id} onClick={() => unstack(col)} disabled={part !== "load" || r !== column.length - 1} className={`relative h-12 w-full disabled:cursor-default ${part === "load" ? "slide-in" : ""} ${broken.includes(id) ? "shake" : ""}`} aria-label={`${boxes[id].town} ${boxes[id].num}번지 상자 내리기`}>
+                  {tile(boxes[id], broken.includes(id) ? "!bg-[#F7B8B0] opacity-70" : "")}
+                  {broken.includes(id) && (
+                    <span className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
+                      <span className="animate-ping text-3xl">💥</span>
+                      <span className="absolute text-2xl">🍷</span>
+                    </span>
+                  )}
                 </button>
               ))}
               {column.length === 0 && <span className="h-12 w-full rounded-lg border border-white/20 text-center text-[10px] leading-[3rem] text-white/50">바닥</span>}
@@ -307,6 +311,11 @@ export default function Sort({ change, note, done, mem }: StageProps) {
         </div>
       </Panel>
 
+      {part === "break" && (
+        <Result tone="bad" title="쨍그랑!" emoji="💥">
+          깔려 있던 깨짐주의 상자 {broken.length}개가 깨졌어요.
+        </Result>
+      )}
       {part === "load" && (
         <Panel>
           <p className="mb-2 text-sm font-semibold">
@@ -346,8 +355,8 @@ export default function Sort({ change, note, done, mem }: StageProps) {
 
       {part === "end" && (
         <>
-          <Result tone={loadBad.current.heavyUp || loadBad.current.fragileDown ? "info" : "good"} title={loadBad.current.heavyUp || loadBad.current.fragileDown ? "출발 준비 끝 · 쌓은 게 조금 불안해요" : "출발 준비 끝 · 잘 쌓았어요"} emoji="🚚">
-            상자 {grabbed.length}개를 트럭에 실었어요.
+          <Result tone={loadBad.current.fragileDown ? "bad" : loadBad.current.heavyUp ? "info" : "good"} title={loadBad.current.fragileDown ? "출발 준비 끝 · 깨진 상자가 있어요" : loadBad.current.heavyUp ? "출발 준비 끝 · 쌓은 게 조금 불안해요" : "출발 준비 끝 · 잘 쌓았어요"} emoji="🚚">
+            상자 {grabbed.length}개를 트럭에 실었어요.{loadBad.current.fragileDown ? " 깨짐주의 상자 위에 다른 상자를 올려 안에서 깨졌어요. 배송 때 항의가 올 거예요." : ""}{loadBad.current.heavyUp ? " 무거운 상자가 위에 있어 차가 서면 무너질 수 있어요." : ""}
           </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             적재 마치기
