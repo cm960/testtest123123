@@ -50,7 +50,7 @@ export function TruckRun({ title, text, onDone }: { title: string; text: string;
             <div className="ff-road absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 opacity-70" />
           </div>
           <span className="ff-truck absolute bottom-7 left-0 text-7xl" aria-hidden>
-            🚒
+            <span className="inline-block -scale-x-100">🚒</span>
           </span>
         </div>
       </div>
