@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Btn, Panel } from "../ui";
+import type { Base, Build, Syrup, Ticket } from "./Rush";
+
+/** 직접 만드는 품질: 샷 타이밍, 넘침 */
+export type Quality = { badShots: number; spilled: boolean };
+
+const SHOT_PERIOD = 1400; // 커서가 한 번 왕복하는 시간(ms)
+const ZONE: [number, number] = [38, 62]; // 초록 구간(%)
+const FILL_BAND: [number, number] = [70, 90]; // 알맞게 채운 높이(%)
+const POUR_MS = 2200; // 꾹 눌러 0→100% 차는 시간
+
+const baseColor: Record<Base, string> = { water: "#BFE3FF", milk: "#FFF8EC", soy: "#F1E3C8" };
+const syrupColor: Record<Syrup, string> = { none: "transparent", vanilla: "#F4D27A", choco: "#5B3418", caramel: "#D98B2B" };
+
+function cursorAt(t0: number) {
+  const k = ((Date.now() - t0) % SHOT_PERIOD) / SHOT_PERIOD; // 0..1
+  return k < 0.5 ? k * 200 : (1 - k) * 200; // 0→100→0 왕복
+}
+
+export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: Build, q: Quality) => void }) {
+  const [temp, setTemp] = useState<"hot" | "ice" | null>(null);
+  const [decaf, setDecaf] = useState<boolean | null>(null);
+  const [shots, setShots] = useState<boolean[]>([]); // true=좋은 샷
+  const [base, setBase] = useState<Base | null>(null);
+  const [fill, setFill] = useState(0);
+  const [spilled, setSpilled] = useState(false);
+  const [syrup, setSyrup] = useState<Syrup>("none");
+  const [pumps, setPumps] = useState(0);
+  const [cursor, setCursor] = useState(0);
+  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+  const t0 = useRef(Date.now());
+  const pouring = useRef<number | null>(null);
+  const fillRef = useRef(0);
+
+  const shotActive = decaf !== null && shots.length < 2 && base === null;
+
+  // 샷 커서: 샷 작업대가 열려 있을 때만 움직인다
+  useEffect(() => {
+    if (!shotActive) return;
+    let raf = 0;
+    const tick = () => {
+      setCursor(cursorAt(t0.current));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [shotActive]);
+
+  const pullShot = () => {
+    if (shots.length >= 2) return;
+    const c = cursorAt(t0.current);
+    const ok = c >= ZONE[0] && c <= ZONE[1];
+    setShots((s) => [...s, ok]);
+    setFlash({ ok, text: ok ? "좋은 샷!" : c < ZONE[0] ? "덜 뽑혔어요 (신맛)" : "너무 뽑혔어요 (쓴맛)" });
+  };
+
+  const startPour = (b: Base) => {
+    if (base !== null && base !== b) return; // 처음 고른 것으로 고정
+    if (spilled || fillRef.current >= 100) return;
+    setBase(b);
+    const from = fillRef.current;
+    const start = Date.now();
+    const loop = () => {
+      const v = Math.min(100, from + ((Date.now() - start) / POUR_MS) * 100);
+      fillRef.current = v;
+      setFill(v);
+      if (v >= 100) {
+        setSpilled(true);
+        setFlash({ ok: false, text: "앗, 넘쳤어요! 닦고 그대로 내요." });
+        pouring.current = null;
+        return;
+      }
+      pouring.current = requestAnimationFrame(loop);
+    };
+    pouring.current = requestAnimationFrame(loop);
+  };
+  const stopPour = () => {
+    if (pouring.current !== null) cancelAnimationFrame(pouring.current);
+    pouring.current = null;
+    if (fillRef.current > 0 && !spilled) {
+      const ok = fillRef.current >= FILL_BAND[0] && fillRef.current <= FILL_BAND[1];
+      setFlash({ ok, text: ok ? "딱 맞게 채웠어요" : fillRef.current < FILL_BAND[0] ? "조금 모자라요. 더 따라도 돼요" : "조금 많아요" });
+    }
+  };
+  useEffect(() => () => stopPour(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pump = (s: Syrup) => {
+    if (syrup !== "none" && syrup !== s) return;
+    setSyrup(s);
+    setPumps((p) => p + 1);
+  };
+
+  const serve = () => {
+    onServe(
+      { temp: temp ?? "hot", decaf: decaf ?? false, shots: shots.length >= 2 ? 2 : 1, base: base ?? "water", syrup, pumps },
+      { badShots: shots.filter((x) => !x).length, spilled },
+    );
+  };
+
+  const espresso = Math.min(30, shots.length * 15);
+  const lock = (on: boolean) => (on ? "" : "pointer-events-none opacity-50");
+
+  return (
+    <Panel>
+      <p className="font-bold">
+        만드는 중: {ticket.temp === "ice" ? "아이스" : "따뜻한"} {ticket.drink}
+        {ticket.ask.length > 0 && <span className="font-normal text-[#1B2559]/70"> · {ticket.ask.join(" · ")}</span>}
+      </p>
+
+      <div className="mt-3 flex flex-col gap-4 sm:flex-row">
+        {/* 컵 */}
+        <div className="flex shrink-0 flex-col items-center self-center sm:self-start">
+          <div className={`relative h-40 w-28 overflow-hidden border-2 border-[#1B2559] bg-white ${temp === "ice" ? "rounded-b-xl rounded-t-md" : "rounded-b-3xl rounded-t-md"}`} aria-hidden>
+            <div className="absolute inset-x-0 border-t-2 border-dashed border-[#3A7BFF]/70" style={{ bottom: `${FILL_BAND[1]}%` }} />
+            <div className="absolute inset-x-0 border-t-2 border-dashed border-[#3A7BFF]/70" style={{ bottom: `${FILL_BAND[0]}%` }} />
+            <div className="absolute inset-x-0 bottom-0 transition-[height] duration-100" style={{ height: `${Math.max(espresso, fill)}%`, background: base ? baseColor[base] : "transparent" }} />
+            <div className="absolute inset-x-0 bottom-0" style={{ height: `${espresso}%`, background: "#6B3E26", opacity: base ? 0.55 : 1 }} />
+            {temp === "ice" && (
+              <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1">
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className="size-4 rounded border border-[#3A7BFF]/50 bg-[#E6F3FF]" />
+                ))}
+              </div>
+            )}
+            {pumps > 0 && (
+              <div className="absolute inset-x-0 top-1 flex justify-center gap-1">
+                {Array.from({ length: Math.min(pumps, 5) }).map((_, i) => (
+                  <span key={i} className="size-2.5 rounded-full" style={{ background: syrupColor[syrup] }} />
+                ))}
+              </div>
+            )}
+            {spilled && <div className="absolute inset-x-0 top-0 h-3 bg-[#E0412E]/60" />}
+          </div>
+          <p className="mt-1 text-xs text-[#1B2559]/60">파란 선 사이까지</p>
+          {flash && (
+            <p key={flash.text + shots.length + Math.round(fill)} className={`slide-in mt-1 rounded-full px-3 py-0.5 text-center text-xs font-bold text-white ${flash.ok ? "bg-[#1E8E55]" : "bg-[#E0412E]"}`}>
+              {flash.text}
+            </p>
+          )}
+        </div>
+
+        {/* 작업대 */}
+        <div className="grid flex-1 gap-3">
+          <Station n={1} label="컵" done={temp !== null} className={lock(temp === null)}>
+            <Btn tone={temp === "hot" ? "on" : "plain"} onClick={() => setTemp("hot")} className="px-3 py-2 text-sm">
+              ☕ 뜨거운 컵
+            </Btn>
+            <Btn tone={temp === "ice" ? "on" : "plain"} onClick={() => setTemp("ice")} className="px-3 py-2 text-sm">
+              🧊 얼음 컵
+            </Btn>
+          </Station>
+
+          <Station n={2} label="원두" done={decaf !== null} className={lock(temp !== null && decaf === null)}>
+            <Btn tone={decaf === false ? "on" : "plain"} onClick={() => setDecaf(false)} className="px-3 py-2 text-sm">
+              기본 원두
+            </Btn>
+            <Btn tone={decaf === true ? "on" : "plain"} onClick={() => setDecaf(true)} className="px-3 py-2 text-sm">
+              디카페인 원두
+            </Btn>
+          </Station>
+
+          <Station n={3} label={`에스프레소 샷 (${shots.length}샷)`} done={shots.length > 0} className={lock(shotActive)}>
+            <div className="w-full">
+              <div className="relative h-5 w-full overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
+                <div className="absolute inset-y-0 bg-[#1E8E55]/80" style={{ left: `${ZONE[0]}%`, width: `${ZONE[1] - ZONE[0]}%` }} />
+                <div className="absolute inset-y-0 w-1.5 -translate-x-1/2 rounded bg-[#1B2559]" style={{ left: `${cursor}%` }} />
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <Btn tone="primary" onClick={pullShot} className="px-4 py-2 text-sm">
+                  ⏱️ 초록일 때 샷 내리기
+                </Btn>
+                {shots.map((ok, i) => (
+                  <span key={i} className={`rounded-full px-2 py-0.5 text-xs font-bold text-white ${ok ? "bg-[#1E8E55]" : "bg-[#E0412E]"}`}>
+                    {i + 1}샷 {ok ? "✓" : "✗"}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </Station>
+
+          <Station n={4} label="채우기 (꾹 누르고 있으면 따라져요)" done={fill > 0} className={lock(shots.length > 0)}>
+            {(["water", "milk", "soy"] as Base[]).map((bb) => (
+              <button
+                key={bb}
+                type="button"
+                disabled={base !== null && base !== bb}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  startPour(bb);
+                }}
+                onPointerUp={stopPour}
+                onPointerCancel={stopPour}
+                onPointerLeave={stopPour}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`select-none rounded-2xl border-2 border-[#1B2559] px-3 py-2 text-sm font-bold shadow-[2px_2px_0_#1B2559] active:translate-y-0.5 active:shadow-none disabled:opacity-30 ${base === bb ? "bg-[#3A7BFF] text-white" : "bg-white"}`}
+                style={{ touchAction: "none" }}
+              >
+                {bb === "water" ? "💧 물" : bb === "milk" ? "🥛 우유" : "🫘 두유"}
+              </button>
+            ))}
+          </Station>
+
+          <Station n={5} label={`시럽·소스 펌프 (${pumps}번)`} done={pumps > 0} className={lock(fill > 0 || spilled)}>
+            {(["vanilla", "choco", "caramel"] as Syrup[]).map((s) => (
+              <Btn key={s} tone={syrup === s ? "on" : "plain"} disabled={syrup !== "none" && syrup !== s} onClick={() => pump(s)} className="px-3 py-2 text-sm">
+                {s === "vanilla" ? "바닐라" : s === "choco" ? "초코" : "카라멜"} 펌프
+              </Btn>
+            ))}
+          </Station>
+        </div>
+      </div>
+
+      <Btn tone="primary" onClick={serve} disabled={temp === null} className="mt-4 w-full">
+        손님께 내보내기
+      </Btn>
+    </Panel>
+  );
+}
+
+function Station({ n, label, done, className, children }: { n: number; label: string; done: boolean; className: string; children: ReactNode }) {
+  return (
+    <div className={`rounded-2xl border-2 border-dashed border-[#1B2559]/30 p-2.5 transition-opacity ${className}`}>
+      <p className="mb-1.5 flex items-center gap-2 text-sm font-semibold">
+        <span className={`grid size-5 place-items-center rounded-full text-xs text-white ${done ? "bg-[#1E8E55]" : "bg-[#1B2559]"}`}>{done ? "✓" : n}</span>
+        {label}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}

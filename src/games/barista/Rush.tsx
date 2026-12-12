@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { pick, type StageProps } from "../types";
-import { Btn, Panel, Result } from "../ui";
+import { Btn, Result } from "../ui";
 import { Guide } from "./Guide";
+import Bar, { type Quality } from "./Bar";
 
-type Base = "water" | "milk" | "soy";
-type Syrup = "none" | "vanilla" | "choco" | "caramel";
-type Build = { temp: "hot" | "ice"; decaf: boolean; shots: 1 | 2; base: Base; syrup: Syrup };
-type Ticket = Build & { id: number; drink: string; guest: string; ask: string[]; at: number; allergy: boolean };
+export type Base = "water" | "milk" | "soy";
+export type Syrup = "none" | "vanilla" | "choco" | "caramel";
+export type Build = { temp: "hot" | "ice"; decaf: boolean; shots: 1 | 2; base: Base; syrup: Syrup; pumps: number };
+export type Ticket = Build & { id: number; drink: string; guest: string; ask: string[]; at: number; allergy: boolean };
 
 const TOTAL = 8;
 const PATIENCE = 50_000;
-const drinks: { name: string; base: Base; syrup: Syrup }[] = [
-  { name: "아메리카노", base: "water", syrup: "none" },
-  { name: "카페 라떼", base: "milk", syrup: "none" },
-  { name: "바닐라 라떼", base: "milk", syrup: "vanilla" },
-  { name: "카페 모카", base: "milk", syrup: "choco" },
-  { name: "카라멜 마키아토", base: "milk", syrup: "caramel" },
-  { name: "카푸치노", base: "milk", syrup: "none" },
-  { name: "롱블랙", base: "water", syrup: "none" },
+const drinks: { name: string; base: Base; syrup: Syrup; pumps: number }[] = [
+  { name: "아메리카노", base: "water", syrup: "none", pumps: 0 },
+  { name: "카페 라떼", base: "milk", syrup: "none", pumps: 0 },
+  { name: "바닐라 라떼", base: "milk", syrup: "vanilla", pumps: 2 },
+  { name: "카페 모카", base: "milk", syrup: "choco", pumps: 3 },
+  { name: "카라멜 마키아토", base: "milk", syrup: "caramel", pumps: 2 },
+  { name: "카푸치노", base: "milk", syrup: "none", pumps: 0 },
+  { name: "롱블랙", base: "water", syrup: "none", pumps: 0 },
 ];
 /** 그날 손님 성향: 아이스 비율·요청 빈도가 날마다 다르다 */
 const DAYS = [
@@ -46,6 +47,7 @@ function Manual({ onClose }: { onClose: () => void }) {
               <th className="py-1.5">음료</th>
               <th className="py-1.5">채우기</th>
               <th className="py-1.5">시럽·소스</th>
+              <th className="py-1.5">펌프</th>
             </tr>
           </thead>
           <tbody>
@@ -54,11 +56,16 @@ function Manual({ onClose }: { onClose: () => void }) {
                 <td className="py-1.5 font-semibold">{d.name}</td>
                 <td className="py-1.5">{baseName[d.base]}</td>
                 <td className="py-1.5">{syrupName[d.syrup]}</td>
+                <td className="py-1.5 tabular-nums">{d.pumps ? `${d.pumps}번` : "-"}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-4 font-bold">손님 요청은 이렇게</p>
+        <p className="mt-4 font-bold">만드는 순서</p>
+        <ul className="mt-1 grid gap-1 text-sm">
+          <li>· 컵 → 원두 → 샷(커서가 <b className="text-[#1E8E55]">초록</b>일 때 내리기) → 채우기(꾹 눌러 파란 선 사이까지) → 펌프</li>
+        </ul>
+        <p className="mt-3 font-bold">손님 요청은 이렇게</p>
         <ul className="mt-1 grid gap-1 text-sm">
           <li>· 기본은 <b>뜨거운 컵, 기본 원두, 1샷</b></li>
           <li>· "아이스" → 🧊 얼음 컵</li>
@@ -75,12 +82,11 @@ function Manual({ onClose }: { onClose: () => void }) {
 }
 
 const guests = ["🧑", "👩", "👴", "👧", "🧔", "👩‍🦱", "👨‍🦳", "🧑‍💼"];
-const blank: Build = { temp: "hot", decaf: false, shots: 1, base: "water", syrup: "none" };
 
 let seq = 0;
 function makeTicket(): Ticket {
   const d = pick(drinks);
-  const t: Ticket = { ...blank, base: d.base, syrup: d.syrup, id: ++seq, drink: d.name, guest: pick(guests), ask: [], at: Date.now(), allergy: false };
+  const t: Ticket = { temp: "hot", decaf: false, shots: 1, base: d.base, syrup: d.syrup, pumps: d.pumps, id: ++seq, drink: d.name, guest: pick(guests), ask: [], at: Date.now(), allergy: false };
   t.temp = Math.random() < day.ice ? "ice" : "hot";
   if (Math.random() < day.shots) {
     t.shots = 2;
@@ -104,23 +110,9 @@ function diff(t: Ticket, b: Build) {
   if (t.decaf !== b.decaf) m.push(t.decaf ? "디카페인 요청을 놓쳤어요" : "디카페인이 아닌데 디카페인 원두를 썼어요");
   if (t.shots !== b.shots) m.push(t.shots === 2 ? "샷 추가를 빠뜨렸어요" : "샷을 하나 더 넣었어요");
   if (t.base !== b.base) m.push(t.allergy && b.base === "milk" ? "우유 알레르기 손님에게 우유를 넣었어요!" : "물·우유를 잘못 넣었어요");
-  if (t.syrup !== b.syrup) m.push("시럽·소스를 잘못 넣었어요");
+  if (t.syrup !== b.syrup) m.push(t.syrup === "none" ? "안 넣어도 되는 시럽을 넣었어요" : "시럽·소스를 잘못 넣었어요");
+  else if (t.pumps !== b.pumps) m.push(b.pumps > t.pumps ? `펌프를 ${b.pumps - t.pumps}번 더 눌러 너무 달아요` : `펌프가 ${t.pumps - b.pumps}번 모자라 싱거워요`);
   return m;
-}
-
-function Seg<T extends string | number | boolean>({ label, value, set, opts }: { label: string; value: T; set: (v: T) => void; opts: [T, string][] }) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {opts.map(([v, l]) => (
-          <Btn key={String(v)} tone={value === v ? "on" : "plain"} onClick={() => set(v)} aria-pressed={value === v} className="px-3 py-2 text-sm">
-            {l}
-          </Btn>
-        ))}
-      </div>
-    </fieldset>
-  );
 }
 
 export default function Rush({ change, note, done, mem, stats }: StageProps) {
@@ -129,7 +121,6 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   const [queue, setQueue] = useState<Ticket[]>(() => [makeTicket(), makeTicket()]);
   const [made, setMade] = useState(2);
   const [sel, setSel] = useState<number | null>(null);
-  const [b, setB] = useState<Build>(blank);
   const [served, setServed] = useState(0);
   const [manual, setManual] = useState(false);
   const [lost, setLost] = useState(0);
@@ -181,14 +172,16 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
 
   const ticket = queue.find((t) => t.id === sel) ?? null;
 
-  const serve = () => {
+  const serve = (b: Build, q: Quality) => {
     if (!ticket) return;
     const m = diff(ticket, b);
     const allergyMiss = ticket.allergy && b.base === "milk";
     change({ hp: -3, stress: 1 });
+    if (q.spilled) change({ hp: -2 });
     if (!m.length) {
-      change({ perf: 4 });
-      setLast({ ok: true, text: `${ticket.drink} 완벽해요! 손님이 웃으며 받아 갔어요.` });
+      const extra = q.badShots ? " 샷이 조금 아쉬웠지만요." : q.spilled ? " 넘친 건 닦았어요." : "";
+      change({ perf: 4 - 2 * q.badShots - (q.spilled ? 1 : 0) });
+      setLast({ ok: true, text: `${ticket.drink} 완벽해요! 손님이 웃으며 받아 갔어요.${extra}` });
     } else if (allergyMiss) {
       change({ perf: -14, stress: 10 });
       note("bad", "우유 알레르기가 있는 손님에게 우유를 넣을 뻔했어요. 다행히 손님이 마시기 전에 알아챘어요.");
@@ -201,7 +194,6 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
     setServed((s) => s + 1);
     setQueue((q) => q.filter((x) => x.id !== ticket.id));
     setSel(null);
-    setB(blank);
   };
 
   useEffect(() => {
@@ -244,10 +236,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
           return (
             <button
               key={t.id}
-              onClick={() => {
-                setSel(t.id);
-                setB(blank);
-              }}
+              onClick={() => setSel(t.id)}
               aria-pressed={sel === t.id}
               className={`rounded-2xl border-2 bg-[#FFFDF2] p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${
                 sel === t.id ? "border-[#3A7BFF] ring-4 ring-[#3A7BFF]/30" : "border-[#1B2559]"
@@ -276,25 +265,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
         })}
       </div>
 
-      {ticket && (
-        <Panel>
-          <>
-            <p className="font-bold">
-              만드는 중: {ticket.temp === "ice" ? "아이스" : "따뜻한"} {ticket.drink}
-            </p>
-            <div className="mt-3 grid gap-4">
-              <Seg label="컵" value={b.temp} set={(v) => setB({ ...b, temp: v })} opts={[["hot", "☕ 뜨거운 컵"], ["ice", "🧊 얼음 컵"]]} />
-              <Seg label="원두" value={b.decaf} set={(v) => setB({ ...b, decaf: v })} opts={[[false, "기본 원두"], [true, "디카페인 원두"]]} />
-              <Seg label="에스프레소 샷" value={b.shots} set={(v) => setB({ ...b, shots: v })} opts={[[1, "1샷"], [2, "2샷"]]} />
-              <Seg label="채우기" value={b.base} set={(v) => setB({ ...b, base: v })} opts={[["water", "💧 물"], ["milk", "🥛 우유"], ["soy", "🫘 두유"]]} />
-              <Seg label="시럽·소스" value={b.syrup} set={(v) => setB({ ...b, syrup: v })} opts={[["none", "없음"], ["vanilla", "바닐라 시럽"], ["choco", "초코 소스"], ["caramel", "카라멜 시럽"]]} />
-            </div>
-            <Btn tone="primary" onClick={serve} className="mt-5 w-full">
-              손님께 내보내기
-            </Btn>
-          </>
-        </Panel>
-      )}
+      {ticket && <Bar key={ticket.id} ticket={ticket} onServe={serve} />}
       {last && (
         <Result key={served} tone={last.ok ? "good" : "bad"} title={last.ok ? "완벽한 한 잔!" : "주문과 달라요"}>
           {last.text}
