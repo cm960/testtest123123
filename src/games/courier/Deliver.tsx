@@ -4,6 +4,7 @@ import { Btn, Callout, Panel, Result } from "../ui";
 import { WEATHER, blocks, dayOf, hhmm, type Spot } from "./data";
 import { shuffle } from "../types";
 import { Guide } from "./Guide";
+import { WeatherDrive, type DriveOutcome } from "./Drive";
 
 type Tone = "good" | "bad" | "info";
 type Choice = { label: string; tone: Tone; result: string; d: Partial<Stats>; log?: string; retry?: boolean; stairs?: boolean; mins?: number };
@@ -180,15 +181,6 @@ function sitFor(stop: Spot, min: number): Sit | null {
 const FIND_MS = 8000;
 const SCAN_PERIOD = 1500;
 const ZONE: [number, number] = [0.4, 0.62];
-const BRAKE_MS = 1400;
-
-const HAZARDS = [
-  { emoji: "🚸", text: "아이가 공을 쫓아 길로 뛰어들어요!" },
-  { emoji: "🚲", text: "자전거가 갑자기 끼어들어요!" },
-  { emoji: "🚗", text: "앞차가 급정거해요!" },
-  { emoji: "🐈", text: "고양이가 길을 건너요!" },
-];
-
 function useClock(key: string, running: boolean) {
   const [e, setE] = useState(0);
   useEffect(() => {
@@ -214,8 +206,10 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   const byId = (id: string) => day.stops.find((x) => x.id === id)!;
   const route = (Array.isArray(mem.route) && mem.route.length ? mem.route : day.stops.map((x) => x.id)) as string[];
   const driveAt = useMemo(
-    () => (mem.driveAt as number[]) ?? (mem.driveAt = shuffle(Array.from({ length: route.length - 1 }, (_, k) => k)).slice(0, 2)),
-    [mem, route.length],
+    () =>
+      (mem.driveAt as number[]) ??
+      (mem.driveAt = day.weather === "rain" || day.weather === "snow" ? shuffle(Array.from({ length: route.length - 1 }, (_, k) => k)).slice(0, 2) : []),
+    [mem, route.length, day.weather],
   );
 
   const [i, setI] = useState(0);
@@ -228,8 +222,8 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   const [pendingComplaint, setPendingComplaint] = useState(false);
   const [wrongCell, setWrongCell] = useState<number | null>(null);
   const [scanMiss, setScanMiss] = useState(0);
-  const [hazard, setHazard] = useState<{ emoji: string; text: string; at: number } | null>(null);
-  const stats = useRef({ findMiss: 0, findOut: 0, scanMiss: 0, brakeOk: 0, brakeBad: 0 });
+  const [frozen, setFrozen] = useState<number | null>(null);
+  const stats = useRef({ findMiss: 0, findOut: 0, scanMiss: 0, driveSafe: 0, driveCrash: 0 });
   const findDone = useRef(false);
 
   const stop = byId(route[i]);
@@ -251,7 +245,8 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
     return shuffle([...decoys, { town, num, ok: true }]);
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const clock = useClock(`${i}-${phase}`, phase === "find" || phase === "scan" || phase === "drive");
+  const clock = useClock(`${i}-${phase}`, phase === "find" || phase === "scan");
+  const shown = frozen ?? clock;
 
   const sit = phase === "sit" ? (pendingComplaint ? broken : sitFor(stop, min)) : null;
   const heavyIdx = route.indexOf("heavy");
@@ -262,6 +257,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   useEffect(() => {
     if (phase !== "find" || clock < FIND_MS || findDone.current) return;
     findDone.current = true;
+    setFrozen(FIND_MS);
     stats.current.findOut++;
     change({ hp: -4, stress: 4 });
     setMin((m) => m + 10);
@@ -269,14 +265,10 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   }, [phase, clock, change]);
 
   // 운전 중 돌발 등장
-  useEffect(() => {
-    if (phase !== "drive" || hazard || out) return;
-    const at = 700 + Math.random() * 900;
-    setHazard({ ...HAZARDS[Math.floor(Math.random() * HAZARDS.length)], at });
-  }, [phase, hazard, out]);
 
   const afterFind = () => {
     setOut(null);
+    setFrozen(null);
     setPhase("scan");
   };
 
@@ -284,6 +276,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
     if (findDone.current) return;
     if (cells[k].ok) {
       findDone.current = true;
+      setFrozen(clock);
       const fast = clock < 3000;
       change({ perf: fast ? 3 : 1 });
       setOut({ tone: "good", text: fast ? "바로 찾았어요! 잘 실어 둔 덕이에요." : "찾았어요. 다음엔 더 빨리!" });
@@ -332,41 +325,14 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
     setOut({ tone: c.tone, text: c.result, real: s.real });
   };
 
-  const brake = () => {
-    if (!hazard || out) return;
-    if (clock < hazard.at) {
-      change({ stress: 2 });
-      setOut({ tone: "info", text: "아직 아무 일도 없는데 밟았어요. 다시 출발!" });
-      setTimeout(() => setOut(null), 700);
-      return;
-    }
-    const dt = clock - hazard.at;
-    if (dt <= BRAKE_MS) {
-      stats.current.brakeOk++;
-      change({ stress: 3 });
-      setOut({ tone: "good", text: `휴, ${(dt / 1000).toFixed(1)}초 만에 멈췄어요. 아무도 안 다쳤어요.` });
-    } else {
-      brakeFail();
-    }
-  };
-  const brakeFail = () => {
-    stats.current.brakeBad++;
-    change({ hp: -5, perf: -5, stress: 8 });
-    note("bad", "운전 중 돌발 상황에 늦게 반응해 급정거했어요.");
-    setOut({ tone: "bad", text: "끼익! 겨우 멈췄지만 뒷칸 상자가 와르르 쏟아졌어요.", real: "하루 종일 운전하는 택배 기사에게 가장 큰 위험은 사고예요. 서두를수록 더 위험해져요." });
-  };
-  useEffect(() => {
-    if (phase === "drive" && hazard && !out && clock > hazard.at + BRAKE_MS) brakeFail();
-  }, [phase, hazard, out, clock]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const goNextStop = () => {
+  const goNextStop = (extraMin = 0) => {
     const nxt = byId(route[i + 1]);
     if (w.stopHp) change({ hp: w.stopHp });
-    setMin((m) => m + 35 + w.travel + blocks(stop, nxt) * 3);
+    setMin((m) => m + 35 + w.travel + blocks(stop, nxt) * 3 + extraMin);
     setI(i + 1);
     setScanMiss(0);
     findDone.current = false;
-    setHazard(null);
+    setFrozen(null);
     setPhase("find");
   };
 
@@ -395,7 +361,8 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
       if (w.stopHp <= -2) note("hard", `${w.name} 속에서 하루 종일 차에 타고 내리며 배송했어요.`);
       if (!s.findMiss && !s.findOut) note("good", "트럭 짐칸에서 상자를 한 번에 척척 찾아냈어요.");
       else if (s.findOut) note("bad", `상자를 못 찾아 짐칸을 뒤진 게 ${s.findOut}번이에요.`);
-      if (s.brakeOk && !s.brakeBad) note("good", "운전 중 돌발 상황에 침착하게 바로 멈췄어요.");
+      if (s.driveSafe && !s.driveCrash) note("good", `${w.name} 속에서도 속도를 줄이고 안전하게 운전했어요.`);
+      if (s.driveCrash) note("hard", "미끄러운 길에서 사고를 수습하느라 진이 빠졌어요.");
       note("hard", "집마다 상자 찾기, 스캔, 운전을 하루 종일 반복했어요.");
       if (undelivered === 0) note("good", "맡은 상자를 하루 안에 모두 전달했어요.");
       setPhase("end");
@@ -417,46 +384,21 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
 
   const nextLabel = () => {
     if (phase === "find") return "스캔하러";
-    if (phase === "drive") return "다시 출발";
     if (needComplaint && !pendingComplaint) return "다음";
     return i + 1 < route.length ? "다음 집으로" : "배송 정리";
   };
 
   if (phase === "drive") {
-    const show = hazard && clock >= hazard.at;
+    const dest = byId(route[i + 1]).name.split(" ").slice(0, 2).join(" ");
+    const afterDrive = (o: DriveOutcome) => {
+      if (o.safe) stats.current.driveSafe++;
+      if (o.crashed) stats.current.driveCrash++;
+      goNextStop(o.mins);
+    };
     return (
       <div className="flex flex-col gap-4">
-        <Guide goal="돌발 상황이 뜨면 바로 🛑 브레이크!" day={day} />
-        <Panel className={`relative min-h-56 overflow-hidden !bg-[#56627F] text-white ${show && !out ? "shake" : ""}`}>
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-[#3B4461]" style={{ backgroundImage: "repeating-linear-gradient(90deg, #fff 0 24px, transparent 24px 60px)", backgroundSize: "60px 4px", backgroundRepeat: "repeat-x", backgroundPosition: `${-(clock / 6) % 60}px 50%` }} />
-          <p className="text-sm font-semibold opacity-80">🚚 {byId(route[i + 1]).name.split(" ").slice(0, 2).join(" ")}(으)로 이동 중</p>
-          <div className="mt-6 grid place-items-center">
-            {show ? (
-              <p className="text-center">
-                <span className="block text-6xl">{hazard!.emoji}</span>
-                <span className="mt-2 block text-xl font-bold">{hazard!.text}</span>
-              </p>
-            ) : (
-              <p className="text-lg opacity-80">도로를 잘 보세요…</p>
-            )}
-          </div>
-        </Panel>
-        {!out && (
-          <Btn tone="primary" onClick={brake} className="!bg-[#E0412E] py-5 text-2xl">
-            🛑 브레이크!
-          </Btn>
-        )}
-        {out && (
-          <>
-            <Result tone={out.tone}>{out.text}</Result>
-            {out.real && <Callout title="실제로는">{out.real}</Callout>}
-            {out.tone !== "info" && (
-              <Btn tone="primary" onClick={next} className="self-end">
-                {nextLabel()}
-              </Btn>
-            )}
-          </>
-        )}
+        <Guide goal={day.weather === "snow" ? "눈길: 속도 반으로, 미끄러운 곳 미리 조심" : "빗길: 속도 20% 줄이고 차간거리 두 배"} day={day} />
+        <WeatherDrive key={i} weather={day.weather} dest={dest} change={change} note={note} onDone={afterDrive} />
       </div>
     );
   }
@@ -493,10 +435,10 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-sm font-semibold">
             <span>🚚 짐칸에서 <b>{town} {num}번지</b> 상자를 찾아요</span>
-            <span className="tabular-nums">{Math.max(0, (FIND_MS - clock) / 1000).toFixed(1)}초</span>
+            <span className="tabular-nums">{Math.max(0, (FIND_MS - shown) / 1000).toFixed(1)}초</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full border border-[#1B2559] bg-white">
-            <div className={`h-full ${clock > FIND_MS * 0.7 ? "bg-[#E0412E]" : "bg-[#3A7BFF]"}`} style={{ width: `${Math.max(0, 100 - (clock / FIND_MS) * 100)}%` }} />
+            <div className={`h-full ${frozen !== null ? "bg-[#1E8E55]" : shown > FIND_MS * 0.7 ? "bg-[#E0412E]" : "bg-[#3A7BFF]"}`} style={{ width: `${Math.max(0, 100 - (shown / FIND_MS) * 100)}%` }} />
           </div>
           <div className="grid grid-cols-3 gap-2 rounded-2xl border-2 border-[#1B2559] bg-[#56627F] p-2">
             {cells.map((c, k) => (

@@ -176,7 +176,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       // 깔린 깨짐주의 상자가 깨지는 장면을 먼저 보여주고 결과로
       setBroken(crushed);
       setPart("break");
-      setTimeout(() => score(heavyUp, fragileDown), 1500);
+      setTimeout(() => score(heavyUp, fragileDown), 2200);
     } else score(heavyUp, 0);
   };
 
@@ -291,16 +291,25 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       <Guide goal="무거운 짐은 바닥에, 깨지기 쉬운 짐은 맨 위에 쌓기" day={day} />
       <Panel>
         <p className="mb-2 text-sm font-semibold">🚚 내 트럭 짐칸 {held ? <span className="text-[#3A7BFF]">· 놓을 줄 위에서 손을 떼요</span> : <span className="text-[#1B2559]/60">· 맨 위 상자를 누르면 다시 내려요</span>}</p>
-        <div className="grid grid-cols-4 gap-1.5 rounded-xl border-2 border-[#1B2559] bg-[#56627F] p-2 pt-3" style={{ touchAction: "none" }}>
+        <div className={`relative grid grid-cols-4 gap-1.5 rounded-xl border-2 border-[#1B2559] bg-[#56627F] p-2 pt-3 ${part === "break" ? "crt-rumble" : ""}`} style={{ touchAction: "none" }}>
+          {part === "break" && (
+            <div className="crt-flash pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-xl" aria-hidden>
+              <span className="crt-bang font-display text-5xl text-white drop-shadow-[3px_3px_0_#1B2559]">쨍그랑!</span>
+            </div>
+          )}
           {cargo.map((column, col) => (
             <div key={col} data-col={col} className={`flex flex-col-reverse gap-1 rounded-lg border-2 border-dashed p-1 transition-colors ${held?.over === col ? "border-[#FFE4A8] bg-white/20" : "border-white/20"}`} style={{ height: ROWS * 56 + 16 }}>
               {column.map((id, r) => (
-                <button key={id} onClick={() => unstack(col)} disabled={part !== "load" || r !== column.length - 1} className={`relative h-12 w-full disabled:cursor-default ${part === "load" ? "slide-in" : ""} ${broken.includes(id) ? "shake" : ""}`} aria-label={`${boxes[id].town} ${boxes[id].num}번지 상자 내리기`}>
+                <button key={id} onClick={() => unstack(col)} disabled={part !== "load" || r !== column.length - 1} className={`relative h-12 w-full disabled:cursor-default ${part === "load" ? "slide-in" : ""} ${broken.includes(id) ? "crt-crush" : ""}`} aria-label={`${boxes[id].town} ${boxes[id].num}번지 상자 내리기`}>
                   {tile(boxes[id], broken.includes(id) ? "!bg-[#F7B8B0] opacity-70" : "")}
                   {broken.includes(id) && (
                     <span className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
-                      <span className="animate-ping text-3xl">💥</span>
-                      <span className="absolute text-2xl">🍷</span>
+                      <span className="crt-burst absolute text-4xl">💥</span>
+                      {["-38px,-34px", "40px,-30px", "-34px,30px", "36px,34px", "0px,-44px"].map((d, k) => (
+                        <span key={k} className="crt-shard absolute text-base" style={{ "--d": `translate(${d})`, animationDelay: `${k * 60}ms` } as React.CSSProperties}>
+                          {k % 2 ? "✨" : "🔹"}
+                        </span>
+                      ))}
                     </span>
                   )}
                 </button>
@@ -312,9 +321,26 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       </Panel>
 
       {part === "break" && (
+        <>
+        <style>{`
+          @keyframes crt-rumble { 0%,100% { transform: translate(0,0); } 10% { transform: translate(-6px,2px) rotate(-.6deg); } 20% { transform: translate(6px,-2px) rotate(.6deg); } 30% { transform: translate(-5px,3px); } 40% { transform: translate(5px,-3px); } 50% { transform: translate(-3px,1px); } 60% { transform: translate(3px,-1px); } 70% { transform: translate(-2px,0); } 80% { transform: translate(2px,0); } }
+          .crt-rumble { animation: crt-rumble .9s ease-out; }
+          @keyframes crt-flash { 0% { background: rgba(224,65,46,.0); } 8% { background: rgba(255,255,255,.85); } 20% { background: rgba(224,65,46,.55); } 100% { background: rgba(224,65,46,.25); } }
+          .crt-flash { animation: crt-flash 1.4s ease-out forwards; }
+          @keyframes crt-bang { 0% { opacity: 0; transform: scale(.2) rotate(-12deg); } 25% { opacity: 1; transform: scale(1.35) rotate(4deg); } 45% { transform: scale(1) rotate(-2deg); } 100% { opacity: 1; transform: scale(1.05); } }
+          .crt-bang { animation: crt-bang 1.2s cubic-bezier(.2,.9,.3,1.3) .15s both; }
+          @keyframes crt-crush { 0% { transform: none; } 15% { transform: translateY(4px) scaleY(.75) scaleX(1.12); } 35% { transform: translateY(2px) scaleY(.85) rotate(-3deg); } 55% { transform: translateY(3px) scaleY(.8) rotate(3deg); } 100% { transform: translateY(4px) scaleY(.78) rotate(-1deg); } }
+          .crt-crush { animation: crt-crush .8s ease-out forwards; }
+          @keyframes crt-burst { 0% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; transform: scale(1.9); } 60% { opacity: 1; transform: scale(1.3); } 100% { opacity: .9; transform: scale(1.2); } }
+          .crt-burst { animation: crt-burst 1s ease-out .1s both; }
+          @keyframes crt-shard { 0% { opacity: 1; transform: translate(0,0) scale(.6); } 100% { opacity: 0; transform: var(--d) scale(1.3) rotate(120deg); } }
+          .crt-shard { animation: crt-shard .9s ease-out .2s both; }
+          @media (prefers-reduced-motion: reduce) { .crt-rumble, .crt-crush, .crt-shard, .crt-bang { animation: none; } }
+        `}</style>
         <Result tone="bad" title="쨍그랑!" emoji="💥">
           깔려 있던 깨짐주의 상자 {broken.length}개가 깨졌어요.
         </Result>
+        </>
       )}
       {part === "load" && (
         <Panel>

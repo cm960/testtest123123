@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
-import { bestRoute, dayOf, depot, keepsRules, km, routeBlocks, type Spot } from "./data";
+import { bestRoute, blocks, dayOf, depot, keepsRules, km, routeBlocks, type Spot } from "./data";
 import { Guide } from "./Guide";
 
 type P = { x: number; y: number };
@@ -28,9 +28,15 @@ export default function Route({ change, note, done, mem }: StageProps) {
   const len = routeBlocks(stops, order);
 
   const tap = (id: string) => {
-    if (confirmed || order.includes(id)) return;
+    if (confirmed) return;
+    // 이미 고른 집을 다시 누르면 취소
+    if (order.includes(id)) return setOrder(order.filter((x) => x !== id));
     setOrder([...order, id]);
   };
+
+  /** 지금 서 있는 곳(마지막으로 고른 집 또는 대리점)에서 그 집까지 거리 */
+  const last: P = order.length ? byId(order[order.length - 1]) : depot;
+  const hop = (s: Spot) => blocks(last, s);
 
   const confirm = () => {
     setConfirmed(true);
@@ -51,7 +57,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
     if (extra === 0) {
       change({ perf: 8 });
       note("good", "조건을 지키면서 가장 짧은 배송 길을 짰어요.");
-    } else if (extra <= 2) {
+    } else if (extra <= 3) {
       change({ perf: 4 });
       if (freshOk && lateOk) note("good", "조건을 지키면서 꽤 짧은 배송 길을 짰어요.");
     } else {
@@ -96,19 +102,27 @@ export default function Route({ change, note, done, mem }: StageProps) {
             );
           })}
         </svg>
-        <p className="mt-1 px-1 text-xs text-[#1B2559]/70">🏢 대리점에서 출발 · 한 칸 = 0.5km{confirmed && " · 초록 점선 = 가장 짧은 길"}</p>
+        <p className="mt-1 px-1 text-xs text-[#1B2559]/70">🏢 대리점에서 출발 · 한 칸 = 0.5km · 지금 있는 곳에서 가까운 집에 '가까움' 표시{confirmed && " · 초록 점선 = 가장 짧은 길"}</p>
       </Panel>
 
       <div className="grid gap-2 sm:grid-cols-2">
         {stops.map((s) => {
           const n = order.indexOf(s.id);
+          const h = hop(s);
+          const nearest = n < 0 && !confirmed && !full && h === Math.min(...stops.filter((x) => !order.includes(x.id)).map(hop));
           return (
             <Btn key={s.id} tone={n > -1 ? "on" : "plain"} onClick={() => tap(s.id)} disabled={confirmed && n < 0} aria-pressed={n > -1} className="flex items-center gap-3 px-3 py-2 text-left">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-current text-sm font-bold">{n > -1 ? n + 1 : s.emoji}</span>
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block">{s.name}</span>
                 {s.tag && <span className="block text-xs font-semibold opacity-80">{s.tag}</span>}
               </span>
+              {n < 0 && !confirmed && (
+                <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${nearest ? "border-[#1E8E55] bg-[#BDEBC8] text-[#145C38]" : "border-current opacity-60"}`}>
+                  {nearest && "가까움 · "}+{km(h)}km
+                </span>
+              )}
+              {n > -1 && !confirmed && <span className="shrink-0 text-xs opacity-70">다시 누르면 취소</span>}
             </Btn>
           );
         })}
@@ -129,7 +143,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
         </div>
       ) : (
         <>
-          <Result tone={ok && extra <= 2 ? "good" : ok ? "info" : "bad"} title={extra === 0 ? "가장 짧은 길이에요!" : `가장 짧은 길보다 ${km(extra)}km 길어요`} emoji="🗺️">
+          <Result tone={ok && extra <= 3 ? "good" : ok ? "info" : "bad"} title={extra === 0 ? "가장 짧은 길이에요!" : `가장 짧은 길보다 ${km(extra)}km 길어요`} emoji="🗺️">
             내 길 {km(len)}km · 가장 짧은 길 {km(best.blocks)}km
           </Result>
           <Callout tone={ok ? "good" : "bad"}>
