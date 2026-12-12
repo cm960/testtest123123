@@ -1,7 +1,6 @@
 import type { Stage } from "../types";
 import Dispatch from "./Dispatch";
 import FireType from "./FireType";
-import Investigate from "./Investigate";
 import Report from "./Report";
 import Rescue from "./Rescue";
 import Shift from "./Shift";
@@ -38,14 +37,6 @@ export const firefighterStages: Stage[] = [
     goals: ["벨이 울리면 10초 안에 행동 고르기", "결과와 '실제로는'을 확인하기"],
     tip: "소방관은 화재뿐 아니라 구조·구급 출동도 많이 해요. 밤낮없이 신고가 와서 교대 근무를 해요.",
     Comp: Shift,
-  },
-  {
-    time: "16:40",
-    title: "화재 원인 조사",
-    brief: "아침에 불을 끈 3층 주방으로 돌아가 불이 어디서 시작됐는지 찾아요.",
-    goals: ["돋보기 자리를 눌러 단서 4개 이상 모으기", "집주인 이야기도 듣고 추리 3문제 풀기"],
-    tip: "불을 끈 뒤에도 일은 남아요. 원인을 밝혀야 같은 불을 막을 수 있어서, 소방관은 현장을 다시 살펴 기록해요.",
-    Comp: Investigate,
   },
   {
     time: "17:30",
