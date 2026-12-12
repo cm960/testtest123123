@@ -397,7 +397,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
     };
     return (
       <div className="flex flex-col gap-4">
-        <Guide goal={day.weather === "snow" ? "눈길: 속도 반으로, 미끄러운 곳 미리 조심" : "빗길: 속도 20% 줄이고 차간거리 두 배"} day={day} />
+        <Guide goal="다음 집까지 운전하기" day={day} />
         <WeatherDrive key={i} weather={day.weather} dest={dest} change={change} note={note} onDone={afterDrive} />
       </div>
     );
