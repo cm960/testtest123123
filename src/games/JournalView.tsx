@@ -104,7 +104,9 @@ function JournalCard({ job, journal, stages, isBest, dateText }: { job: Job; jou
           </p>
           <h1 className="mt-1 pr-36 font-display text-3xl tracking-[-0.02em] sm:pr-48 sm:text-4xl">{job.name} 퇴근 일지</h1>
           <p className="mt-1 text-[#1B2559]/70">
-            근무 {stages[0].time} ~ {stages[stages.length - 1].time} · {stages.length}가지 일
+            {!journal.skippedStageTimes?.length
+              ? `근무 ${stages[0].time} ~ ${stages[stages.length - 1].time} · ${stages.length}가지 일`
+              : `물질 보류 · 해안 업무 ${stages.length}가지`}
           </p>
 
           <div className="mt-6 flex flex-col gap-6 border-t-2 border-dashed border-[#1B2559]/20 pt-5 sm:flex-row sm:items-end sm:justify-between">
@@ -168,18 +170,19 @@ export default function JournalView({
   const [fit, setFit] = useState<boolean[]>(() => job.career.fit.map(() => false));
   const fitCount = fit.filter(Boolean).length;
   const by = (k: string) => journal.notes.filter((n) => n.kind === k).map((n) => n.text);
+  const completed = stages.filter((s) => !journal.skippedStageTimes?.includes(s.time));
   const d = new Date(journal.date);
   const dateText = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 
   return (
     <section className="mt-6 flex flex-col gap-5">
-      <JournalCard job={job} journal={journal} stages={stages} isBest={isBest} dateText={dateText} />
+      <JournalCard job={job} journal={journal} stages={completed} isBest={isBest} dateText={dateText} />
 
       <Reveal>
         <Panel>
           <h2 className="text-xl font-bold">오늘 한 일</h2>
           <ol className="mt-3 space-y-1.5">
-            {stages.map((s) => (
+            {completed.map((s) => (
               <li key={s.time} className="flex gap-3">
                 <span className="w-14 shrink-0 font-semibold tabular-nums text-[#3A7BFF]">{s.time}</span>
                 <span>{s.title}</span>
@@ -238,7 +241,7 @@ export default function JournalView({
           <div className="mt-2">
             <List items={job.career.path} empty="" />
           </div>
-          <p className="mt-5 text-sm text-[#1B2559]/60">출처: {job.career.source}. 자세한 조건은 바뀔 수 있으니 커리어넷에서 다시 확인해 보세요.</p>
+          <p className="mt-5 text-sm text-[#1B2559]/60">출처: {job.career.source}.{job.id !== "haenyeo" && " 자세한 조건은 바뀔 수 있으니 커리어넷에서 다시 확인해 보세요."}</p>
         </Panel>
       </Reveal>
 

@@ -9,6 +9,7 @@ export type Journal = {
   score: number;
   grade: string;
   notes: Note[];
+  skippedStageTimes?: string[];
 };
 
 const KEY = "job-shift-journals";

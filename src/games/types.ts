@@ -23,6 +23,7 @@ export type Stage = {
   brief: string; // 이 단계에서 할 일 한 문장
   goals?: string[]; // 할 일 2~3개, 짧게
   tip: string; // 단계가 끝난 뒤 '현장 한마디'
+  skip?: (mem: StageProps["mem"]) => boolean;
   Comp: (p: StageProps) => ReactNode;
 };
 

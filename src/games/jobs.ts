@@ -1,6 +1,7 @@
 import { lawyerJob } from "./lawyer/job";
+import { haenyeoJob } from "./haenyeo/job";
 
-export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer";
+export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo";
 
 export type Career = {
   does: string[]; // 실제로 하는 일
@@ -158,6 +159,7 @@ export const jobs: Job[] = [
     },
   },
   lawyerJob,
+  haenyeoJob,
 ];
 
 export const jobById = (id: string | undefined) => jobs.find((j) => j.id === id);

@@ -1,0 +1,70 @@
+.sea-work {
+  --sea-ink: #1b2559;
+  --sea-light: #d6efe9;
+  --sea-deep: #103c4c;
+  word-break: keep-all;
+  line-height: 1.7;
+}
+
+.sea-work h3 { text-wrap: balance; }
+.sea-work button { touch-action: manipulation; scroll-margin-top: 8rem; }
+.sea-work button:not(:disabled):hover { filter: brightness(.93); }
+
+.sea-map, .sea-surface {
+  overflow: hidden;
+  border: 2px solid var(--sea-ink);
+  border-radius: 1rem;
+}
+
+.sea-pin, .sea-spot {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 3rem;
+  padding: .25rem .5rem;
+  border: 2px solid var(--sea-ink);
+  text-align: center;
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.sea-pin { border-radius: .75rem; background: #fff; box-shadow: 2px 2px 0 var(--sea-ink); }
+.sea-pin strong { font-size: 1rem; }
+.sea-pin[aria-pressed="true"] { background: var(--sea-deep); color: #fff; }
+.sea-pin:disabled { cursor: default; }
+
+.sea-spot { border-radius: .75rem; border-color: #8ab9b6; background: #113847; color: #fff; }
+.sea-spot span:first-child { font-size: 1.1rem; line-height: 1.1; color: #e2f4b8; }
+.sea-spot[aria-disabled="true"] { opacity: .62; cursor: not-allowed; }
+
+.sea-pin:focus-visible, .sea-spot:focus-visible, .sea-basket:focus-visible {
+  outline: 3px solid #1d48ae;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.sea-basket {
+  display: grid;
+  gap: .15rem;
+  padding: .65rem .4rem;
+  background: var(--sea-light);
+  border: 2px solid #3d7775;
+  border-radius: .75rem .75rem 1.15rem 1.15rem;
+  text-align: center;
+  font-size: .875rem;
+}
+.sea-basket:disabled { cursor: default; }
+
+.sea-surface { background: linear-gradient(#e2f0db 43%, #8cc6b8 44%, #5caa9e 48%, #387a81 70%, #2b6873); }
+.sea-float {
+  width: 3.6rem;
+  height: 2.5rem;
+  border: 2px solid var(--sea-ink);
+  border-radius: 50%;
+  background: #ec994c;
+  box-shadow: inset 0 -.45rem #c26d32, 0 .55rem 0 -.2rem #38757e;
+}
