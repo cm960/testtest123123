@@ -5,10 +5,10 @@ export type Person = { name: string; age: number; female?: boolean; shirt: strin
 
 /** 하루마다 약국 사정이 달라진다. rx=처방 수, sec=선반 점검 시간, extra=마감 때 세는 알약 */
 const days = [
-  { name: "감기 유행", emoji: "🤧", rx: 5, sec: 50, extra: 0 },
-  { name: "비 오는 월요일", emoji: "🌧️", rx: 4, sec: 42, extra: 0 },
-  { name: "명절 전날", emoji: "🎁", rx: 4, sec: 50, extra: 5 },
-  { name: "평범한 평일", emoji: "🌿", rx: 4, sec: 50, extra: 0 },
+  { name: "감기 유행", emoji: "🤧", rx: 5, sec: 70, extra: 0 },
+  { name: "비 오는 월요일", emoji: "🌧️", rx: 4, sec: 60, extra: 0 },
+  { name: "명절 전날", emoji: "🎁", rx: 4, sec: 70, extra: 3 },
+  { name: "평범한 평일", emoji: "🌿", rx: 4, sec: 70, extra: 0 },
 ];
 export const todayOf = (mem: Mem) => (mem.pharmacyDay ??= pick(days)) as (typeof days)[number];
 

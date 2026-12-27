@@ -28,7 +28,7 @@ export default function Review({ change, note, done, mem }: StageProps) {
       change({ perf: -3, stress: 3 });
       note("bad", "괜찮은 처방을 의심했어요.");
     } else {
-      change({ perf: a === "ok" ? -8 : -4, stress: 5 });
+      change({ perf: a === "ok" ? -6 : -3, stress: 5 });
       note("bad", `${rx.meds[rx.bad].name}의 위험을 놓쳤어요.`);
     }
   };
@@ -38,7 +38,7 @@ export default function Review({ change, note, done, mem }: StageProps) {
       change({ perf: 2, stress: 2 });
       note("good", `${rx.meds[rx.bad!].name}의 위험을 막았어요.`);
     } else {
-      change({ perf: -5, stress: 4 });
+      change({ perf: -4, stress: 3 });
       note("bad", "의사에게 확인하지 않았어요.");
     }
   };

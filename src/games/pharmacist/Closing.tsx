@@ -21,9 +21,9 @@ function Shelf({ change, note, mem, next }: StageProps & { next: () => void }) {
   const today = useMemo(() => new Date(), []);
   const boxes = useMemo(() => {
     const cold = pick([1, 2]);
-    const old = 5 - cold;
+    const old = 4 - cold;
     const at = (d: number) => fmt(new Date(today.getTime() + d * day));
-    const rooms = shuffle(names).slice(0, 12 - cold).map((name, k) => ({
+    const rooms = shuffle(names).slice(0, 9 - cold).map((name, k) => ({
       name,
       date: at(k < old ? -(5 + Math.floor(Math.random() * 330)) : 12 + Math.floor(Math.random() * 600)),
       keep: "실온 보관",
@@ -63,7 +63,7 @@ function Shelf({ change, note, mem, next }: StageProps & { next: () => void }) {
         <p className={`font-display text-2xl tabular-nums ${left <= 10 && !end ? "text-[#C22F1D]" : ""}`}>{left}초</p>
       </div>
       <Panel className="!p-2 sm:!p-4">
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label="약 선반">
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="약 선반">
           {boxes.map((b, k) => {
             const on = out.includes(k);
             const mark = end ? (b.bad ? (on ? "border-[#1E8E55] bg-[#E3F7EC]" : "border-[#E0412E] bg-[#FFE9E5]") : on ? "border-[#C99A00] bg-[#FFF6D6]" : "border-[#1B2559]/20 bg-white") : on ? "translate-y-1 border-dashed border-[#1B2559] bg-[#E8ECF5]" : "border-[#1B2559] bg-white";
@@ -101,7 +101,7 @@ function Shelf({ change, note, mem, next }: StageProps & { next: () => void }) {
 /** 엄격하게 관리하는 약을 세어 장부와 맞추기 */
 function Tray({ change, note, done, mem }: StageProps) {
   const q = useMemo(() => {
-    const expect = 15 + Math.floor(Math.random() * 6) + todayOf(mem).extra;
+    const expect = 11 + Math.floor(Math.random() * 5) + todayOf(mem).extra;
     const gone = [3 + Math.floor(Math.random() * 5), 4 + Math.floor(Math.random() * 6)];
     const real = expect - pick([0, 1, 1, 2]);
     const cells = shuffle(Array.from({ length: 35 }, (_, k) => k)).slice(0, real);
@@ -119,7 +119,7 @@ function Tray({ change, note, done, mem }: StageProps) {
   const right = ans === short;
   const choose = (n: number) => {
     setAns(n);
-    change(n === short ? { perf: 5, hp: -2 } : { perf: -5, stress: 4 });
+    change(n === short ? { perf: 5, hp: -2 } : { perf: -4, stress: 3 });
     note(n === short ? "good" : "bad", n === short ? "남은 약과 장부를 정확히 맞췄어요." : "남은 약의 수를 잘못 셌어요.");
     note("hard", "문을 닫은 뒤에도 약을 세야 했어요.");
   };

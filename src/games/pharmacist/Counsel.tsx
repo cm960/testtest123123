@@ -17,7 +17,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
 
   const check = () => {
     setShown(true);
-    change(good ? { perf: 4, hp: -2, stress: 1 } : { perf: -4 * missed - 2 * extra, stress: 4 });
+    change(good ? { perf: 4, hp: -2, stress: 1 } : { perf: -3 * missed - extra, stress: 4 });
     if (good) note("good", `${t.med} 먹는 법을 바로잡았어요.`);
     else note("bad", missed ? `${t.med} 오해를 놓쳤어요.` : "맞게 이해한 말을 고치려 했어요.");
   };
@@ -63,7 +63,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
       </Panel>
       {!shown ? (
         <>
-          {i === 0 && <p className="font-semibold">잘못 이해한 말은 하나일 수도, 둘일 수도 있어요.</p>}
+          <p className="font-semibold">잘못 이해한 말이 {t.says.filter((s) => s.fix).length}개 있어요.</p>
           <Btn tone="primary" className="self-end" disabled={!sel.length} onClick={check}>고른 말 바로잡기</Btn>
         </>
       ) : (

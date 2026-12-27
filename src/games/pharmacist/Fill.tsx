@@ -11,7 +11,7 @@ const catalog: { name: string; mg: [number, number]; look: PillLook }[] = [
   { name: "가래약", mg: [30, 60], look: { color: "#B7E08A", shape: "oval" } },
 ];
 const times = ["아침", "점심", "저녁"];
-const plans = [[1, 1, 1], [1, 0, 1], [0, 0, 1], [2, 1, 1], [1, 0, 2], [2, 2, 2], [1, 1, 0]];
+const plans = [[1, 1, 1], [1, 0, 1], [0, 0, 1], [1, 0, 2], [1, 1, 0]];
 
 type Box = { id: string; name: string; mg: number; big: boolean; look: PillLook };
 
@@ -43,6 +43,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
     setBags((s) => s.map((x, k) => (k === b ? x.filter((_, n) => n !== at) : x)));
     setWrong((w) => w.filter((x) => x !== b));
   };
+  const off = order.filter((o) => shelf.some((s) => s.name === o.box.name && bags.some((bag, b) => bag.filter((x) => x.id === s.id).length !== (s.id === o.box.id ? o.plan[b] : 0)))).map((o) => o.box.name);
   const check = () => {
     const bad = bags.flatMap((bag, b) => {
       const same = shelf.every((s) => {
@@ -55,7 +56,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
     if (bad.length) {
       if (!tries) note("bad", "약을 잘못 담아 다시 나눴어요.");
       setTries(tries + 1);
-      change({ perf: tries < 2 ? -3 : 0, hp: -2, stress: 3 });
+      change({ perf: tries < 2 ? -2 : 0, hp: -2, stress: 3 });
     } else {
       setOk(true);
       change(tries ? { perf: 4 } : { perf: 7, hp: -4 });
@@ -119,7 +120,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
         ))}
       </div>
       {!ok && !wrong.length && !bags.flat().length && <p className="font-semibold">선반에서 약을 고르고 봉지에 넣어요. 잘못 넣은 알은 눌러서 빼요.</p>}
-      {wrong.length > 0 && <Result tone="bad" title={`${wrong.map((b) => times[b]).join(", ")} 봉지가 달라요`}>양(mg)과 개수를 다시 보세요.</Result>}
+      {wrong.length > 0 && <Result tone="bad" title={`${wrong.map((b) => times[b]).join(", ")} 봉지가 달라요`}>{off.join(", ")}의 양(mg)과 개수를 다시 보세요.</Result>}
       {ok ? (
         <>
           <Result tone="good" title="처방과 똑같아요" />
@@ -155,7 +156,7 @@ function Powder({ change, note, done, mem }: StageProps) {
   const [tries, setTries] = useState(0);
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<0 | 1 | null>(null);
-  const passed = !!res && res.err <= 8;
+  const passed = !!res && res.err <= 11;
 
   const move = (k: 0 | 1, x: number) => setCut((c) => (k === 0 ? [Math.max(L + 10, Math.min(c[1] - 15, x)), c[1]] : [c[0], Math.min(R - 10, Math.max(c[0] + 15, x))]));
   const at = (e: PointerEvent) => {
@@ -181,12 +182,12 @@ function Powder({ change, note, done, mem }: StageProps) {
     const raw = [a, b - a, 1 - b].map((v) => v * 100);
     const err = Math.max(...raw.map((v) => Math.abs(v - 100 / 3)));
     setRes({ p: raw.map(Math.round), err });
-    if (err <= 4) {
+    if (err <= 6) {
       change({ perf: tries ? 3 : 6, hp: -2 });
       note("good", "가루약을 고르게 나눴어요.");
-    } else if (err <= 8) change({ perf: 3, hp: -1 });
+    } else if (err <= 11) change({ perf: 3, hp: -1 });
     else {
-      change({ perf: tries < 2 ? -3 : 0, hp: -2, stress: 3 });
+      change({ perf: tries < 2 ? -2 : 0, hp: -2, stress: 3 });
       if (!tries) note("bad", "가루약을 고르지 않게 나눴어요.");
       setTries(tries + 1);
     }
@@ -235,7 +236,7 @@ function Powder({ change, note, done, mem }: StageProps) {
       </Panel>
       {!res && !tries && <p className="font-semibold">칼 두 개를 끌어서 세 칸의 양을 맞춰요.</p>}
       {res && (
-        <Result tone={res.err <= 4 ? "good" : passed ? "info" : "bad"} title={res.err <= 4 ? "고르게 나눴어요" : passed ? "조금 차이가 나요" : "양이 많이 달라요"}>
+        <Result tone={res.err <= 6 ? "good" : passed ? "info" : "bad"} title={res.err <= 6 ? "고르게 나눴어요" : passed ? "조금 차이가 나요" : "양이 많이 달라요"}>
           {passed ? null : "한 번에 먹는 양이 달라져서 다시 모아야 해요."}
         </Result>
       )}
