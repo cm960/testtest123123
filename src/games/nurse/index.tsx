@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { EventStage } from "../EventStage";
 import { shuffle, type EventCard, type Stage } from "../types";
 import Bells from "./Bells";
+import Drop from "./Drop";
 import Handover from "./Handover";
 import Meds from "./Meds";
 import Vitals from "./Vitals";
@@ -14,6 +15,7 @@ const afternoon: EventCard[] = [
     options: [
       { label: "일으키지 않고 다친 곳부터 살핀 뒤 의사에게 알리기", d: { perf: 7, hp: -3 }, kind: "good", result: "손목이 부어 있어 바로 검사했어요.", log: "넘어진 환자를 먼저 살폈어요." },
       { label: "얼른 부축해서 침대로 옮기기", d: { perf: -9, stress: 6 }, kind: "bad", result: "움직이자 손목 통증이 더 심해졌어요.", log: "넘어진 환자를 바로 일으켰어요." },
+      { label: "보호자가 올 때까지 옆에서 기다리기", d: { perf: -6, stress: 4 }, kind: "bad", result: "기다리는 동안 손목이 더 부었어요.", log: "넘어진 환자를 알리지 않고 기다렸어요." },
     ],
     real: "환자가 넘어지면 상태를 살피고 의사에게 알린 뒤 보고서도 써요.",
     hard: "잠깐 사이에 환자가 넘어졌어요.",
@@ -25,6 +27,7 @@ const afternoon: EventCard[] = [
     options: [
       { label: "바로 물과 비누로 씻고 보고하기", d: { perf: 5, stress: 4 }, kind: "good", result: "동료가 주사를 맡고, 나는 검사를 받았어요.", log: "바늘에 찔리고 바로 보고했어요." },
       { label: "밴드만 붙이고 주사부터 놓기", d: { hp: -8, stress: 9 }, kind: "bad", result: "감염됐을까 봐 하루 종일 불안했어요.", log: "바늘에 찔린 걸 숨겼어요." },
+      { label: "씻기만 하고 아무에게도 말하지 않기", d: { hp: -3, stress: 7 }, kind: "bad", result: "필요한 검사를 받을 때를 놓쳤어요.", log: "바늘에 찔린 걸 보고하지 않았어요." },
     ],
     real: "바늘에 찔리면 바로 씻고 소독한 뒤 꼭 보고해요.",
     hard: "환자를 돌보다 내가 다쳤어요.",
@@ -36,6 +39,7 @@ const afternoon: EventCard[] = [
     options: [
       { label: "받아 적고, 환자 이름과 약을 다시 읽어 확인하기", d: { perf: 7, hp: -1 }, kind: "good", result: "다시 읽다가 다른 환자였다는 걸 알았어요.", log: "전화 처방을 되읽어 실수를 막았어요." },
       { label: "급하니까 들은 대로 바로 주기", d: { perf: -11, stress: 8 }, kind: "bad", result: "다른 환자에게 줄 뻔한 걸 동료가 막았어요.", log: "전화 처방을 확인하지 않았어요." },
+      { label: "수술이 끝날 때까지 미루기", d: { perf: -5, stress: 4 }, kind: "bad", result: "환자가 두 시간을 더 아파했어요.", log: "급한 처방을 미뤘어요." },
     ],
     real: "전화로 받은 처방은 받아 적고 다시 읽어서 확인해요.",
     hard: "급할수록 더 정확해야 했어요.",
@@ -71,6 +75,7 @@ const afternoon: EventCard[] = [
     options: [
       { label: "손을 소독하고 들어가기", d: { perf: 5, hp: -1 }, kind: "good", result: "잠깐이면 됐고, 균도 옮기지 않았어요.", log: "바빠도 손 소독을 지켰어요." },
       { label: "장갑을 꼈었으니 그냥 가기", d: { perf: -8, stress: 3 }, kind: "bad", result: "수간호사가 급히 불러 세웠어요.", log: "손 소독을 건너뛰었어요." },
+      { label: "장갑만 새것으로 바꿔 끼기", d: { perf: -3 }, kind: "ok", result: "수간호사가 손 소독도 해야 한다고 알려 줬어요." },
     ],
     real: "장갑을 벗은 뒤에도, 환자가 바뀔 때도 손을 씻거나 소독해요.",
     hard: "하루에 수십 번 손을 씻었어요.",
@@ -94,6 +99,7 @@ const afternoon: EventCard[] = [
     options: [
       { label: "바로 의사에게 알리고 환자 살피기", d: { perf: 6, stress: 5 }, kind: "good", result: "의사가 약 시간을 다시 정해 줬어요.", log: "내 실수를 바로 알렸어요." },
       { label: "지금 주고 9시에 줬다고 적기", d: { perf: -13, stress: 9 }, kind: "bad", result: "다음 약과 시간이 너무 가까워졌어요.", log: "기록을 사실과 다르게 적었어요." },
+      { label: "다음 약 시간에 두 배로 주기", d: { perf: -12, stress: 7 }, kind: "bad", result: "약이 너무 많다며 동료가 급히 막았어요.", log: "놓친 약을 두 배로 주려 했어요." },
     ],
     real: "실수를 바로 알려야 환자도 지키고 같은 실수도 막아요.",
     hard: "작은 실수도 크게 느껴졌어요.",
@@ -124,6 +130,14 @@ export const nurseStages: Stage[] = [
     goals: ["급한 병실부터 가기"],
     tip: "혼자 다 갈 수 없을 땐 동료에게 도움을 청하는 것도 실력이에요.",
     Comp: Bells,
+  },
+  {
+    time: "12:10",
+    title: "하던 일을 놓아야 할 때",
+    brief: "겨우 일을 시작했는데 벨이 또 울려요.",
+    goals: ["급한 벨인지 판단하기", "급하면 하던 일 놓고 가기"],
+    tip: "못 끝낸 일을 적어 두면 급한 일이 끝난 뒤 이어서 할 수 있어요.",
+    Comp: Drop,
   },
   {
     time: "13:10",

@@ -43,6 +43,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
     lateUrgent: 0,
     lateCalm: 0,
     wrongFirst: 0,
+    dropped: 0,
     urgent: shuffle(urgentCalls),
     calm: shuffle(calmCalls),
     n: 0,
@@ -58,9 +59,20 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
     change({ hp: -10, stress: g.lateUrgent ? 8 : 4, perf: g.lateUrgent ? -7 * g.lateUrgent : g.lateCalm ? 5 : 9 });
     if (g.lateUrgent) note("bad", `급한 호출 ${g.lateUrgent}번에 늦었어요.`);
     else note("good", "급한 호출에 모두 제때 갔어요.");
+    if (g.dropped) note("hard", "급한 환자 때문에 하던 일을 놓았어요.");
     if (g.wrongFirst) note("bad", "급한 환자를 두고 다른 병실에 먼저 갔어요.");
     note("hard", "여러 병실이 한꺼번에 불렀어요.");
     setPhase("end");
+  };
+
+  const loseUrgent = (heard: number) => {
+    g.rooms.forEach((r, i) => {
+      if (!r?.urgent || i === g.at || r.max - r.left < heard) return;
+      g.rooms[i] = null;
+      g.lateUrgent++;
+      g.wrongFirst++;
+      setMsg(`급한 ${i + 1}호실을 놓쳐 동료가 달려갔어요`);
+    });
   };
 
   useEffect(() => {
@@ -71,6 +83,8 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
       if (g.at >= 0) {
         g.care -= dt;
         if (g.care <= 0) {
+          // 급한 벨을 듣고도 급하지 않은 일을 끝냈다면 급한 곳은 놓친다
+          if (!g.rooms[g.at]!.urgent) loseUrgent(1.5);
           g.rooms[g.at] = null;
           g.at = -1;
           g.helped++;
@@ -107,13 +121,26 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
     return () => window.clearInterval(timer);
   });
 
+  /** 돌보는 중에도 급한 벨이면 하던 일을 놓고 갈 수 있다 */
+  const canGo = (i: number) => {
+    const r = g.rooms[i];
+    if (!r || g.at === i) return false;
+    return g.at < 0 || (r.urgent && !g.rooms[g.at]?.urgent);
+  };
+
   const go = (i: number) => {
     const r = g.rooms[i];
-    if (phase !== "run" || !r || g.at >= 0) return;
-    if (!r.urgent && g.rooms.some((x) => x?.urgent)) g.wrongFirst++;
+    if (phase !== "run" || !r || !canGo(i)) return;
+    let said = "";
+    if (g.at >= 0) {
+      said = `${g.at + 1}호실 일은 놓고 왔어요`;
+      g.rooms[g.at] = null;
+      g.dropped++;
+    }
     g.at = i;
     g.care = CARE * (tired ? 1.25 : 1);
-    setMsg("");
+    setMsg(said);
+    if (!r.urgent) loseUrgent(0);
     draw((n) => n + 1);
   };
 
@@ -122,6 +149,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
       <div className="flex flex-col gap-4">
         <Result tone={g.lateUrgent ? "bad" : g.lateCalm ? "info" : "good"} title={`${g.helped}번 도와줬어요`}>
           {g.lateUrgent ? `급한 호출 ${g.lateUrgent}번에 늦었어요` : g.lateCalm ? `급한 곳은 다 갔고, ${g.lateCalm}곳은 못 갔어요` : "놓친 호출이 없어요"}
+          {g.dropped > 0 && ` · 놓고 온 일 ${g.dropped}개`}
         </Result>
         <Callout title="실제로는 이래요">벨이 울린 순서보다 누가 더 위험한지를 먼저 봐요.</Callout>
         <Btn tone="primary" className="self-end" onClick={done}>
@@ -146,9 +174,9 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
               key={i}
               type="button"
               onClick={() => go(i)}
-              disabled={!r || g.at >= 0}
+              disabled={!canGo(i)}
               data-ring={r ? (r.urgent ? "urgent" : "calm") : "none"}
-              className={`flex h-36 flex-col rounded-2xl border-2 border-[#1B2559] p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${here ? "bg-[#CDEFDC]" : r ? "bg-[#FFF6D6] shadow-[3px_3px_0_#1B2559]" : "bg-white"} ${r && !here && g.at >= 0 ? "cursor-wait" : ""}`}
+              className={`flex h-36 flex-col rounded-2xl border-2 border-[#1B2559] p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${here ? "bg-[#CDEFDC]" : r ? "bg-[#FFF6D6] shadow-[3px_3px_0_#1B2559]" : "bg-white"} ${r && !here && !canGo(i) ? "cursor-wait" : ""}`}
             >
               <span className="flex w-full items-center justify-between">
                 <span className="font-display text-lg">{i + 1}호실</span>
@@ -166,7 +194,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
       </div>
       {phase === "ready" && (
         <>
-          <p className="font-semibold">벨이 울린 병실을 눌러요. 한 번에 한 곳만 갈 수 있어요.</p>
+          <p className="font-semibold">벨이 울린 병실을 눌러요. 급한 벨이면 하던 일을 놓고 갈 수 있어요.</p>
           <Btn tone="primary" className="self-center px-10 text-lg" onClick={() => setPhase("run")}>
             복도로 나가기
           </Btn>
