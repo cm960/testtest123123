@@ -6,8 +6,9 @@ import { baristaStages } from "../games/barista";
 import { firefighterStages } from "../games/firefighter";
 import { doctorStages } from "../games/doctor";
 import { courierStages } from "../games/courier";
+import { teacherStages } from "../games/teacher";
 
-const stagesOf = { barista: baristaStages, firefighter: firefighterStages, doctor: doctorStages, courier: courierStages };
+const stagesOf = { barista: baristaStages, firefighter: firefighterStages, doctor: doctorStages, courier: courierStages, teacher: teacherStages };
 
 export default function JournalPage() {
   const { id } = useParams();

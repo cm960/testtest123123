@@ -47,7 +47,7 @@ export default function Home() {
           {jobs.map((j) => {
             const s = all[j.id];
             return (
-              <li key={j.id} className="flex flex-col rounded-3xl border-2 border-[#1B2559] bg-white p-6 shadow-[6px_6px_0_#1B2559]">
+              <li key={j.id} className="flex flex-col sm:last:odd:col-span-2 rounded-3xl border-2 border-[#1B2559] bg-white p-6 shadow-[6px_6px_0_#1B2559]">
                 <div className="flex items-start justify-between gap-4">
                   <span
                     className="grid size-20 place-items-center rounded-full border-2 border-[#1B2559] text-5xl"
