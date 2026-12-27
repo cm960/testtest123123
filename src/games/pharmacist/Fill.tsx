@@ -43,7 +43,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
     setBags((s) => s.map((x, k) => (k === b ? x.filter((_, n) => n !== at) : x)));
     setWrong((w) => w.filter((x) => x !== b));
   };
-  const off = order.filter((o) => shelf.some((s) => s.name === o.box.name && bags.some((bag, b) => bag.filter((x) => x.id === s.id).length !== (s.id === o.box.id ? o.plan[b] : 0)))).map((o) => o.box.name);
+  const off = order.filter((o) => shelf.some((s) => s.name === o.box.name && bags.some((bag, b) => wrong.includes(b) && bag.filter((x) => x.id === s.id).length !== (s.id === o.box.id ? o.plan[b] : 0)))).map((o) => o.box.name);
   const check = () => {
     const bad = bags.flatMap((bag, b) => {
       const same = shelf.every((s) => {
@@ -59,7 +59,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
       change({ perf: tries < 2 ? -2 : 0, hp: -2, stress: 3 });
     } else {
       setOk(true);
-      change(tries ? { perf: 4 } : { perf: 7, hp: -4 });
+      change(tries ? { perf: 4, hp: -4 } : { perf: 7, hp: -4 });
       if (!tries) note("good", "알약을 한 번에 정확히 담았어요.");
       note("hard", "이름은 같고 양만 다른 약이 많았어요.");
     }
@@ -113,7 +113,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
                 </button>
               ))}
             </div>
-            <button disabled={!hand || ok} onClick={() => put(b)} aria-label={`${times[b]} 봉지에 넣기`} className="rounded-b-[14px] border-t-2 border-[#1B2559] bg-[#A5E37A] py-3 font-bold focus-visible:outline-3 focus-visible:outline-[#3A7BFF] disabled:bg-[#E8ECF5] disabled:text-[#1B2559]/50">
+            <button disabled={!hand || ok || bag.length >= 8} onClick={() => put(b)} aria-label={`${times[b]} 봉지에 넣기`} className="rounded-b-[14px] border-t-2 border-[#1B2559] bg-[#A5E37A] py-3 font-bold focus-visible:outline-3 focus-visible:outline-[#3A7BFF] disabled:bg-[#E8ECF5] disabled:text-[#1B2559]/50">
               넣기
             </button>
           </div>
@@ -143,8 +143,10 @@ function Powder({ change, note, done, mem }: StageProps) {
       { c: 150 + Math.random() * 45, w: 24 + Math.random() * 20, h: 14 + Math.random() * 36 },
       { c: 235 + Math.random() * 45, w: 26 + Math.random() * 16, h: 18 + Math.random() * 32 },
     ];
-    const f = (x: number) => (10 + humps.reduce((s, g) => s + g.h * Math.exp(-(((x - g.c) / g.w) ** 2)), 0)) * Math.min(1, Math.sqrt(Math.max(0, Math.min(x - L, R - x) / 14)));
+    const raw = (x: number) => (10 + humps.reduce((s, g) => s + g.h * Math.exp(-(((x - g.c) / g.w) ** 2)), 0)) * Math.min(1, Math.sqrt(Math.max(0, Math.min(x - L, R - x) / 14)));
     const xs = Array.from({ length: R - L + 1 }, (_, k) => L + k);
+    const fit = Math.min(1, 43 / Math.max(...xs.map(raw)));
+    const f = (x: number) => raw(x) * fit;
     const sums: number[] = [];
     xs.reduce((s, x, k) => (sums[k] = s + f(x)), 0);
     const total = sums[sums.length - 1];
@@ -158,7 +160,7 @@ function Powder({ change, note, done, mem }: StageProps) {
   const drag = useRef<0 | 1 | null>(null);
   const passed = !!res && res.err <= 11;
 
-  const move = (k: 0 | 1, x: number) => setCut((c) => (k === 0 ? [Math.max(L + 10, Math.min(c[1] - 15, x)), c[1]] : [c[0], Math.min(R - 10, Math.max(c[0] + 15, x))]));
+  const move = (k: 0 | 1, x: number) => setCut((c) => (k === 0 ? [Math.max(L + 34, Math.min(c[1] - 36, x)), c[1]] : [c[0], Math.min(R - 34, Math.max(c[0] + 36, x))]));
   const at = (e: PointerEvent) => {
     const r = svg.current!.getBoundingClientRect();
     return ((e.clientX - r.left) / r.width) * 340;
@@ -181,11 +183,14 @@ function Powder({ change, note, done, mem }: StageProps) {
     const b = pile.upto(cut[1]);
     const raw = [a, b - a, 1 - b].map((v) => v * 100);
     const err = Math.max(...raw.map((v) => Math.abs(v - 100 / 3)));
-    setRes({ p: raw.map(Math.round), err });
+    const p = raw.map(Math.floor);
+    const rest = 100 - p[0] - p[1] - p[2];
+    [0, 1, 2].sort((x, y) => (raw[y] % 1) - (raw[x] % 1)).slice(0, rest).forEach((k) => p[k]++);
+    setRes({ p, err });
     if (err <= 6) {
       change({ perf: tries ? 3 : 6, hp: -2 });
       note("good", "가루약을 고르게 나눴어요.");
-    } else if (err <= 11) change({ perf: 3, hp: -1 });
+    } else if (err <= 11) change({ perf: 3, hp: -2 });
     else {
       change({ perf: tries < 2 ? -2 : 0, hp: -2, stress: 3 });
       if (!tries) note("bad", "가루약을 고르지 않게 나눴어요.");

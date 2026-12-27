@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { shuffle, type StageProps } from "../types";
+import { josa, shuffle, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
 import { drawRx, todayOf } from "./data";
 import { Guide, Who } from "./Parts";
@@ -25,10 +25,10 @@ export default function Review({ change, note, done, mem }: StageProps) {
     setAns(a);
     if (a === (rx.bad ?? "ok")) change({ perf: 2, hp: -2 });
     else if (rx.bad === null) {
-      change({ perf: -3, stress: 3 });
+      change({ perf: -3, hp: -2, stress: 3 });
       note("bad", "괜찮은 처방을 의심했어요.");
     } else {
-      change({ perf: a === "ok" ? -6 : -3, stress: 5 });
+      change({ perf: a === "ok" ? -6 : -3, hp: -2, stress: 5 });
       note("bad", `${rx.meds[rx.bad].name}의 위험을 놓쳤어요.`);
     }
   };
@@ -56,7 +56,7 @@ export default function Review({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Guide mem={mem} goal="손님에게 위험한 약을 찾아요." />
+      <Guide mem={mem} goal="손님에게 위험한 약이 있는지 찾아요." />
       <Panel key={i} className="slide-in">
         <Who p={rx.who} sub={rx.why} n={i + 1} total={list.length} />
         <dl className="mt-4 grid gap-1 rounded-2xl bg-[#E4F8D3] px-4 py-3">
@@ -102,7 +102,7 @@ export default function Review({ change, note, done, mem }: StageProps) {
         </>
       )}
       {ans !== null && (
-        <Result tone={right ? "good" : "bad"} title={right ? (rx.bad === null ? "안전한 처방이에요" : "위험을 찾았어요") : rx.bad === null ? "안전한 처방이었어요" : `${rx.meds[rx.bad].name}이 위험했어요`}>
+        <Result tone={right ? "good" : "bad"} title={right ? (rx.bad === null ? "안전한 처방이에요" : "위험을 찾았어요") : rx.bad === null ? "안전한 처방이었어요" : `${josa(rx.meds[rx.bad].name, "이", "가")} 위험했어요`}>
           {rx.reason}
         </Result>
       )}

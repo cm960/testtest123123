@@ -6,9 +6,9 @@ export type Person = { name: string; age: number; female?: boolean; shirt: strin
 /** 하루마다 약국 사정이 달라진다. rx=처방 수, sec=선반 점검 시간, extra=마감 때 세는 알약 */
 const days = [
   { name: "감기 유행", emoji: "🤧", rx: 5, sec: 70, extra: 0 },
-  { name: "비 오는 월요일", emoji: "🌧️", rx: 4, sec: 60, extra: 0 },
-  { name: "명절 전날", emoji: "🎁", rx: 4, sec: 70, extra: 3 },
-  { name: "평범한 평일", emoji: "🌿", rx: 4, sec: 70, extra: 0 },
+  { name: "비 오는 날", emoji: "🌧️", rx: 4, sec: 60, extra: 0 },
+  { name: "손님 몰린 날", emoji: "👥", rx: 4, sec: 70, extra: 3 },
+  { name: "평범한 하루", emoji: "🌿", rx: 4, sec: 70, extra: 0 },
 ];
 export const todayOf = (mem: Mem) => (mem.pharmacyDay ??= pick(days)) as (typeof days)[number];
 
@@ -86,7 +86,7 @@ const risky: Rx[] = [
     ],
     bad: 0,
     reason: "먹고 있는 콜레스테롤약과 함께 쓸 수 없어요.",
-    call: "의사가 바르는 약만 쓰기로 했어요.",
+    call: "의사가 먹는 무좀약을 빼기로 했어요.",
   },
 ];
 
@@ -189,12 +189,12 @@ export const talks: Talk[] = [
   {
     who: { name: "임수빈", age: 35, female: true, shirt: "#FFB3C7" },
     med: "아이 해열 시럽",
-    bag: ["1회 5mL, 눈금 약컵으로", "개봉 후 한 달 안에", "분유에 섞지 않기"],
+    bag: ["1회 5mL, 눈금 약컵으로", "개봉 후 한 달 안에", "냉장고 말고 실온에"],
     says: [
       { t: "집에 있는 밥숟가락으로 한 숟갈 먹일게요.", fix: "숟가락마다 양이 달라서 눈금 약컵을 써요." },
       { t: "어린이집에는 한 번 먹을 양만 덜어 보낼게요." },
       { t: "남으면 내년 겨울에 또 먹일게요.", fix: "시럽은 개봉하고 한 달 안에 써요." },
-      { t: "분유에는 안 섞을게요." },
+      { t: "냉장고 말고 서랍에 넣어 둘게요." },
     ],
   },
 ];

@@ -5,7 +5,7 @@ import { todayOf } from "./data";
 import { Guide, Pill } from "./Parts";
 
 const names = ["감기약", "소화제", "두통약", "파스", "안약", "연고", "비타민", "멀미약", "소독약", "지사제", "코 스프레이", "밴드"];
-const coldNames = ["인슐린", "냉장 안약", "백신"];
+const coldNames = ["인슐린", "냉장 안약", "냉장 시럽"];
 const day = 86400000;
 const fmt = (d: Date) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 const colors = ["#CFE4FF", "#FFE2B8", "#DDF3C8", "#FFD6E0", "#E6DCFF"];
@@ -38,13 +38,15 @@ function Shelf({ change, note, mem, next }: StageProps & { next: () => void }) {
   const missed = boxes.filter((b, k) => b.bad && !out.includes(k)).length;
   const extra = out.filter((k) => !boxes[k].bad).length;
 
+  const close = missed + extra === 1;
+
   const finish = () => {
     setEnd(true);
     if (!missed && !extra) {
       change({ perf: 6, hp: -4 });
       note("good", "꺼내야 할 약을 모두 골랐어요.");
     } else {
-      change({ perf: missed <= 1 && !extra ? 2 : -Math.min(8, missed * 2 + extra), hp: -2, stress: 3 });
+      change({ perf: close ? 2 : -Math.min(8, missed * 2 + extra), hp: -4, stress: 3 });
       note("bad", missed ? `치워야 할 약 ${missed}개를 놓쳤어요.` : "멀쩡한 약까지 꺼냈어요.");
     }
   };
@@ -88,7 +90,7 @@ function Shelf({ change, note, mem, next }: StageProps & { next: () => void }) {
         <Btn tone="primary" className="self-end" disabled={!out.length} onClick={finish}>{out.length}개 꺼내기</Btn>
       ) : (
         <>
-          <Result tone={!missed && !extra ? "good" : missed <= 1 && !extra ? "info" : "bad"} title={!missed && !extra ? "선반이 깨끗해졌어요" : missed ? `${missed}개를 놓쳤어요` : "멀쩡한 약도 꺼냈어요"}>
+          <Result tone={!missed && !extra ? "good" : close ? "info" : "bad"} title={!missed && !extra ? "선반이 깨끗해졌어요" : missed && extra ? `${missed}개를 놓치고 멀쩡한 약도 꺼냈어요` : missed ? `${missed}개를 놓쳤어요` : "멀쩡한 약도 꺼냈어요"}>
             {missed || extra ? "유효기간과 보관 온도를 함께 봐야 해요." : null}
           </Result>
           <Btn tone="primary" className="self-end" onClick={next}>알약 세러 가기</Btn>
@@ -119,15 +121,16 @@ function Tray({ change, note, done, mem }: StageProps) {
   const right = ans === short;
   const choose = (n: number) => {
     setAns(n);
-    change(n === short ? { perf: 5, hp: -2 } : { perf: -4, stress: 3 });
-    note(n === short ? "good" : "bad", n === short ? "남은 약과 장부를 정확히 맞췄어요." : "남은 약의 수를 잘못 셌어요.");
-    note("hard", "문을 닫은 뒤에도 약을 세야 했어요.");
+    change(n === short ? { perf: 5, hp: -2 } : { perf: -4, hp: -2, stress: 3 });
+    note(n === short ? "good" : "bad", n === short ? "남은 수면제를 정확히 셌어요." : "남은 수면제를 잘못 셌어요.");
+    note("hard", "손님이 모두 간 뒤에도 약을 세야 했어요.");
   };
 
   return (
     <div className="flex flex-col gap-4">
       <Guide mem={mem} goal="남은 수면제가 장부와 맞는지 확인해요." />
       <Panel className="slide-in">
+        <h3 className="mb-2 font-bold">오늘 수면제 장부</h3>
         <dl className="grid grid-cols-3 gap-2 text-center">
           {[["아침에 있던 약", q.start], ["오전에 나간 약", q.gone[0]], ["오후에 나간 약", q.gone[1]]].map(([k, v]) => (
             <div key={k} className="rounded-xl bg-[#E4F8D3] px-1 py-2">
@@ -160,7 +163,7 @@ function Tray({ change, note, done, mem }: StageProps) {
         </>
       ) : (
         <>
-          <Result tone={right ? "good" : "bad"} title={right ? (short ? "빠진 기록을 찾았어요" : "장부와 딱 맞아요") : "수가 달라요"}>
+          <Result tone={right ? "good" : "bad"} title={right ? (short ? "모자란 수를 찾았어요" : "장부와 딱 맞아요") : "잘못 셌어요"}>
             장부에는 {q.expect}알, 쟁반에는 {q.real}알이에요.
           </Result>
           <Btn tone="primary" className="self-end" onClick={done}>약국 문 닫기</Btn>

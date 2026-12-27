@@ -21,9 +21,9 @@ const afternoon: EventCard[] = [
   {
     emoji: "👥",
     title: "이름이 같은 손님",
-    text: "\"김민수 님\" 하고 부르자 두 사람이 일어났어요.",
+    text: "\"김민수 님\" 하고 부르자 두 사람이 다가왔어요.",
     options: [
-      { label: "생년월일을 묻고 처방전과 맞춰 보기", d: { perf: 6, hp: -1 }, kind: "good", result: "먼저 손을 내민 사람의 약이 아니었어요.", log: "이름이 같은 손님을 구분했어요." },
+      { label: "생년월일을 묻고 처방전과 맞춰 보기", d: { perf: 6, hp: -1 }, kind: "good", result: "먼저 온 사람의 약이 아니었어요.", log: "이름이 같은 손님을 구분했어요." },
       { label: "먼저 온 사람에게 건네기", d: { perf: -10, stress: 7 }, kind: "bad", result: "문을 나선 손님을 뛰어가 붙잡았어요.", log: "다른 사람의 약을 건넸어요." },
     ],
     real: "약을 건넬 때는 이름 말고도 한 가지를 더 확인해요.",
@@ -66,11 +66,11 @@ const afternoon: EventCard[] = [
   },
   {
     emoji: "😨",
-    title: "잘못 나간 약",
+    title: "덜 나간 약",
     text: "정리하다 보니 한 손님에게 약이 하루치 덜 나갔어요.",
     options: [
-      { label: "바로 전화해 사과하고 약 챙겨 주기", d: { perf: 6, stress: 4 }, kind: "good", result: "손님이 저녁 약을 거르지 않았어요.", log: "내 실수를 바로 알렸어요." },
-      { label: "손님이 연락할 때까지 기다리기", d: { perf: -10, stress: 9 }, kind: "bad", result: "손님은 약이 끝난 줄 알고 먹지 않았어요.", log: "실수를 알고도 기다렸어요." },
+      { label: "바로 전화해 사과하고 약 챙겨 주기", d: { perf: 6, stress: 4 }, kind: "good", result: "손님이 마지막 날 약까지 다 먹었어요.", log: "내 실수를 바로 알렸어요." },
+      { label: "손님이 연락할 때까지 기다리기", d: { perf: -10, stress: 9 }, kind: "bad", result: "손님은 마지막 날 약을 먹지 못했어요.", log: "실수를 알고도 기다렸어요." },
     ],
     real: "실수를 빨리 알릴수록 환자가 안전해요.",
     hard: "작은 실수도 손님의 건강이 걸려 있었어요.",
@@ -89,7 +89,7 @@ const afternoon: EventCard[] = [
   },
   {
     emoji: "🗑️",
-    title: "남은 약 한 봉지",
+    title: "집에 남은 약",
     text: "\"집에 묵은 약이 많은데 변기에 버리면 되죠?\"",
     options: [
       { label: "폐의약품 수거함에 버리는 법 알려 주기", d: { perf: 5 }, kind: "good", result: "손님이 묵은 약을 모두 모아 가져왔어요.", log: "남은 약 버리는 법을 알려 줬어요." },

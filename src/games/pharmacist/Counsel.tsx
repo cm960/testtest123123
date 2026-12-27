@@ -17,7 +17,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
 
   const check = () => {
     setShown(true);
-    change(good ? { perf: 4, hp: -2, stress: 1 } : { perf: -3 * missed - extra, stress: 4 });
+    change(good ? { perf: 4, hp: -2, stress: 1 } : { perf: -3 * missed - extra, hp: -2, stress: 4 });
     if (good) note("good", `${t.med} 먹는 법을 바로잡았어요.`);
     else note("bad", missed ? `${t.med} 오해를 놓쳤어요.` : "맞게 이해한 말을 고치려 했어요.");
   };
@@ -45,7 +45,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
         <div className="mt-4 grid gap-2" role="group" aria-label="손님이 한 말">
           {t.says.map((s, k) => {
             const on = sel.includes(k);
-            const look = shown ? (s.fix ? "border-[#E0412E] bg-[#FFE9E5]" : on ? "border-[#C99A00] bg-[#FFF6D6]" : "border-[#1B2559]/25 bg-white") : on ? "border-[#1B2559] bg-[#1B2559] text-white" : "border-[#1B2559]/40 bg-white enabled:hover:border-[#1B2559]";
+            const look = shown ? (s.fix ? (on ? "border-[#1E8E55] bg-[#E3F7EC]" : "border-[#E0412E] bg-[#FFE9E5]") : on ? "border-[#C99A00] bg-[#FFF6D6]" : "border-[#1B2559]/25 bg-white") : on ? "border-[#1B2559] bg-[#1B2559] text-white" : "border-[#1B2559]/40 bg-white enabled:hover:border-[#1B2559]";
             return (
               <button
                 key={s.t}
@@ -55,7 +55,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
                 className={`rounded-2xl rounded-tl-none border-2 px-4 py-3 text-left leading-relaxed focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${look}`}
               >
                 <span>"{s.t}"</span>
-                {shown && s.fix && <span className="mt-1 block font-bold text-[#A82717]">{s.fix}</span>}
+                {shown && s.fix && <span className="mt-1 block font-bold">{on ? "" : "놓침: "}{s.fix}</span>}
               </button>
             );
           })}
@@ -68,7 +68,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
         </>
       ) : (
         <>
-          <Result tone={good ? "good" : "bad"} title={good ? "모두 바로잡았어요" : missed ? `${missed}가지를 놓쳤어요` : "맞는 말도 골랐어요"} />
+          <Result tone={good ? "good" : "bad"} title={good ? "모두 바로잡았어요" : missed && extra ? `${missed}가지를 놓치고 맞는 말도 골랐어요` : missed ? `${missed}가지를 놓쳤어요` : "맞는 말도 골랐어요"} />
           <Btn tone="primary" className="self-end" onClick={next}>{i + 1 >= list.length ? "복약지도 마치기" : "다음 손님"}</Btn>
         </>
       )}
