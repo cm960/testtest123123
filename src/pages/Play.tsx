@@ -11,6 +11,7 @@ import { doctorStages } from "../games/doctor";
 import { courierStages } from "../games/courier";
 import { teacherStages } from "../games/teacher";
 import { haenyeoStages } from "../games/haenyeo";
+import { lawyerStages } from "../games/lawyer";
 
 const stagesOf: Record<JobId, Stage[]> = {
   barista: baristaStages,
@@ -18,6 +19,7 @@ const stagesOf: Record<JobId, Stage[]> = {
   doctor: doctorStages,
   courier: courierStages,
   teacher: teacherStages,
+  lawyer: lawyerStages,
   haenyeo: haenyeoStages,
 };
 

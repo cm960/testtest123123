@@ -1,6 +1,7 @@
+import { lawyerJob } from "./lawyer/job";
 import { haenyeoJob } from "./haenyeo/job";
 
-export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "haenyeo";
+export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo";
 
 export type Career = {
   does: string[]; // 실제로 하는 일
@@ -157,6 +158,7 @@ export const jobs: Job[] = [
       source: "워크넷 직업정보(초등학교교사), 커리어넷 주니어 직업정보(교사), 한국교육과정평가원, 교육부, 자격증넷·직업 연구소",
     },
   },
+  lawyerJob,
   haenyeoJob,
 ];
 
