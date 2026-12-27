@@ -102,7 +102,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
             );
           })}
         </svg>
-        <p className="mt-1 px-1 text-xs text-[#1B2559]/70">🏢 대리점에서 출발 · 한 칸 = 0.5km · 지금 있는 곳에서 가까운 집에 '가까움' 표시{confirmed && " · 초록 점선 = 가장 짧은 길"}</p>
+        <p className="mt-1 px-1 text-xs text-[#1B2559]/70">대리점에서 출발 · 한 칸 = 0.5km{confirmed && " · 초록 점선 = 가장 짧은 길"}</p>
       </Panel>
 
       <div className="grid gap-2 sm:grid-cols-2">

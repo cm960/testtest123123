@@ -18,27 +18,27 @@ const G = 9.8;
 const VIEW = 52; // 화면에 보이는 거리(m)
 
 const ROAD: Record<Kind, { mu: number; accel: number; vis: number; slipKmh: number; target: number; name: string; law: string }> = {
-  rain: { mu: 0.4, accel: 2.6, vis: 30, slipKmh: 47, target: 40, name: "젖은 도로", law: "비가 내려 노면이 젖어 있으면 제한속도의 20%를 줄여야 해요(50 → 40km/h, 도로교통법 시행규칙 제19조). 젖은 길은 마른 길보다 제동거리가 1.5배 넘게 길어져요." },
-  snow: { mu: 0.15, accel: 1.6, vis: 36, slipKmh: 28, target: 25, name: "눈길", law: "노면이 얼어붙었거나 눈이 20mm 이상 쌓이면 제한속도의 50%를 줄여야 해요(50 → 25km/h, 도로교통법 시행규칙 제19조). 눈길 제동거리는 마른 길의 3배가 넘어요." },
+  rain: { mu: 0.4, accel: 2.6, vis: 30, slipKmh: 47, target: 40, name: "젖은 도로", law: "비 오는 날은 40km/h까지. 젖은 길은 제동거리가 1.5배 넘게 길어요." },
+  snow: { mu: 0.15, accel: 1.6, vis: 36, slipKmh: 28, target: 25, name: "눈길", law: "눈길은 25km/h까지. 제동거리가 마른 길의 3배가 넘어요." },
 };
 
 type Figure = "person" | "car" | "bike" | "sled";
 type Hazard = { fig: Figure; what: string; crash: string; log: string };
 const HAZARDS: Record<Kind, Hazard[]> = {
   rain: [
-    { fig: "person", what: "길로 뛰어든 아이", crash: "아이 앞에서 서지 못했어요. 크게 다치진 않았지만 구급차와 경찰이 올 때까지 배송은 멈췄어요.", log: "빗길에서 뛰어든 아이 앞에 서지 못했어요." },
-    { fig: "car", what: "급정거한 앞차", crash: "브레이크를 밟았지만 트럭이 밀리며 앞차를 들이받았어요. 뒷칸 상자가 쏟아졌고 사고 처리에 시간이 갔어요.", log: "빗길에서 앞차를 들이받았어요." },
-    { fig: "bike", what: "빗길에 넘어진 자전거", crash: "넘어진 자전거 앞에서 서지 못하고 부딪혔어요. 운전자는 괜찮았지만 경찰 조사로 한참 섰어요.", log: "빗길에 넘어진 자전거를 피하지 못했어요." },
+    { fig: "person", what: "길로 뛰어든 아이", crash: "아이 앞에서 서지 못했어요. 구급차가 올 때까지 배송은 멈췄어요.", log: "빗길에서 뛰어든 아이 앞에 서지 못했어요." },
+    { fig: "car", what: "급정거한 앞차", crash: "트럭이 밀리며 앞차를 들이받았어요.", log: "빗길에서 앞차를 들이받았어요." },
+    { fig: "bike", what: "빗길에 넘어진 자전거", crash: "넘어진 자전거 앞에서 서지 못했어요.", log: "빗길에 넘어진 자전거를 피하지 못했어요." },
   ],
   snow: [
-    { fig: "person", what: "눈길을 건너는 노인", crash: "브레이크를 밟아도 트럭이 미끄러져 멈추지 않았어요. 구급차를 불렀고 그날 배송은 거기서 끝났어요.", log: "눈길에서 보행자 앞에 서지 못했어요." },
-    { fig: "car", what: "헛바퀴 돌다 멈춘 앞차", crash: "바퀴가 잠긴 채 미끄러져 앞차를 받았어요. 견인차를 기다렸어요.", log: "눈길에서 앞차를 들이받았어요." },
-    { fig: "sled", what: "썰매 타고 내려온 아이들", crash: "썰매 앞에서 서지 못했어요. 아이들은 놀라 울었고 부모와 경찰이 왔어요.", log: "눈길에서 썰매 타던 아이들 앞에 서지 못했어요." },
+    { fig: "person", what: "눈길을 건너는 노인", crash: "트럭이 미끄러져 멈추지 않았어요. 구급차를 불렀어요.", log: "눈길에서 보행자 앞에 서지 못했어요." },
+    { fig: "car", what: "헛바퀴 돌다 멈춘 앞차", crash: "바퀴가 잠긴 채 미끄러져 앞차를 받았어요.", log: "눈길에서 앞차를 들이받았어요." },
+    { fig: "sled", what: "썰매 타고 내려온 아이들", crash: "썰매 앞에서 서지 못했어요.", log: "눈길에서 썰매 타던 아이들 앞에 서지 못했어요." },
   ],
 };
 const CURVE: Record<Kind, { name: string; crash: string; log: string; why: string }> = {
-  rain: { name: "급커브", crash: "커브에서 타이어가 물 위에 뜨며 트럭이 돌았어요(수막현상). 가드레일을 받고 멈췄어요.", log: "빗길 커브를 빠르게 돌다 미끄러졌어요.", why: "빗길 커브에서는 타이어와 도로 사이에 물막이 생겨 핸들이 듣지 않아요(수막현상). 커브 전에 미리 줄여야 해요." },
-  snow: { name: "그늘진 다리", crash: "다리 위 얇은 얼음(블랙아이스)에서 트럭이 옆으로 미끄러졌어요. 가드레일을 스치고 멈췄어요.", log: "블랙아이스 다리 위를 빠르게 지나다 미끄러졌어요.", why: "다리 위와 그늘은 먼저 얼고 늦게 녹아요. 얇게 언 블랙아이스는 젖은 것처럼 보여 더 위험해요." },
+  rain: { name: "급커브", crash: "커브에서 트럭이 돌아 가드레일을 받았어요.", log: "빗길 커브를 빠르게 돌다 미끄러졌어요.", why: "커브 전에 미리 줄여요. 빗길 커브는 물막 때문에 핸들이 안 들어요." },
+  snow: { name: "그늘진 다리", crash: "다리 위 얼음에서 옆으로 미끄러졌어요.", log: "블랙아이스 다리 위를 빠르게 지나다 미끄러졌어요.", why: "다리 위와 그늘은 먼저 얼어요. 젖은 것처럼 보여 더 위험해요." },
 };
 
 type World = {
@@ -385,11 +385,11 @@ export function WeatherDrive({ weather, dest, change, note, onDone }: { weather:
         <>
           {w.crash ? (
             <Result tone="bad" title={w.crash.kind === "hazard" ? `사고 · ${crashHazard!.what}` : `사고 · ${CURVE[kind].name}에서 미끄러짐`} emoji="🚚">
-              {crashHazard ? crashHazard.crash : CURVE[kind].crash} 사고 처리로 20분이 지났어요. 부딪힐 때 {w.crash.kmh}km/h.
+              {crashHazard ? crashHazard.crash : CURVE[kind].crash} 20분 · 부딪힐 때 {w.crash.kmh}km/h
             </Result>
           ) : (
             <Result tone={w.camFined ? "bad" : overTarget ? "info" : "good"} title={w.camFined ? "도착 · 과속 단속" : overTarget ? "도착 · 운이 좋았어요" : "도착 · 안전 운전"} emoji="🚚">
-              {w.camFined ? `카메라 앞에서 ${LIMIT}km/h를 넘었어요. 회사로 과태료 고지서가 와요.` : overTarget ? `${road.name}에서 최고 ${w.maxKmh}km/h. 이번엔 넘어갔지만, 멈춰야 할 때 못 멈추는 속도였어요.` : `${road.name}에 맞게 최고 ${w.maxKmh}km/h로 달렸어요. 급한 일이 생겨도 설 수 있는 속도예요.`}
+              {w.camFined ? `카메라 앞에서 ${LIMIT}km/h 초과. 과태료가 나와요.` : overTarget ? `최고 ${w.maxKmh}km/h. 멈춰야 할 때 못 멈추는 속도였어요.` : `최고 ${w.maxKmh}km/h. 급할 때 설 수 있는 속도예요.`}
             </Result>
           )}
           <Callout title="실제로는">

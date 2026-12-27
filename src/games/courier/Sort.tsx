@@ -82,7 +82,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
             missRef.current++;
             setMissed(missRef.current);
             changeRef.current({ perf: -3 });
-            setLast({ ok: false, text: `${b.town} ${b.num}번지 상자를 놓쳤어요. 다른 기사님이 대신 찾아 줘야 했어요.` });
+            setLast({ ok: false, text: `${b.town} ${b.num}번지 놓쳤어요` });
           }
         }
       }
@@ -104,12 +104,12 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     if (b.mine) {
       grabbedRef.current.add(b.id);
       setGrabbed((g) => [...g, b.id]);
-      setLast({ ok: true, text: `${b.town} ${b.num}번지, 내 구역 상자예요!` });
+      setLast({ ok: true, text: `${b.town} ${b.num}번지, 내 구역` });
     } else {
       wrongRef.current++;
       change({ stress: 3 });
       setRejected((r) => [...r, b.id]);
-      setLast({ ok: false, text: `${b.town}은 내 구역이 아니에요. 상자를 다시 벨트에 올려놓았어요.` });
+      setLast({ ok: false, text: `${b.town}은 다른 구역이에요` });
     }
   };
 
@@ -209,8 +209,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
           <p className="mt-1 text-sm font-semibold text-[#1B2559]/70">
             {WEATHER[day.weather].emoji} {WEATHER[day.weather].name} · {WEATHER[day.weather].line}
           </p>
-          <p className="mt-2 leading-relaxed">상자 {COUNT}개가 벨트를 타고 지나가요. 내 구역 상자만 눌러서 꺼낸 다음, 트럭 짐칸에 직접 쌓아요.</p>
-        </Panel>
+                  </Panel>
         <Btn tone="primary" onClick={() => setPart("belt")} className="self-end">
           벨트 돌리기
         </Btn>
@@ -259,7 +258,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
         {last && <Callout tone={last.ok ? "good" : "bad"}>{last.text}</Callout>}
         {part === "beltDone" && (
           <>
-            <Result tone={missed ? "info" : "good"} title={missed ? `분류 끝! ${missed}개 놓쳤어요` : "분류 끝! 하나도 안 놓쳤어요"}>
+            <Result tone={missed ? "info" : "good"} title={missed ? `분류 끝 · ${missed}개 놓침` : "분류 끝 · 놓친 상자 없음"}>
               내 구역 상자 {grabbed.length}개를 꺼냈어요.
             </Result>
             {grabbed.length ? (
