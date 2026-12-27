@@ -10,6 +10,7 @@ import { firefighterStages } from "../games/firefighter";
 import { doctorStages } from "../games/doctor";
 import { courierStages } from "../games/courier";
 import { teacherStages } from "../games/teacher";
+import { haenyeoStages } from "../games/haenyeo";
 
 const stagesOf: Record<JobId, Stage[]> = {
   barista: baristaStages,
@@ -17,6 +18,7 @@ const stagesOf: Record<JobId, Stage[]> = {
   doctor: doctorStages,
   courier: courierStages,
   teacher: teacherStages,
+  haenyeo: haenyeoStages,
 };
 
 type Phase = "intro" | "brief" | "work" | "tip" | "end";
@@ -99,17 +101,24 @@ export default function Play() {
   const finish = () => {
     const s = statsRef.current;
     const { score, grade } = gradeOf(s);
-    const j: Journal = { jobId: job.id, date: new Date().toISOString(), stats: s, score, grade, notes: notes.current };
+    const skippedStageTimes = stages.filter((s) => s.skip?.(mem.current)).map((s) => s.time);
+    const j: Journal = {
+      jobId: job.id, date: new Date().toISOString(), stats: s, score, grade, notes: notes.current,
+      ...(skippedStageTimes.length ? { skippedStageTimes } : {}),
+    };
     setIsBest(saveJournal(j));
     setJournal(j);
     setPhase("end");
     window.scrollTo({ top: 0 });
   };
 
+  let nextIdx = idx + 1;
+  while (stages[nextIdx]?.skip?.(mem.current)) nextIdx += 1;
+
   const nextStage = () => {
-    if (idx + 1 >= stages.length) finish();
+    if (nextIdx >= stages.length) finish();
     else {
-      setIdx(idx + 1);
+      setIdx(nextIdx);
       setPhase("brief");
       window.scrollTo({ top: 0 });
     }
@@ -177,8 +186,8 @@ export default function Play() {
                 {stages.map((s, i) => (
                   <li
                     key={s.time}
-                    title={`${s.time} ${s.title}`}
-                    className={`h-2 flex-1 rounded-full ${i < idx ? "bg-[#1B2559]" : i === idx ? "bg-[#3A7BFF]" : "bg-white"}`}
+                    title={`${s.time} ${s.title}${s.skip?.(mem.current) ? " (건너뜀)" : ""}`}
+                    className={`h-2 flex-1 rounded-full ${s.skip?.(mem.current) ? "bg-[#1B2559]/20" : i < idx ? "bg-[#1B2559]" : i === idx ? "bg-[#3A7BFF]" : "bg-white"}`}
                   />
                 ))}
               </ol>
@@ -245,7 +254,7 @@ export default function Play() {
                   </Result>
                   <Callout title="현장 한마디">{stage.tip}</Callout>
                   <Btn tone="primary" onClick={nextStage} className="self-end">
-                    {idx + 1 >= stages.length ? "퇴근하기" : `다음 일: ${stages[idx + 1].title}`}
+                    {nextIdx >= stages.length ? "퇴근하기" : `다음 일: ${stages[nextIdx].title}`}
                   </Btn>
                 </section>
               );
