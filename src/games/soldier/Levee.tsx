@@ -9,6 +9,16 @@ const MAX = 8;
 const BAG = 9; // 주머니 한 개의 높이
 const FLOOR = 88;
 
+/** 가운데가 불룩하고 한쪽 끝을 묶은 모래주머니 */
+function Bag({ x, y, w, fill }: { x: number; y: number; w: number; fill: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`} stroke="#1B2559" strokeWidth={0.6} strokeLinejoin="round" strokeLinecap="round">
+      <path d={`M2.6 1.2 Q${w / 2} -1.2 ${w - 2} 1 Q${w + 0.6} ${BAG / 2} ${w - 2} ${BAG - 0.4} Q${w / 2} ${BAG + 0.9} 2.6 ${BAG - 0.5} Q1.6 6.4 0.3 7.2 Q1.2 4.6 0.3 2 Q1.6 2.6 2.6 1.2Z`} fill={fill} />
+      <path d={`M2.8 2.6 Q3.6 4.6 2.8 6.6 M5.4 6.9 Q${w / 2} 8 ${w - 3.4} 6.6`} fill="none" strokeOpacity={0.45} />
+    </g>
+  );
+}
+
 export default function Levee({ change, note, done, mem }: StageProps) {
   const day = todayOf(mem);
   const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
@@ -70,8 +80,8 @@ export default function Levee({ change, note, done, mem }: StageProps) {
       <Guide mem={mem} goal="물이 넘기 전에 낮은 곳부터 쌓아요." />
       {phase === "run" && <TimeBar left={LIMIT - g.t} total={LIMIT} />}
       <Meter label="마을에 찬 물" value={g.flood} bad />
-      <div className="relative overflow-hidden rounded-3xl border-2 border-[#1B2559] shadow-[4px_4px_0_#1B2559]">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="block h-80 w-full bg-[#D5DEEA]" aria-hidden>
+      <div className="relative mx-auto w-full overflow-hidden rounded-3xl border-2 border-[#1B2559] shadow-[4px_4px_0_#1B2559] sm:max-w-[30rem]">
+        <svg viewBox="0 10 100 90" className="block w-full bg-[#D5DEEA]" aria-hidden>
           <path d="M0 40 Q18 18 38 34 T74 26 T100 36 V100 H0Z" fill="#9FB48A" />
           <path d={`${line} L100 ${top(COLS - 1)} V100 H0Z`} fill="#4F8FC4" stroke="#1B2559" strokeWidth={0.6} />
           <rect y={FLOOR} width={100} height={12} fill="#A98658" />
@@ -80,7 +90,7 @@ export default function Levee({ change, note, done, mem }: StageProps) {
             return (
               <g key={i} className={g.slip === i ? "shake" : ""} style={g.slip === i ? { animationIterationCount: "infinite" } : undefined}>
                 {Array.from({ length: n }, (_, k) => (
-                  <rect key={k} x={i * cw + (k % 2 ? 0.9 : 0.3)} y={FLOOR - (k + 1) * BAG + 0.3} width={cw - 1.2} height={BAG - 0.6} rx={2.4} fill={g.slip === i && k === n - 1 ? "#F2A25C" : k % 2 ? "#D9C391" : "#E6D3A5"} stroke="#1B2559" strokeWidth={0.6} />
+                  <Bag key={k} x={i * cw + (k % 2 ? 0.7 : 0.1)} y={FLOOR - (k + 1) * BAG} w={cw - 0.8} fill={g.slip === i && k === n - 1 ? "#F2A25C" : k % 2 ? "#D9C391" : "#E6D3A5"} />
                 ))}
                 {over && <path d={`M${i * cw + 2} ${FLOOR - n * BAG - 1} h${cw - 4} l1 ${n * BAG + 11} h${-(cw - 2)}Z`} fill="#8CC4EE" fillOpacity={0.85} />}
               </g>
