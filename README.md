@@ -5,7 +5,7 @@
 
 ## 바로 체험하기
 
-https://goodjob.baze.cloud
+https://goodjob-app.baze.cloud
 
 설치 없이 휴대폰과 컴퓨터에서 열려요. 체험 기록은 쓰던 브라우저에만 남아요.
 
