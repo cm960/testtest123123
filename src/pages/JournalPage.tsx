@@ -11,6 +11,7 @@ import { haenyeoStages } from "../games/haenyeo";
 import { lawyerStages } from "../games/lawyer";
 import { nurseStages } from "../games/nurse";
 import { pharmacistStages } from "../games/pharmacist";
+import { soldierStages } from "../games/soldier";
 
 const stagesOf = {
   barista: baristaStages,
@@ -22,6 +23,7 @@ const stagesOf = {
   haenyeo: haenyeoStages,
   nurse: nurseStages,
   pharmacist: pharmacistStages,
+  soldier: soldierStages,
 };
 
 export default function JournalPage() {
