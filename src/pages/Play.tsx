@@ -13,6 +13,7 @@ import { teacherStages } from "../games/teacher";
 import { haenyeoStages } from "../games/haenyeo";
 import { lawyerStages } from "../games/lawyer";
 import { nurseStages } from "../games/nurse";
+import { pharmacistStages } from "../games/pharmacist";
 
 const stagesOf: Record<JobId, Stage[]> = {
   barista: baristaStages,
@@ -23,6 +24,7 @@ const stagesOf: Record<JobId, Stage[]> = {
   lawyer: lawyerStages,
   haenyeo: haenyeoStages,
   nurse: nurseStages,
+  pharmacist: pharmacistStages,
 };
 
 type Phase = "intro" | "brief" | "work" | "tip" | "end";
