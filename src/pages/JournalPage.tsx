@@ -9,6 +9,7 @@ import { courierStages } from "../games/courier";
 import { teacherStages } from "../games/teacher";
 import { haenyeoStages } from "../games/haenyeo";
 import { lawyerStages } from "../games/lawyer";
+import { nurseStages } from "../games/nurse";
 
 const stagesOf = {
   barista: baristaStages,
@@ -18,6 +19,7 @@ const stagesOf = {
   teacher: teacherStages,
   lawyer: lawyerStages,
   haenyeo: haenyeoStages,
+  nurse: nurseStages,
 };
 
 export default function JournalPage() {

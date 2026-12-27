@@ -133,7 +133,7 @@ export const teacherStages: Stage[] = [
     goals: ["상황을 읽고 행동 고르기", "결과와 '실제로는' 확인하기"],
     tip: "아이, 보호자, 동료 선생님까지 교사는 하루에 많은 사람을 만나요. 힘든 일은 혼자 안고 있지 않고 동료와 학교에 도움을 청해요.",
     Comp: (p) => {
-      const cards = useMemo(() => (p.mem.afternoon as EventCard[]) ?? (p.mem.afternoon = shuffle(afternoon).slice(0, 3)), [p.mem]);
+      const cards = useMemo(() => (p.mem.afternoon as EventCard[]) ?? (p.mem.afternoon = shuffle(afternoon).slice(0, 3).map((c) => ({ ...c, options: shuffle(c.options) }))), [p.mem]);
       return <EventStage {...p} cards={cards} />;
     },
   },
