@@ -1,0 +1,9 @@
+@media (prefers-reduced-motion: no-preference) {
+  .chef-drop { animation: chef-drop 0.45s ease-in forwards; }
+  .chef-smoke { animation: chef-smoke 0.9s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chef-drop { opacity: 0; }
+}
+@keyframes chef-drop { from { transform: translateY(-34px); } 80% { opacity: 1; } to { transform: none; opacity: 0; } }
+@keyframes chef-smoke { from { opacity: 0.35; transform: translateY(3px); } to { opacity: 0.9; transform: translateY(-3px); } }

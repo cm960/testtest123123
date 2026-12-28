@@ -3,8 +3,9 @@ import { haenyeoJob } from "./haenyeo/job";
 import { nurseJob } from "./nurse/job";
 import { pharmacistJob } from "./pharmacist/job";
 import { soldierJob } from "./soldier/job";
+import { chefJob } from "./chef/job";
 
-export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo" | "nurse" | "pharmacist" | "soldier";
+export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo" | "nurse" | "pharmacist" | "soldier" | "chef";
 
 export type Career = {
   does: string[]; // 실제로 하는 일
@@ -166,6 +167,7 @@ export const jobs: Job[] = [
   nurseJob,
   pharmacistJob,
   soldierJob,
+  chefJob,
 ];
 
 export const jobById = (id: string | undefined) => jobs.find((j) => j.id === id);
