@@ -5,18 +5,16 @@ import { Scene, STEP, type Frame, type Painter } from "./Scene";
 
 /** to: 이 장면이 끝나는 재생 시각(초) */
 const scenes: { to: number; text: string; focus?: "chart" | "store" }[] = [
-  { to: 5, text: "파란 선은 손님이 주문한 컵이에요. 회색 칸에서 앞으로 들어올 주문을 미리 볼 수 있어요.", focus: "chart" },
-  { to: 10, text: "주황 점은 공장이 지금 만드는 컵이에요. 아래 공장 속도를 움직이면 조금 뒤에 따라와요.", focus: "chart" },
-  { to: 15, text: "창고 막대가 초록 칸에 있으면 알맞아요. 왼쪽은 컵이 모자라고, 오른쪽은 넘쳐요.", focus: "store" },
-  { to: 22, text: "파란 선이 곧 올라가요. 올라가기 조금 전에 속도를 올려요." },
-  { to: 29, text: "파란 선이 곧 내려가요. 이번에는 미리 속도를 낮춰요." },
-  { to: 34.5, text: "예상에 없던 주문이 몰렸어요. 속도를 그대로 두면 창고가 비어요.", focus: "store" },
-  { to: 41, text: "급할 때는 비상금으로 창고를 알맞게 맞추고, 속도도 새 주문에 맞춰요." },
+  { to: 4.5, text: "파란 선은 손님이 주문한 컵이에요. 회색 칸에서 앞으로 들어올 주문을 미리 볼 수 있어요.", focus: "chart" },
+  { to: 9.5, text: "주황 점은 공장이 지금 만드는 컵이에요. 아래 공장 속도를 움직이면 조금 뒤에 따라와요.", focus: "chart" },
+  { to: 13, text: "창고 막대가 초록 칸에 있으면 알맞아요. 왼쪽은 컵이 모자라고, 오른쪽은 넘쳐요.", focus: "store" },
+  { to: 19.5, text: "파란 선이 곧 올라가요. 올라가기 조금 전에 속도를 올려요." },
+  { to: 26, text: "파란 선이 곧 내려가요. 이번에는 미리 속도를 낮춰요." },
+  { to: 31.5, text: "예상에 없던 주문이 몰렸어요. 속도를 그대로 두면 창고가 비어요.", focus: "store" },
+  { to: 38, text: "속도를 새 주문에 맞춰 올리고, 급할 때는 비상금으로 창고를 바로 채워요." },
 ];
-const START = 15;
-const END = 41;
-const LONG = END - START;
-const SURPRISE = 14.5;
+const END = 38;
+const SURPRISE = 26.5;
 
 const ease = (x: number) => {
   const k = Math.max(0, Math.min(1, x));
@@ -24,10 +22,11 @@ const ease = (x: number) => {
 };
 /** [시작, 끝, 도착값]을 차례로 따라간다 */
 const track = (from: number, moves: [number, number, number][]) => (t: number) => moves.reduce((v, [a, b, to]) => v + (to - v) * ease((t - a) / (b - a)), from);
-const base = track(50, [[2.5, 5, 76], [9, 11.5, 28]]);
+const base = track(50, [[0.8, 2.8, 68], [6.5, 8.5, 40], [14.5, 17, 76], [21, 23.5, 28]]);
 const surprise = track(0, [[SURPRISE, SURPRISE + 1.5, 32]]);
-const lever = track(50, [[1.6, 3, 77], [8, 9.4, 27], [20.6, 22, 60]]);
-const HELP = 20;
+const pulls: [number, number, number][] = [[0.4, 1.6, 69], [5.4, 6.8, 44], [13.6, 15, 77], [20, 21.4, 27], [31.7, 32.5, 62]];
+const lever = track(50, pulls);
+const HELP = 33.8;
 
 /** 게임과 같은 규칙으로 미리 계산해 두고 재생한다. 그래서 앞뒤로 옮겨도 화면이 맞는다. */
 function film() {
@@ -36,7 +35,7 @@ function film() {
   const hist: number[] = [];
   let make = 50;
   let stock = 50;
-  for (let i = 0; i <= LONG / dt; i++) {
+  for (let i = 0; i <= END / dt; i++) {
     const t = i * dt;
     if (i % Math.round(STEP / dt) === 0) hist.push(make);
     frames.push({ t, make, stock });
@@ -62,7 +61,7 @@ export default function Demo({ onClose, onStart }: { onClose: () => void; onStar
 
   const show = (time: number) => {
     v.current = Math.min(END, time);
-    const t = Math.max(0, v.current - START);
+    const t = v.current;
     view.current?.paint(tape.at(t), tape.hist);
     if (bar.current) {
       bar.current.value = String(v.current);
@@ -70,7 +69,7 @@ export default function Demo({ onClose, onStart }: { onClose: () => void; onStar
     }
     hand.current?.style.setProperty("--v", String(lever(t) / 100));
     setLate(t >= SURPRISE);
-    setTap(t > HELP - 1 && t < HELP + 0.35 ? "help" : [[1, 3.4], [7.4, 9.8], [20.5, 22.4]].some(([a, b]) => t > a && t < b) ? "drag" : "");
+    setTap(t > HELP - 1 && t < HELP + 0.35 ? "help" : pulls.some(([a, b]) => t >= a - 0.4 && t < b + 0.4) ? "drag" : "");
     const i = scenes.findIndex((s) => v.current < s.to);
     setK(i < 0 ? scenes.length : i);
     if (v.current >= END) setOn(false);
@@ -99,7 +98,7 @@ export default function Demo({ onClose, onStart }: { onClose: () => void; onStar
         <button type="button" onClick={onClose} className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-[#3A7BFF]">닫기</button>
       </div>
       <p data-scene={k} className="mb-2 flex min-h-18 items-center rounded-2xl bg-[#1B2559] px-4 py-2 font-semibold leading-relaxed text-white sm:min-h-16">{over ? "이제 직접 해 볼 차례예요. 여섯 달 동안 창고를 초록 칸에 지켜 주세요." : scene.text}</p>
-      <Scene ref={view} want={(t) => base(t) + (late ? surprise(t) : 0)} version={late ? 1 : 0} limit={LONG} focus={over ? undefined : scene.focus} />
+      <Scene ref={view} want={(t) => base(t) + (late ? surprise(t) : 0)} version={late ? 1 : 0} limit={END} focus={over ? undefined : scene.focus} />
       <div ref={hand} className="relative mt-2 rounded-3xl border-2 border-[#1B2559] bg-white px-4 pb-2 pt-2" aria-hidden>
         <div className="flex items-center justify-between text-sm font-semibold">
           <b className="text-base">공장 속도</b>
