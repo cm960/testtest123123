@@ -23,7 +23,7 @@ export default function Home() {
           </div>
           <div className="rounded-2xl border-2 border-[#1B2559] bg-white px-5 py-4 shadow-[4px_4px_0_#1B2559]">
             <p className="text-sm font-semibold">내 직업 수첩</p>
-            <div className="mt-2 flex gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {jobs.map((j) => (
                 <span
                   key={j.id}
