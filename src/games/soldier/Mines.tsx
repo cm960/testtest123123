@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
+import "./soldier.css";
 import { Guide, TimeBar, todayOf, useTick } from "./Parts";
 
 const W = 100;
@@ -36,10 +37,72 @@ function wave(power: number, mine: boolean, t: number) {
   return d;
 }
 
+function Buried({ mine }: { mine: boolean }) {
+  return mine ? (
+    <>
+      <circle r={3.4} fill="#66754A" />
+      <circle r={1.3} fill="#A7B580" />
+    </>
+  ) : (
+    <rect x={-1.8} y={-3} width={3.6} height={6} rx={0.8} fill="#C9CEDA" transform="rotate(35)" />
+  );
+}
+
+/** 탐지 직전에 한 번 뜨는 그림 안내. 닫아야 시간이 흐른다. */
+function HowTo({ onStart }: { onStart: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    box.current?.showModal();
+  }, []);
+  useTick(!window.matchMedia("(prefers-reduced-motion: reduce)").matches, 50, () => setT((n) => n + 0.5));
+  const x = 50 + Math.sin(t * 0.07) * 30;
+  return (
+    <dialog
+      ref={box}
+      aria-labelledby="howto-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onStart();
+      }}
+      className="howto m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-2 border-[#1B2559] bg-white p-5 text-[#1B2559] shadow-[4px_4px_0_#1B2559]"
+      style={{ wordBreak: "keep-all" }}
+    >
+      <h3 id="howto-title" className="text-xl font-bold">탐지기를 천천히 끌어요</h3>
+      <svg viewBox="0 0 100 26" className="mt-3 block w-full rounded-2xl border-2 border-[#1B2559] bg-[#C9AE7C]" aria-hidden>
+        <path d="M20 13 H80" stroke="#fff" strokeOpacity={0.4} strokeWidth={11} strokeLinecap="round" />
+        <g transform={`translate(${x} 13)`} fill="none" stroke="#1B2559">
+          <circle r={5} strokeWidth={2.6} />
+          <circle r={5} strokeWidth={1.3} stroke="#FFC93C" />
+          <path d="M3.6 3.6 L14 14" strokeWidth={1.6} />
+        </g>
+      </svg>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {[true, false].map((mine) => (
+          <div key={String(mine)} className={`rounded-2xl border-2 p-3 text-center ${mine ? "border-[#E0412E] bg-[#FFE9E5]" : "border-[#1B2559]/30 bg-[#F1F3F8]"}`}>
+            <svg viewBox="0 0 200 60" className="block h-14 w-full rounded-xl bg-[#1B2559]" preserveAspectRatio="none" aria-hidden>
+              <path d={wave(0.85, mine, t)} fill="none" stroke="#9BE7A8" strokeWidth={3} />
+            </svg>
+            <svg viewBox="-6 -5 12 10" className="mx-auto mt-3 h-16" stroke="#1B2559" strokeWidth={0.5} aria-hidden>
+              <Buried mine={mine} />
+            </svg>
+            <p className="mt-2 leading-snug">
+              {mine ? "전파가 둥글면" : "뾰족하면"}
+              <span className="block text-xl font-bold">{mine ? "지뢰" : "고철"}</span>
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 font-semibold">고철 말고 지뢰만 찾아야 해요.</p>
+      <Btn tone="primary" className="mt-4 w-full" onClick={onStart}>지뢰 찾으러 가기</Btn>
+    </dialog>
+  );
+}
+
 export default function Mines({ change, note, done, mem }: StageProps) {
   const spots = useMemo(bury, []);
   const day = todayOf(mem);
-  const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
+  const [phase, setPhase] = useState<"ready" | "guide" | "run" | "end">("ready");
   const [flags, setFlags] = useState<P[]>([]);
   const [, draw] = useState(0);
   const g = useRef({ at: { x: 50, y: 66 } as P, was: { x: 50, y: 66 } as P, left: LIMIT, power: 0, mine: true, fast: false, t: 0, path: "M50 66" }).current;
@@ -134,14 +197,7 @@ export default function Mines({ change, note, done, mem }: StageProps) {
           <path d={g.path} fill="none" stroke="#fff" strokeOpacity={0.38} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
           {phase === "end" && spots.map((s, i) => (
             <g key={i} transform={`translate(${s.x} ${s.y})`} stroke="#1B2559" strokeWidth={0.6}>
-              {s.mine ? (
-                <>
-                  <circle r={3.4} fill="#66754A" />
-                  <circle r={1.3} fill="#A7B580" />
-                </>
-              ) : (
-                <rect x={-1.8} y={-3} width={3.6} height={6} rx={0.8} fill="#C9CEDA" transform="rotate(35)" />
-              )}
+              <Buried mine={s.mine} />
             </g>
           ))}
           {flags.map((f, i) => (
@@ -159,12 +215,10 @@ export default function Mines({ change, note, done, mem }: StageProps) {
           )}
         </svg>
       </div>
-      {phase === "ready" && (
-        <>
-          <p className="leading-relaxed">탐지기를 천천히 끌어요. 둥근 물결은 지뢰, 뾰족한 물결은 고철이에요.</p>
-          <Btn tone="primary" className="self-end" onClick={() => setPhase("run")}>탐지 시작하기</Btn>
-        </>
+      {(phase === "ready" || phase === "guide") && (
+        <Btn tone="primary" className="self-end" onClick={() => setPhase("guide")}>탐지 시작하기</Btn>
       )}
+      {phase === "guide" && <HowTo onStart={() => setPhase("run")} />}
       {phase === "run" && (
         <>
           <div className="grid grid-cols-2 gap-3">
