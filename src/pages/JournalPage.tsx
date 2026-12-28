@@ -14,6 +14,7 @@ import { pharmacistStages } from "../games/pharmacist";
 import { soldierStages } from "../games/soldier";
 import { chefStages } from "../games/chef";
 import { ceoStages } from "../games/ceo";
+import { pilotStages } from "../games/pilot";
 
 const stagesOf = {
   barista: baristaStages,
@@ -28,6 +29,7 @@ const stagesOf = {
   soldier: soldierStages,
   chef: chefStages,
   ceo: ceoStages,
+  pilot: pilotStages,
 };
 
 export default function JournalPage() {

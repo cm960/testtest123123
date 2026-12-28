@@ -5,8 +5,9 @@ import { pharmacistJob } from "./pharmacist/job";
 import { soldierJob } from "./soldier/job";
 import { chefJob } from "./chef/job";
 import { ceoJob } from "./ceo/job";
+import { pilotJob } from "./pilot/job";
 
-export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo" | "nurse" | "pharmacist" | "soldier" | "chef" | "ceo";
+export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo" | "nurse" | "pharmacist" | "soldier" | "chef" | "ceo" | "pilot";
 
 export type Career = {
   does: string[]; // 실제로 하는 일
@@ -170,6 +171,7 @@ export const jobs: Job[] = [
   soldierJob,
   chefJob,
   ceoJob,
+  pilotJob,
 ];
 
 export const jobById = (id: string | undefined) => jobs.find((j) => j.id === id);
