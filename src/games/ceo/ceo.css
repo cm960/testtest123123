@@ -1,3 +1,4 @@
+.ceo-demo::backdrop { background: rgb(27 37 89 / 0.5); }
 @media (prefers-reduced-motion: no-preference) {
   .ceo-paper { animation: ceo-paper 0.28s ease-out; }
   .ceo-stamp { animation: ceo-stamp 0.22s cubic-bezier(.3, 1.4, .5, 1); }

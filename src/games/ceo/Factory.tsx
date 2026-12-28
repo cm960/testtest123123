@@ -1,15 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { pick, type StageProps } from "../types";
-import { Btn, Callout, Result } from "../ui";
+import { Btn, Callout, Panel, Result } from "../ui";
+import Demo from "./Demo";
 import { Board, Guide, TimeBar, todayOf, useFrame } from "./Parts";
+import { HIGH, LOW, Scene, STEP, type Painter } from "./Scene";
 
 const LIMIT = 48;
 const MONTH = LIMIT / 6;
-const LOW = 15;
-const HIGH = 85;
-const PAST = 8;
-const NEXT = 11;
-const NOW = (PAST / (PAST + NEXT)) * 100;
 type Shock = { at: number; by: number; text: string };
 const ups = ["가수가 우리 컵을 써서 주문이 늘어요", "학교 단체 주문이 몰려요"];
 const downs = ["경쟁 회사가 값을 내려 주문이 줄어요", "비가 이어져 가게 손님이 줄어요"];
@@ -30,8 +27,10 @@ export default function Factory({ change, note, done, mem }: StageProps) {
   };
   const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
   const [lever, setLever] = useState(50);
+  const [demo, setDemo] = useState(false);
+  const view = useRef<Painter>(null);
   const [, draw] = useState(0);
-  const g = useRef({ t: 0, make: 50, stock: 50, empty: 0, full: 0, past: [] as [number, number][], msg: "", help: Math.min(2, Number(mem.saved ?? 0)) }).current;
+  const g = useRef({ t: 0, make: 50, stock: 50, empty: 0, full: 0, hist: [50], known: 0, drawn: 0, msg: "", help: Math.min(2, Number(mem.saved ?? 0)) }).current;
 
   const finish = () => {
     setPhase("end");
@@ -50,75 +49,56 @@ export default function Factory({ change, note, done, mem }: StageProps) {
     g.stock = Math.max(0, Math.min(100, g.stock + (g.make - want(g.t, g.t)) * dt * 0.62));
     if (g.stock < LOW) g.empty += dt;
     if (g.stock > HIGH) g.full += dt;
-    g.past.push([g.t, g.make]);
-    if (g.past[0][0] < g.t - PAST - 0.5) g.past.shift();
-    for (const s of plan.shocks) if (was < s.at && g.t >= s.at) g.msg = s.text;
+    while (g.hist.length <= g.t / STEP) g.hist.push(g.make);
+    for (const k of plan.shocks) {
+      if (was >= k.at || g.t < k.at) continue;
+      g.msg = k.text;
+      g.known++;
+      g.drawn = 0;
+    }
     if (g.t >= LIMIT) return finish();
+    view.current?.paint(g, g.hist);
+    // 글자와 남은 시간은 1초에 네 번만 다시 그린다
+    if (g.t - g.drawn < 0.25) return;
+    g.drawn = g.t;
     draw((n) => n + 1);
   });
 
-  const x = (t: number) => ((t - g.t + PAST) / (PAST + NEXT)) * 100;
-  const y = (v: number) => 48 - v * 0.46;
-  const line = (from: number, to: number) => {
-    let s = "";
-    for (let t = from; t <= to + 0.01; t += 0.25) s += `${s ? "L" : "M"}${x(t).toFixed(2)} ${y(want(t, g.t)).toFixed(2)}`;
-    return s;
-  };
-  const state = g.stock < LOW ? "컵이 모자라요" : g.stock > HIGH ? "창고가 넘쳐요" : "알맞아요";
   const out = (g.empty + g.full) / LIMIT;
   const okPct = Math.round((1 - out) * 100);
   return (
     <div className="flex flex-col gap-4">
       <Guide mem={mem} goal="창고가 비거나 넘치지 않게 공장 속도를 맞춰요." />
-      {phase !== "end" && (
+      {phase === "ready" && (
         <>
-          {phase === "run" && <Board><TimeBar left={LIMIT - g.t} total={LIMIT} /></Board>}
-          <div className="grid gap-3 sm:grid-cols-[1.5fr_1fr]" data-sim={JSON.stringify({ want: Math.round(want(g.t + 1.2, g.t)), stock: Math.round(g.stock) })}>
-            <div className="overflow-hidden rounded-3xl border-2 border-[#1B2559] bg-white">
-              <div className="flex flex-wrap justify-between gap-x-3 px-3 pt-2 text-sm font-semibold">
-                <span>{Math.min(6, Math.floor(g.t / MONTH) + 1)}번째 달</span>
-                <span className="flex gap-3">
-                  <span className="text-[#1D5FD6]">● 주문</span>
-                  <span className="text-[#B85A00]">● 만드는 컵</span>
-                </span>
-              </div>
-              <svg viewBox="0 0 100 50" className="block w-full" aria-hidden>
-                <rect x={NOW} width={100 - NOW} height={50} fill="#E6ECF5" />
-                <path d="M0 13 H100 M0 25 H100 M0 37 H100" stroke="#1B2559" strokeOpacity={0.1} strokeWidth={0.4} />
-                <path d={line(Math.max(0, g.t - PAST), g.t)} fill="none" stroke="#3A7BFF" strokeWidth={1.6} strokeLinejoin="round" />
-                <path d={line(g.t, g.t + NEXT)} fill="none" stroke="#3A7BFF" strokeWidth={1.4} strokeDasharray="2.4 1.6" />
-                <path d={g.past.map(([t, v], k) => `${k ? "L" : "M"}${x(t).toFixed(2)} ${y(v).toFixed(2)}`).join("")} fill="none" stroke="#F08A24" strokeWidth={1.6} strokeLinejoin="round" />
-                <path d={`M${NOW} 0 V50`} stroke="#1B2559" strokeWidth={0.6} />
-                <circle cx={NOW} cy={y(g.make)} r={2} fill="#F08A24" stroke="#1B2559" strokeWidth={0.7} />
-                <text x={98} y={6} textAnchor="end" fontSize={4} fontWeight={700} fill="#1B2559">예상</text>
-              </svg>
-            </div>
-            <div className={`rounded-3xl border-2 border-[#1B2559] p-3 transition-colors ${state === "알맞아요" ? "bg-[#E3F7EC]" : "bg-[#FFD9D2]"}`}>
-              <div className="flex items-center justify-between text-sm font-semibold sm:block">
-                <div className="sm:flex sm:justify-between">
-                  <span className="block">창고</span>
-                  <span className="block">{state}</span>
-                </div>
-                <svg viewBox="0 0 100 46" className="block w-32 sm:mt-1 sm:w-full" aria-hidden stroke="#1B2559" strokeLinejoin="round">
-                <path d="M2 45 V12 L50 2 L98 12 V45 Z" fill="#fff" strokeWidth={1.6} />
-                {Array.from({ length: 20 }, (_, i) => {
-                  const c = i % 10;
-                  const r = Math.floor(i / 10);
-                  // 왼쪽부터 두 칸씩 쌓는다
-                  const k = c * 2 + r;
-                  return k < Math.round(g.stock / 5) ? <rect key={i} x={6 + c * 9} y={31 - r * 13} width={7.4} height={12} rx={1} fill="#D9A566" strokeWidth={1} /> : null;
-                })}
-                </svg>
-              </div>
-              <div className="relative mt-2 h-4 overflow-hidden rounded-full border-2 border-[#1B2559] bg-[#FF9C8D]" aria-hidden>
-                <span className="absolute inset-y-0 bg-[#8ADBA9]" style={{ left: `${LOW}%`, width: `${HIGH - LOW}%` }} />
-                <span className="absolute inset-y-0 w-1.5 -translate-x-1/2 bg-[#1B2559]" style={{ left: `${g.stock}%` }} />
-              </div>
-            </div>
+          <Panel className="grid gap-4 leading-relaxed">
+            <Row color="#3A7BFF" name="파란 선은 들어오는 주문이에요">회색 칸에서 앞으로 들어올 주문을 미리 볼 수 있어요.</Row>
+            <Row color="#F08A24" name="주황 선은 공장이 만드는 컵이에요">속도를 바꾸면 1~2초 뒤에 따라와서, 주문이 변하기 전에 미리 움직여야 해요.</Row>
+            <Row color="#8ADBA9" name="창고 막대를 초록 칸에 지켜요">주문보다 적게 만들면 창고가 비고, 많이 만들면 넘쳐요.</Row>
+            <Row color="#FFC93C" name={g.help ? `비상금은 ${g.help}번 쓸 수 있어요` : "아침에 남긴 비상금이 없어요"}>{g.help ? "누르면 창고가 바로 알맞게 맞춰져요." : "창고가 비거나 넘치면 속도로만 되돌려야 해요."}</Row>
+          </Panel>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Btn onClick={() => setDemo(true)}>영상으로 방법 보기</Btn>
+            <Btn tone="primary" onClick={() => setPhase("run")}>공장 돌리기</Btn>
           </div>
+        </>
+      )}
+      {demo && (
+        <Demo
+          onClose={() => setDemo(false)}
+          onStart={() => {
+            setDemo(false);
+            setPhase("run");
+          }}
+        />
+      )}
+      {phase === "run" && (
+        <>
+          <Board><TimeBar left={LIMIT - g.t} total={LIMIT} /></Board>
+          <Scene ref={view} want={(t) => want(t, plan.shocks[g.known - 1]?.at ?? 0)} version={g.known} limit={LIMIT} />
           <div className="flex min-h-12 items-center justify-between gap-3">
-            <p role="status" className="font-semibold">{g.msg || "공장은 조금 늦게 따라와요"}</p>
-            {phase === "run" && g.help > 0 && (
+            <p role="status" className="font-semibold">{g.msg || `${Math.min(6, Math.floor(g.t / MONTH) + 1)}번째 달이에요`}</p>
+            {g.help > 0 && (
               <Btn
                 data-act="help"
                 className="shrink-0 !px-3 !py-2 text-sm"
@@ -140,9 +120,6 @@ export default function Factory({ change, note, done, mem }: StageProps) {
             </span>
             <input type="range" data-in="lever" aria-label="공장 속도" min={0} max={100} value={lever} onChange={(e) => setLever(+e.target.value)} className="h-11 w-full cursor-pointer touch-none accent-[#F08A24]" />
           </label>
-          {phase === "ready" && (
-            <Btn tone="primary" className="self-end" onClick={() => setPhase("run")}>공장 돌리기</Btn>
-          )}
         </>
       )}
       {phase === "end" && (
@@ -154,6 +131,18 @@ export default function Factory({ change, note, done, mem }: StageProps) {
           <Btn tone="primary" className="self-end" onClick={done}>대표실 불 끄기</Btn>
         </>
       )}
+    </div>
+  );
+}
+
+function Row({ color, name, children }: { color: string; name: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-3">
+      <span className="mt-1 size-5 shrink-0 rounded-full border-2 border-[#1B2559]" style={{ background: color }} aria-hidden />
+      <p>
+        <b className="block">{name}</b>
+        {children}
+      </p>
     </div>
   );
 }
