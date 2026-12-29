@@ -18,6 +18,7 @@ import { soldierStages } from "../games/soldier";
 import { chefStages } from "../games/chef";
 import { ceoStages } from "../games/ceo";
 import { pilotStages } from "../games/pilot";
+import { diplomatStages } from "../games/diplomat";
 
 const stagesOf: Record<JobId, Stage[]> = {
   barista: baristaStages,
@@ -33,6 +34,7 @@ const stagesOf: Record<JobId, Stage[]> = {
   chef: chefStages,
   ceo: ceoStages,
   pilot: pilotStages,
+  diplomat: diplomatStages,
 };
 
 type Phase = "intro" | "brief" | "work" | "tip" | "end";
