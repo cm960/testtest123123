@@ -42,6 +42,7 @@ function Shift({ job, previewIndex }: { job: Job; previewIndex: number | null })
   const [, setParams] = useSearchParams();
   const dev = previewIndex !== null;
   const [phase, setPhase] = useState<Phase>(dev ? "brief" : "intro");
+  const [previousPreviewIndex, setPreviousPreviewIndex] = useState(previewIndex);
   const [normalIndex, setNormalIndex] = useState(0);
   const idx = previewIndex ?? normalIndex;
   const [stats, setStats] = useState<Stats>(start);
@@ -87,6 +88,13 @@ function Shift({ job, previewIndex }: { job: Job; previewIndex: number | null })
 
   const stages = stagesOf[job.id];
   const stage = stages[idx];
+
+  // 주소로 단계를 바꿔도 새 단계의 안내부터 보여 준다.
+  if (previewIndex !== previousPreviewIndex) {
+    setPreviousPreviewIndex(previewIndex);
+    setJournal(null);
+    setPhase("brief");
+  }
 
   const goToStage = (i: number) => {
     if (dev) setParams({ stage: String(i) }, { replace: true });
