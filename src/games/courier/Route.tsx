@@ -1,248 +1,661 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as RPointerEvent,
+} from "react";
 import type { StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
-import { bestRoute, blocks, dayOf, depot, km, type Spot } from "./data";
+import { dayOf, depot, km, type Spot } from "./data";
 import { Guide } from "./Guide";
+import {
+  COLS,
+  DIRS,
+  ROWS,
+  bestRoute,
+  dirKey,
+  dist,
+  edgeKey,
+  roadsOf,
+  tryMove,
+  type P,
+  type Roads,
+} from "./roads";
 
-type P = { x: number; y: number };
-const SPEED = 2.6; // 초당 칸
-const ICE_EXTRA = 5; // 신선식품: 대리점에서 곧장 가는 거리 + 이만큼 안에 가야 함
+type Dir = keyof typeof DIRS;
+const STEP_MS = 190;
+const ICE_EXTRA = 6; // 신선식품: 곧장 가는 시간 + 이만큼(분) 안에
+const ROT: Record<Dir, number> = { right: 0, down: 90, left: 180, up: 270 };
 
-/** 지도에서 집을 누르면 트럭이 그리로 달린다. 달린 거리가 곧 기록. */
+/** 화살표나 끌기로 트럭을 직접 몰아 모든 집을 들른다. 걸린 시간이 기록. */
 export default function Route({ change, note, done, mem }: StageProps) {
   const day = useMemo(() => dayOf(mem), [mem]);
   const stops = day.stops;
-  const best = useMemo(() => bestRoute(stops), [stops]);
+  const roads = useMemo(() => roadsOf(mem, stops), [mem, stops]);
+  const bestPlan = useMemo(() => bestRoute(roads, stops), [roads, stops]);
+  const best = bestPlan.min;
   const fresh = stops.find((s) => s.kind === "fresh")!;
-  const iceBudget = blocks(depot, fresh) + ICE_EXTRA;
-  const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
+  const late = stops.find((s) => s.kind === "late")!;
+  const iceBudget = useMemo(
+    () => dist(roads, depot)[fresh.y][fresh.x] + ICE_EXTRA,
+    [roads, fresh],
+  );
+  const [phase, setPhase] = useState<"run" | "end">("run");
   const [, draw] = useState(0);
   const g = useRef({
     pos: { ...depot } as P,
-    at: { ...depot } as P, // 마지막으로 선 곳
-    path: [] as P[], // 남은 경유점
-    target: null as Spot | null,
-    traveled: 0,
+    dir: "right" as Dir,
+    min: 0,
+    blocks: 0,
     doneIds: [] as string[],
-    wasted: 0, // 2시 집에 일찍 가서 헛걸음한 횟수
-    bubble: null as { x: number; y: number; text: string; until: number } | null,
-    flip: false,
+    trail: [{ ...depot }] as P[],
+    melted: false,
+    ended: false,
+    moved: false,
+    lastStep: 0,
+    shake: 0,
+    bubble: null as { p: P; text: string; bad: boolean } | null,
   }).current;
-  const moving = g.target !== null;
-  const iceLeft = Math.max(0, 1 - g.traveled / iceBudget);
-  const freshDone = g.doneIds.includes("fresh");
-  const melted = !freshDone && iceLeft <= 0;
+  const timers = useRef<{ hold?: number; bubble?: number }>({});
+  const atOf = (p: P) => stops.find((s) => s.x === p.x && s.y === p.y);
+  const freshDone = g.doneIds.includes(fresh.id);
+  const iceLeft = Math.max(0, 1 - g.min / iceBudget);
+  const melted = g.melted;
+  const left = stops.length - g.doneIds.length;
 
-  useEffect(() => {
-    if (phase !== "run") return;
-    let last = performance.now();
-    const id = window.setInterval(() => {
-      const now = performance.now();
-      let dt = (now - last) / 1000;
-      last = now;
-      if (g.bubble && now > g.bubble.until) g.bubble = null;
-      while (dt > 0 && g.path.length) {
-        const next = g.path[0];
-        const dx = next.x - g.pos.x;
-        const dy = next.y - g.pos.y;
-        const dist = Math.abs(dx) + Math.abs(dy);
-        if (dx < -0.01) g.flip = true;
-        if (dx > 0.01) g.flip = false;
-        const step = SPEED * dt;
-        if (step >= dist) {
-          g.traveled += dist;
-          g.pos = { ...next };
-          g.path.shift();
-          dt -= dist / SPEED;
-        } else {
-          g.traveled += step;
-          g.pos = { x: g.pos.x + Math.sign(dx) * Math.min(step, Math.abs(dx)), y: g.pos.y + (Math.abs(dx) > 0 ? 0 : Math.sign(dy) * step) };
-          dt = 0;
-        }
-      }
-      if (!g.path.length && g.target) arrive(g.target);
+  const say = (text: string, bad: boolean) => {
+    g.bubble = { p: { ...g.pos }, text, bad };
+    window.clearTimeout(timers.current.bubble);
+    timers.current.bubble = window.setTimeout(() => {
+      g.bubble = null;
       draw((n) => n + 1);
-    }, 40);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
-
-  const arrive = (s: Spot) => {
-    g.target = null;
-    g.traveled = Math.round(g.traveled);
-    g.at = { x: s.x, y: s.y };
-    const others = stops.filter((x) => x.id !== s.id && !g.doneIds.includes(x.id)).length;
-    if (s.kind === "late" && others > 0) {
-      g.wasted += 1;
-      g.bubble = { x: s.x, y: s.y, text: "아직 아무도 없어요", until: performance.now() + 2500 };
-      return;
-    }
-    g.doneIds.push(s.id);
-    if (g.doneIds.length === stops.length) finish();
+    }, 1400);
   };
 
-  const go = (s: Spot) => {
-    if (phase !== "run" || moving || g.doneIds.includes(s.id)) return;
-    g.target = s;
-    g.path = [{ x: s.x, y: g.pos.y }, { x: s.x, y: s.y }];
+  const step = (d: Dir): boolean => {
+    if (g.ended) return false;
+    const now = performance.now();
+    if (now - g.lastStep < STEP_MS) return false;
+    g.lastStep = now;
+    g.moved = true;
+    g.dir = d;
+    const to = { x: g.pos.x + DIRS[d].x, y: g.pos.y + DIRS[d].y };
+    const m = tryMove(roads, g.pos, to);
+    if (!m.ok) {
+      g.shake++;
+      say(m.why, true);
+      draw((n) => n + 1);
+      return false;
+    }
+    g.pos = to;
+    g.min += m.min;
+    g.blocks++;
+    g.trail.push(to);
+    if (!g.doneIds.includes(fresh.id) && g.min >= iceBudget) g.melted = true;
+    const s = atOf(to);
+    let stopHere = false;
+    if (s && !g.doneIds.includes(s.id)) {
+      if (s.kind === "late" && stops.length - g.doneIds.length > 1)
+        say("아직 아무도 없어요", true);
+      else {
+        g.doneIds.push(s.id);
+        say("띵동", false);
+        if (g.doneIds.length === stops.length) finish();
+        stopHere = true;
+      }
+    }
+    draw((n) => n + 1);
+    return !stopHere;
   };
 
   const finish = () => {
+    g.ended = true;
     setPhase("end");
-    const order = g.doneIds;
-    mem.route = order;
-    mem.routeKm = g.traveled * 0.5;
-    const extra = g.traveled - best.blocks;
+    mem.route = [...g.doneIds];
+    mem.routeKm = g.blocks * 0.5;
+    mem.freshMelted = g.melted;
+    const extra = g.min - best;
     change({ hp: -2 });
     if (melted) {
       change({ perf: -6 });
       note("bad", "신선식품이 가는 길에 녹았어요.");
     }
-    if (g.wasted) {
-      change({ perf: -6 });
-      note("bad", "오후 2시 집에 일찍 가서 헛걸음했어요.");
-    }
     if (extra <= 0) {
       change({ perf: 8 });
-      note("good", "가장 짧은 길로 돌았어요.");
-    } else if (extra <= 3) {
+      note("good", "가장 빠른 길로 돌았어요.");
+    } else if (extra <= 8) {
       change({ perf: 4 });
-      if (!melted && !g.wasted) note("good", "꽤 짧은 길로 돌았어요.");
+      if (!melted) note("good", "꽤 빠른 길로 돌았어요.");
     } else {
-      change({ perf: -Math.min(8, extra), stress: 3 });
-      note("bad", `가장 짧은 길보다 ${km(extra)}km 더 돌았어요.`);
+      change({ perf: -Math.min(8, Math.round(extra / 2)), stress: 3 });
+      note("bad", `가장 빠른 길보다 ${extra}분 더 걸렸어요.`);
     }
   };
 
-  if (phase === "ready")
-    return (
-      <div className="flex flex-col gap-4">
-        <Guide goal="집을 눌러 트럭을 몰고, 되도록 짧게 돌기" day={day} />
-        <Panel>
-          <p>
-            오늘 배송지 {stops.length}곳. 신선식품은 얼음이 녹기 전에, {stops.find((s) => s.kind === "late")?.name}은 오후 2시 이후에만 받아요.
-          </p>
-        </Panel>
-        <Btn tone="primary" onClick={() => setPhase("run")} className="self-end">
-          시동 걸기
-        </Btn>
-      </div>
-    );
+  // 버튼 꾹 누르면 계속 가기
+  const holdStart = (d: Dir) => (e: RPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    holdStop();
+    if (!step(d)) return;
+    timers.current.hold = window.setInterval(() => {
+      if (!step(d)) holdStop();
+    }, STEP_MS + 30);
+  };
+  const holdStop = () => {
+    window.clearInterval(timers.current.hold);
+    timers.current.hold = undefined;
+  };
 
-  const extra = g.traveled - best.blocks;
-  const goal = best.blocks + 3;
-  const kmPct = Math.min(100, (g.traveled / goal) * 100);
-  const ok = !melted && !g.wasted;
+  // 지도를 끌면 그 방향으로 간다
+  const drag = useRef<P | null>(null);
+  const mapDown = (e: RPointerEvent<SVGSVGElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY };
+  };
+  const mapMove = (e: RPointerEvent<SVGSVGElement>) => {
+    if (!drag.current) return;
+    const dx = e.clientX - drag.current.x;
+    const dy = e.clientY - drag.current.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+    const d: Dir =
+      Math.abs(dx) > Math.abs(dy)
+        ? dx > 0
+          ? "right"
+          : "left"
+        : dy > 0
+          ? "down"
+          : "up";
+    drag.current = { x: e.clientX, y: e.clientY };
+    step(d);
+  };
+  const mapUp = () => {
+    drag.current = null;
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const map: Record<string, Dir> = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right",
+      };
+      const d = map[e.key];
+      if (!d) return;
+      e.preventDefault();
+      step(d);
+    };
+    window.addEventListener("keydown", onKey);
+    const t = timers.current;
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.clearInterval(t.hold);
+      window.clearTimeout(t.bubble);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  const extra = g.min - best;
+  const goal = best + 8;
+  const ok = !melted;
 
   return (
     <div className="flex flex-col gap-3">
-      <Guide goal={`${g.doneIds.length} / ${stops.length}곳 배송`} day={day} />
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-2xl border-2 border-[#1B2559] bg-white px-3 py-2">
-          <div className="flex justify-between font-bold">
-            <span>🚚 달린 거리</span>
-            <span className="tabular-nums">{km(g.traveled)}km</span>
-          </div>
-          <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-[#1B2559] bg-[#EEF1F8]">
-            <div className={`h-full ${g.traveled > goal ? "bg-[#E0412E]" : "bg-[#3A7BFF]"}`} style={{ width: `${kmPct}%` }} />
-          </div>
-          <p className="mt-0.5 text-xs text-[#1B2559]/70">{km(goal)}km 안이면 잘한 것</p>
-        </div>
-        <div className="rounded-2xl border-2 border-[#1B2559] bg-white px-3 py-2">
-          <div className="flex justify-between font-bold">
-            <span>🧊 신선식품</span>
-            <span>{freshDone ? "배송 끝" : melted ? "녹음" : `${Math.round(iceLeft * 100)}%`}</span>
-          </div>
-          <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-[#1B2559] bg-[#EEF1F8]">
-            <div className={`h-full ${freshDone ? "bg-[#1E8E55]" : iceLeft < 0.3 ? "bg-[#E0412E]" : "bg-[#5CC8F2]"}`} style={{ width: `${freshDone ? 100 : iceLeft * 100}%` }} />
-          </div>
-          <p className="mt-0.5 text-xs text-[#1B2559]/70">달릴수록 녹아요</p>
-        </div>
-      </div>
+      <Guide goal={left ? `남은 집 ${left}곳` : "모두 배송"} day={day} />
 
-      <Panel className="p-2 sm:p-3">
-        <svg viewBox="-0.7 -0.9 9.4 7.8" className="w-full touch-manipulation" role="img" aria-label="배송 구역 지도">
-          <rect x="-0.7" y="-0.9" width="9.4" height="7.8" fill="#C9D2E6" rx="0.3" />
-          {Array.from({ length: 8 * 6 }, (_, k) => {
-            const x = k % 8;
-            const y = Math.floor(k / 8);
-            return <rect key={k} x={x + 0.13} y={y + 0.13} width={0.74} height={0.74} rx={0.1} fill={(x + y) % 3 === 0 ? "#BFE5C2" : "#F4F6FB"} />;
-          })}
-          {g.target && <polyline points={[g.pos, ...g.path].map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#3A7BFF" strokeWidth={0.1} strokeDasharray="0.2 0.15" strokeLinejoin="round" />}
-          <g>
-            <circle cx={depot.x} cy={depot.y} r={0.42} fill="#1B2559" />
-            <text x={depot.x} y={depot.y + 0.15} fontSize={0.42} textAnchor="middle">🏢</text>
-          </g>
-          {stops.map((s) => {
-            const n = g.doneIds.indexOf(s.id);
-            const isDone = n > -1;
-            const canTap = phase === "run" && !moving && !isDone;
-            const hop = blocks(g.at, s);
-            const isLate = s.kind === "late";
-            return (
-              <g key={s.id} onClick={() => go(s)} className={canTap ? "cursor-pointer" : ""} role="button" aria-label={`${s.name}${isDone ? ", 배송 끝" : `, ${km(hop)}km`}`}>
-                <circle cx={s.x} cy={s.y} r={0.6} fill="transparent" />
-                <circle cx={s.x} cy={s.y} r={0.42} fill={isDone ? "#3A7BFF" : "#fff"} stroke={s.kind === "fresh" && !isDone ? (melted ? "#E0412E" : "#5CC8F2") : "#1B2559"} strokeWidth={s.kind === "fresh" && !isDone ? 0.12 : 0.07} opacity={isDone ? 0.75 : 1} />
-                <text x={s.x} y={s.y + 0.15} fontSize={0.42} textAnchor="middle">{s.emoji}</text>
-                {isDone ? (
-                  <>
-                    <circle cx={s.x + 0.36} cy={s.y - 0.36} r={0.22} fill="#1B2559" />
-                    <text x={s.x + 0.36} y={s.y - 0.28} fontSize={0.26} fill="#fff" textAnchor="middle" fontWeight="bold">{n + 1}</text>
-                  </>
-                ) : (
-                  <>
-                    <rect x={s.x - 0.45} y={s.y + 0.48} width={0.9} height={0.3} rx={0.15} fill="#1B2559" />
-                    <text x={s.x} y={s.y + 0.7} fontSize={0.22} fill="#fff" textAnchor="middle" fontWeight="bold">
-                      {km(hop)}km
-                    </text>
-                    {isLate && (
-                      <>
-                        <rect x={s.x - 0.42} y={s.y - 0.82} width={0.84} height={0.3} rx={0.15} fill="#FFC93C" stroke="#1B2559" strokeWidth={0.04} />
-                        <text x={s.x} y={s.y - 0.6} fontSize={0.21} textAnchor="middle" fontWeight="bold">2시 이후</text>
-                      </>
-                    )}
-                  </>
-                )}
-              </g>
-            );
-          })}
-          <Truck x={g.pos.x} y={g.pos.y} flip={g.flip} />
-          {g.bubble && (
+      <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,480px)_1fr] sm:grid-rows-[auto_auto_1fr] sm:items-start">
+        <div className="grid grid-cols-2 gap-2 text-sm sm:col-start-2 sm:row-start-1 sm:grid-cols-1">
+          <Hud
+            label="⏱ 시간"
+            value={`${g.min} / 목표 ${goal}분`}
+            pct={Math.min(100, (g.min / goal) * 100)}
+            color={g.min > goal ? "bg-[#E0412E]" : "bg-[#3A7BFF]"}
+          />
+          <Hud
+            label="🧊 신선식품"
+            value={
+              melted
+                ? freshDone
+                  ? "녹은 채 배송"
+                  : "녹음"
+                : freshDone
+                  ? "배송 끝"
+                  : `${Math.round(iceLeft * 100)}%`
+            }
+            pct={freshDone || melted ? 100 : iceLeft * 100}
+            color={
+              melted
+                ? "bg-[#E0412E]"
+                : freshDone
+                  ? "bg-[#1E8E55]"
+                  : iceLeft < 0.3
+                    ? "bg-[#E0412E]"
+                    : "bg-[#5CC8F2]"
+            }
+          />
+        </div>
+
+        <Panel className="p-2 sm:col-start-1 sm:row-span-3 sm:row-start-1 sm:p-3">
+          <svg
+            viewBox={`-0.8 -0.9 ${COLS + 0.6} ${ROWS + 0.7}`}
+            className="w-full touch-none select-none"
+            role="img"
+            aria-label="배송 구역 지도"
+            data-map={JSON.stringify({
+              roads,
+              stops: stops.map((s) => ({
+                id: s.id,
+                kind: s.kind,
+                x: s.x,
+                y: s.y,
+              })),
+              best,
+              iceBudget,
+              bestPath: bestPlan.path,
+            })}
+            onPointerDown={mapDown}
+            onPointerMove={mapMove}
+            onPointerUp={mapUp}
+            onPointerCancel={mapUp}
+          >
+            <rect
+              x={-0.8}
+              y={-0.9}
+              width={COLS + 0.6}
+              height={ROWS + 0.7}
+              fill="#D8E6C6"
+              rx={0.3}
+            />
+            <Streets roads={roads} />
+            {phase === "end" && (
+              <polyline
+                points={bestPlan.path.map((q) => `${q.x},${q.y}`).join(" ")}
+                fill="none"
+                stroke="#1E8E55"
+                strokeWidth={0.1}
+                strokeDasharray="0.22 0.16"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
+            <polyline
+              points={g.trail.map((q) => `${q.x},${q.y}`).join(" ")}
+              fill="none"
+              stroke="#3A7BFF"
+              strokeWidth={0.14}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              opacity={0.75}
+            />
+            {stops.map((s) => (
+              <House
+                key={s.id}
+                s={s}
+                n={g.doneIds.indexOf(s.id)}
+                locked={s === late && left > 1}
+                melting={
+                  s === fresh && !freshDone
+                    ? melted
+                      ? "bad"
+                      : "ice"
+                    : undefined
+                }
+              />
+            ))}
             <g>
-              <rect x={g.bubble.x - 1.2} y={g.bubble.y - 1.35} width={2.4} height={0.44} rx={0.22} fill="#fff" stroke="#E0412E" strokeWidth={0.05} />
-              <text x={g.bubble.x} y={g.bubble.y - 1.05} fontSize={0.26} textAnchor="middle" fontWeight="bold" fill="#E0412E">
-                {g.bubble.text}
+              <rect
+                x={depot.x - 0.42}
+                y={depot.y - 0.42}
+                width={0.84}
+                height={0.84}
+                rx={0.12}
+                fill="#1B2559"
+              />
+              <text
+                x={depot.x}
+                y={depot.y + 0.14}
+                fontSize={0.4}
+                textAnchor="middle"
+              >
+                🏢
               </text>
             </g>
-          )}
-        </svg>
-        <p className="mt-1 px-1 text-xs text-[#1B2559]/70">{phase === "end" ? `가장 짧은 길 ${km(best.blocks)}km` : moving ? "달리는 중" : "집을 누르면 트럭이 가요 · 집 아래 숫자는 여기서 거리"}</p>
-      </Panel>
+            <Truck p={g.pos} dir={g.dir} shake={g.shake} />
+            {g.bubble && (
+              <g style={{ pointerEvents: "none" }}>
+                <rect
+                  x={Math.min(Math.max(g.bubble.p.x, 0.2), COLS - 1.2) - 0.95}
+                  y={bubbleY(g.bubble.p) - 0.32}
+                  width={1.9}
+                  height={0.46}
+                  rx={0.23}
+                  fill="#fff"
+                  stroke={g.bubble.bad ? "#E0412E" : "#1E8E55"}
+                  strokeWidth={0.06}
+                />
+                <text
+                  x={Math.min(Math.max(g.bubble.p.x, 0.2), COLS - 1.2)}
+                  y={bubbleY(g.bubble.p)}
+                  fontSize={0.28}
+                  textAnchor="middle"
+                  fontWeight="bold"
+                  fill={g.bubble.bad ? "#E0412E" : "#1E8E55"}
+                >
+                  {g.bubble.text}
+                </text>
+              </g>
+            )}
+          </svg>
+          <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 px-1 text-[11px] text-[#1B2559]/70 sm:text-xs">
+            <span>🚧 공사 중</span>
+            <span>▶ 일방통행</span>
+            <span>
+              <i className="mr-1 inline-block h-2.5 w-4 rounded-sm bg-[#FFD84D] align-middle" />{" "}
+              어린이보호구역 느림
+            </span>
+            <span>🔒 마지막에</span>
+            {phase === "end" && (
+              <span className="font-bold text-[#1E8E55]">
+                초록 점선 = 가장 빠른 길
+              </span>
+            )}
+          </div>
+        </Panel>
 
-      {phase === "end" && (
-        <>
-          <Result tone={ok && extra <= 3 ? "good" : ok || extra <= 3 ? "info" : "bad"} title={extra <= 0 ? "가장 짧은 길로 돌았어요" : `가장 짧은 길보다 ${km(extra)}km 길어요`} emoji="🗺️">
-            내 길 {km(g.traveled)}km · 가장 짧은 길 {km(best.blocks)}km
-          </Result>
-          {(melted || g.wasted > 0) && <Callout tone="bad">{melted ? "신선식품은 처음 한두 집 안에 가야 해요. " : ""}{g.wasted > 0 ? "2시 이후 집은 맨 마지막에 가요." : ""}</Callout>}
-          <Callout title="실제로는">기사는 아침마다 100곳 넘는 순서를 머릿속으로 짜요.</Callout>
-          <Btn tone="primary" onClick={done} className="self-end">
-            배송 출발
-          </Btn>
-        </>
-      )}
+        {phase === "run" ? (
+          <div className="flex flex-col items-center gap-1 sm:col-start-2 sm:row-start-2 sm:pt-2">
+            {!g.moved && (
+              <p className="text-sm font-semibold">
+                화살표를 누르거나 지도를 끌어서 몰아요
+              </p>
+            )}
+            <div
+              className="grid grid-cols-3 gap-1"
+              role="group"
+              aria-label="운전"
+            >
+              <span />
+              <Pad d="up" on={holdStart("up")} off={holdStop} label="↑" />
+              <span />
+              <Pad d="left" on={holdStart("left")} off={holdStop} label="←" />
+              <Pad d="down" on={holdStart("down")} off={holdStop} label="↓" />
+              <Pad d="right" on={holdStart("right")} off={holdStop} label="→" />
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 sm:col-start-2 sm:row-start-2">
+            <Result
+              tone={
+                ok && extra <= 8 ? "good" : ok || extra <= 8 ? "info" : "bad"
+              }
+              title={`${extra <= 0 ? "가장 빠른 길로 돌았어요" : `가장 빠른 길보다 ${extra}분 더`}${melted ? " · 신선식품 녹음" : ""}`}
+              emoji="🗺️"
+            >
+              내 길 {g.min}분 · {km(g.blocks)}km / 가장 빠른 길 {best}분
+            </Result>
+            {melted && <Callout tone="bad">신선식품은 곧장 먼저 가요.</Callout>}
+            <Btn tone="primary" onClick={done} className="self-end">
+              배송 출발
+            </Btn>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function Truck({ x, y, flip }: { x: number; y: number; flip: boolean }) {
+const bubbleY = (p: P) => (p.y < 1 ? p.y + 0.95 : p.y - 0.73);
+
+function Hud({
+  label,
+  value,
+  pct,
+  color,
+}: {
+  label: string;
+  value: string;
+  pct: number;
+  color: string;
+}) {
   return (
-    <g transform={`translate(${x} ${y}) ${flip ? "scale(-1 1)" : ""}`} style={{ pointerEvents: "none" }}>
-      <rect x={-0.5} y={-0.36} width={0.62} height={0.5} rx={0.06} fill="#F4F6FB" stroke="#1B2559" strokeWidth={0.06} />
-      <path d="M0.12 -0.2 H0.4 L0.52 0 V0.14 H0.12 Z" fill="#3A7BFF" stroke="#1B2559" strokeWidth={0.06} strokeLinejoin="round" />
-      <rect x={0.18} y={-0.14} width={0.18} height={0.14} fill="#DDF3FF" />
-      <circle cx={-0.3} cy={0.2} r={0.11} fill="#1B2559" />
-      <circle cx={0.3} cy={0.2} r={0.11} fill="#1B2559" />
+    <div className="rounded-2xl border-2 border-[#1B2559] bg-white px-3 py-1.5">
+      <div className="flex justify-between gap-1 font-bold">
+        <span className="shrink-0">{label}</span>
+        <span className="tabular-nums">{value}</span>
+      </div>
+      <div className="mt-1 h-2.5 overflow-hidden rounded-full border border-[#1B2559] bg-[#EEF1F8]">
+        <div
+          className={`h-full transition-[width] duration-200 ${color}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Pad({
+  d,
+  on,
+  off,
+  label,
+}: {
+  d: Dir;
+  on: (e: RPointerEvent<HTMLButtonElement>) => void;
+  off: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={
+        { up: "위로", down: "아래로", left: "왼쪽으로", right: "오른쪽으로" }[d]
+      }
+      onPointerDown={on}
+      onPointerUp={off}
+      onPointerCancel={off}
+      onPointerLeave={off}
+      onContextMenu={(e) => e.preventDefault()}
+      className="h-11 w-16 touch-none select-none rounded-2xl border-2 border-[#1B2559] bg-white text-2xl font-bold shadow-[3px_3px_0_#1B2559] active:translate-y-0.5 active:shadow-[1px_1px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-[#3A7BFF]"
+    >
+      {label}
+    </button>
+  );
+}
+
+function Streets({ roads }: { roads: Roads }) {
+  const lines: { a: P; b: P }[] = [];
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) {
+      if (x + 1 < COLS) lines.push({ a: { x, y }, b: { x: x + 1, y } });
+      if (y + 1 < ROWS) lines.push({ a: { x, y }, b: { x, y: y + 1 } });
+    }
+  return (
+    <g>
+      {lines.map(({ a, b }) => {
+        const k = edgeKey(a, b);
+        const school = roads.school.includes(k);
+        return (
+          <line
+            key={k}
+            x1={a.x}
+            y1={a.y}
+            x2={b.x}
+            y2={b.y}
+            stroke={school ? "#FFD84D" : "#F4F6FB"}
+            strokeWidth={0.3}
+            strokeLinecap="round"
+          />
+        );
+      })}
+      {lines.map(({ a, b }) => {
+        const k = edgeKey(a, b);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        if (roads.closed.includes(k))
+          return (
+            <g key={k}>
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke="#C9D2E6"
+                strokeWidth={0.3}
+                strokeLinecap="round"
+                strokeDasharray="0.12 0.12"
+              />
+              <text x={mx} y={my + 0.12} fontSize={0.34} textAnchor="middle">
+                🚧
+              </text>
+            </g>
+          );
+        const fwd = roads.oneway.includes(dirKey(a, b));
+        const bwd = roads.oneway.includes(dirKey(b, a));
+        if (fwd || bwd) {
+          const from = fwd ? a : b;
+          const to = fwd ? b : a;
+          const ang =
+            (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+          return (
+            <g key={k} transform={`translate(${mx} ${my}) rotate(${ang})`}>
+              <path d="M-0.2 -0.14 L0.18 0 L-0.2 0.14 Z" fill="#1B2559" />
+            </g>
+          );
+        }
+        if (roads.school.includes(k) && (a.x + a.y) % 2 === 0)
+          return (
+            <text
+              key={k}
+              x={mx}
+              y={my + 0.07}
+              fontSize={0.2}
+              textAnchor="middle"
+              fontWeight="bold"
+              fill="#1B2559"
+            >
+              30
+            </text>
+          );
+        return null;
+      })}
+    </g>
+  );
+}
+
+function House({
+  s,
+  n,
+  locked,
+  melting,
+}: {
+  s: Spot;
+  n: number;
+  locked: boolean;
+  melting?: "ice" | "bad";
+}) {
+  const cx = s.x + 0.42;
+  const cy = s.y - 0.42;
+  const isDone = n > -1;
+  return (
+    <g style={{ pointerEvents: "none" }} opacity={isDone ? 0.8 : 1}>
+      <line
+        x1={s.x}
+        y1={s.y}
+        x2={cx}
+        y2={cy}
+        stroke="#1B2559"
+        strokeWidth={0.05}
+        strokeDasharray="0.06 0.06"
+      />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={0.36}
+        fill={isDone ? "#3A7BFF" : "#fff"}
+        stroke={
+          melting === "ice"
+            ? "#5CC8F2"
+            : melting === "bad"
+              ? "#E0412E"
+              : "#1B2559"
+        }
+        strokeWidth={melting ? 0.1 : 0.06}
+      />
+      <text x={cx} y={cy + 0.13} fontSize={0.38} textAnchor="middle">
+        {s.emoji}
+      </text>
+      {isDone && (
+        <>
+          <circle cx={cx + 0.3} cy={cy - 0.3} r={0.2} fill="#1B2559" />
+          <text
+            x={cx + 0.3}
+            y={cy - 0.22}
+            fontSize={0.24}
+            fill="#fff"
+            textAnchor="middle"
+            fontWeight="bold"
+          >
+            {n + 1}
+          </text>
+        </>
+      )}
+      {!isDone && locked && (
+        <text x={cx + 0.32} y={cy - 0.2} fontSize={0.3} textAnchor="middle">
+          🔒
+        </text>
+      )}
+      {!isDone && melting && (
+        <text x={cx - 0.34} y={cy - 0.2} fontSize={0.3} textAnchor="middle">
+          🧊
+        </text>
+      )}
+    </g>
+  );
+}
+
+function Truck({ p, dir, shake }: { p: P; dir: Dir; shake: number }) {
+  return (
+    <g
+      style={{
+        transform: `translate(${p.x}px, ${p.y}px)`,
+        transition: `transform ${STEP_MS}ms linear`,
+        pointerEvents: "none",
+      }}
+    >
+      <g key={shake} transform={`rotate(${ROT[dir]})`}>
+        {shake > 0 && (
+          <animateTransform
+            attributeName="transform"
+            type="translate"
+            additive="sum"
+            values="0 0;-0.09 0;0.09 0;-0.09 0;0 0"
+            dur="0.3s"
+          />
+        )}
+        <rect
+          x={-0.34}
+          y={-0.19}
+          width={0.68}
+          height={0.38}
+          rx={0.07}
+          fill="#F4F6FB"
+          stroke="#1B2559"
+          strokeWidth={0.06}
+        />
+        <rect
+          x={0.1}
+          y={-0.19}
+          width={0.24}
+          height={0.38}
+          rx={0.06}
+          fill="#3A7BFF"
+          stroke="#1B2559"
+          strokeWidth={0.06}
+        />
+        <rect x={0.28} y={-0.12} width={0.06} height={0.24} fill="#DDF3FF" />
+      </g>
     </g>
   );
 }

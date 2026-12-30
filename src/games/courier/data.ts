@@ -103,40 +103,6 @@ export function dayOf(mem: Record<string, unknown>): Day {
 
 export const blocks = (a: P, b: P) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
-/** 대리점에서 출발해 순서대로 돈 거리(블록 수) */
-export function routeBlocks(stops: Spot[], ids: string[]) {
-  let at: P = depot;
-  let sum = 0;
-  for (const id of ids) {
-    const s = stops.find((x) => x.id === id)!;
-    sum += blocks(at, s);
-    at = s;
-  }
-  return sum;
-}
-
-export const keepsRules = (ids: string[]) => ids.indexOf("fresh") > -1 && ids.indexOf("fresh") < 2 && ids[ids.length - 1] === "late";
-
-function perms<T>(a: T[]): T[][] {
-  if (a.length <= 1) return [a];
-  return a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
-}
-
-/** 조건을 지키는 가장 짧은 길(모든 순서를 다 따져 봐요) */
-export function bestRoute(stops: Spot[]) {
-  let best: string[] = [];
-  let len = Infinity;
-  for (const p of perms(stops.map((s) => s.id))) {
-    if (!keepsRules(p)) continue;
-    const l = routeBlocks(stops, p);
-    if (l < len) {
-      len = l;
-      best = p;
-    }
-  }
-  return { ids: best, blocks: len };
-}
-
 export const km = (b: number) => (b * 0.5).toFixed(1).replace(/\.0$/, "");
 
 export const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;

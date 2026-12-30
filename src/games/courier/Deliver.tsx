@@ -148,7 +148,8 @@ const broken: Sit = {
   ],
 };
 
-function sitFor(stop: Spot, min: number): Sit | null {
+/** plan: 동선 단계에서 정해진 것(신선식품이 녹았는지, 이 집이 마지막인지). 없으면 시계로 판단 */
+function sitFor(stop: Spot, min: number, plan: { melted?: boolean; last: boolean }): Sit | null {
   switch (stop.kind) {
     case "normal":
       return null;
@@ -171,9 +172,9 @@ function sitFor(stop: Spot, min: number): Sit | null {
     case "dog":
       return dog;
     case "fresh":
-      return min > START ? freshLate : freshOk;
+      return (plan.melted ?? min > START) ? freshLate : freshOk;
     case "late":
-      return min < 14 * 60 ? absent("오후 2시 전이라 아무도 없어요", "사무실 문이 잠겨 있어요.") : lateOk;
+      return plan.last || min >= 14 * 60 ? lateOk : absent("오후 2시 전이라 아무도 없어요", "사무실 문이 잠겨 있어요.");
   }
 }
 
@@ -248,7 +249,8 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   const clock = useClock(`${i}-${phase}`, phase === "find" || phase === "scan");
   const shown = frozen ?? clock;
 
-  const sit = phase === "sit" ? (pendingComplaint ? broken : sitFor(stop, min)) : null;
+  const plan = { melted: mem.freshMelted as boolean | undefined, last: i === route.length - 1 };
+  const sit = phase === "sit" ? (pendingComplaint ? broken : sitFor(stop, min, plan)) : null;
   const heavyIdx = route.indexOf("heavy");
   const complaintAt = heavyIdx + 1 < route.length ? heavyIdx + 1 : route.length - 1;
   const needComplaint = mem.broken === true && !complained && i === complaintAt;
@@ -297,7 +299,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
     if (out) return;
     if (marker >= ZONE[0] && marker <= ZONE[1]) {
       change({ perf: 2 });
-      const s = sitFor(stop, min);
+      const s = sitFor(stop, min, plan);
       if (s) {
         setPhase("sit");
       } else {
