@@ -12,10 +12,10 @@ export default function Notebook() {
 
   return (
     <div className="w-full sm:w-[340px]" style={{ perspective: "1200px" }}>
-      <div className="relative h-[232px]">
+      <div className="relative">
         {/* 펼친 속지 */}
         <div
-          className={`absolute inset-0 rounded-2xl border-2 border-[#1B2559] bg-[#FFFDF5] px-4 py-3 shadow-[4px_4px_0_#1B2559] transition-opacity duration-500 ${open ? "opacity-100 delay-200" : "pointer-events-none opacity-0"}`}
+          className={`relative min-h-[232px] rounded-2xl border-2 border-[#1B2559] bg-[#FFFDF5] px-4 py-3 shadow-[4px_4px_0_#1B2559] transition-opacity duration-500 ${open ? "opacity-100 delay-200" : "pointer-events-none opacity-0"}`}
           style={{ backgroundImage: "repeating-linear-gradient(transparent 0 27px, #E6DFC8 27px 28px)" }}
           aria-hidden={!open}
         >

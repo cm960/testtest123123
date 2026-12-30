@@ -15,6 +15,7 @@ import { pilotStages } from "./pilot";
 import { diplomatStages } from "./diplomat";
 import { farmerStages } from "./farmer";
 import { policeStages } from "./police";
+import { taxAccountantStages } from "./tax-accountant";
 
 
 /** 직업마다 하루 단계 목록. 새 직업은 jobs.ts와 여기에 등록한다. */
@@ -34,4 +35,5 @@ export const stagesOf: Record<JobId, Stage[]> = {
   diplomat: diplomatStages,
   farmer: farmerStages,
   police: policeStages,
+  "tax-accountant": taxAccountantStages,
 };
