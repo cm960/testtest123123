@@ -84,7 +84,7 @@ export default function Calculation({ mem, change, note, done }: StageProps) {
     event.preventDefault();
     if (!ready) return;
     const correct = placed.add === "outputVat" && placed.subtract === "inputVat";
-    change({ perf: correct ? 15 : -8, hp: -6, stress: correct ? -2 : 5 });
+    change({ perf: correct ? 6 : -4, hp: -3, stress: correct ? -2 : 5 });
     if (correct) note("good", "납부세액에 필요한 항목을 골랐어요.");
     else note("bad", "납부세액 계산 항목을 잘못 골랐어요.");
     done();

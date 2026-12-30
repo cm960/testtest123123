@@ -118,7 +118,7 @@ export const jobs: Job[] = [
     name: "택배 기사",
     emoji: "📦",
     color: "#8FB8FF",
-    pitch: "새벽에 내 구역 상자를 고르고, 배송 순서를 짜고, 계단과 부재중을 견디며 배달해요.",
+    pitch: "아침에 내 구역 상자를 고르고, 배송 순서를 짜고, 계단과 부재중을 견디며 배달해요.",
     perfLabel: "고객 신뢰",
     place: "빠른택배 햇살대리점",
     career: {

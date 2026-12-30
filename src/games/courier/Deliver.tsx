@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StageProps, Stats } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
-import { WEATHER, blocks, dayOf, hhmm, type Spot } from "./data";
+import { WEATHER, blocks, dayOf, hhmm, labelOf, type Spot } from "./data";
 import { shuffle } from "../types";
 import { Guide } from "./Guide";
 import { WeatherDrive, type DriveOutcome } from "./Drive";
@@ -10,7 +10,9 @@ type Tone = "good" | "bad" | "info";
 type Choice = { label: string; tone: Tone; result: string; d: Partial<Stats>; log?: string; retry?: boolean; stairs?: boolean; mins?: number };
 type Sit = { title: string; text: string; real?: string; hard?: string; choices: Choice[] };
 
-const START = 10 * 60;
+const START = 9 * 60;
+const FRESH_BY = 10 * 60;
+const OFFICE_OPEN = 14 * 60;
 
 const absent = (title: string, text: string): Sit => ({
   title,
@@ -125,6 +127,17 @@ const freshLate: Sit = {
   ],
 };
 
+const freshMelted: Sit = {
+  title: "녹은 신선식품",
+  text: "\"얼음이 다 녹았는데요?\"",
+  real: "상한 것 같으면 사과하고 절차대로 접수해요.",
+  hard: "녹기 쉬운 상자를 싣고 길을 서둘러야 했어요.",
+  choices: [
+    { label: "사과하고 회사 절차대로 접수", tone: "good", result: "고객이 사진을 찍고 접수 번호를 받았어요.", d: { perf: 2, stress: 5, hp: -4 }, log: "녹은 신선식품을 절차대로 접수했어요." },
+    { label: "\"조금 녹은 건 괜찮아요\" 하고 두고 가기", tone: "bad", result: "고객이 회사에 항의했어요.", d: { perf: -10, stress: 8, hp: -4 }, log: "녹은 신선식품을 그냥 두고 갔어요." },
+  ],
+};
+
 const freshOk: Sit = {
   title: "신선식품",
   text: "약속한 10시 전에 도착했어요.",
@@ -172,9 +185,9 @@ function sitFor(stop: Spot, min: number, plan: { melted?: boolean; last: boolean
     case "dog":
       return dog;
     case "fresh":
-      return (plan.melted ?? min > START) ? freshLate : freshOk;
+      return min > FRESH_BY ? freshLate : plan.melted ? freshMelted : freshOk;
     case "late":
-      return plan.last || min >= 14 * 60 ? lateOk : absent("오후 2시 전이라 아무도 없어요", "사무실 문이 잠겨 있어요.");
+      return plan.last || min >= OFFICE_OPEN ? lateOk : absent("오후 2시 전이라 아무도 없어요", "사무실 문이 잠겨 있어요.");
   }
 }
 
@@ -228,22 +241,13 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   const findDone = useRef(false);
 
   const stop = byId(route[i]);
-  const town = stop.name.split(" ")[0];
-  const num = Number(stop.name.match(/(\d+)번지/)?.[1] ?? 0);
+  const { town, num } = labelOf(stop);
+  const retryIds = useRef<string[]>([]);
 
-  const cells = useMemo<Cell[]>(() => {
-    const used = new Set([num]);
-    const towns = [...day.zone, ...day.zone, ...day.others.slice(0, 2)];
-    const decoys: Cell[] = Array.from({ length: 8 }, (_, k) => {
-      let n = 1 + Math.floor(Math.random() * 40);
-      while (used.has(n)) n = 1 + Math.floor(Math.random() * 40);
-      used.add(n);
-      return { town: towns[k % towns.length], num: n, ok: false };
-    });
-    // 같은 동네 다른 번지도 섞어 헷갈리게
-    decoys[0].town = town;
-    decoys[1].town = town;
-    return shuffle([...decoys, { town, num, ok: true }]);
+  // 짐칸에는 아직 전달하지 못한 상자만 남는다
+  const cells = useMemo<(Cell | null)[]>(() => {
+    const inTruck = [...route.slice(i), ...retryIds.current].map((id) => ({ ...labelOf(byId(id)), ok: id === route[i] }));
+    return shuffle([...inTruck, ...Array.from({ length: Math.max(0, 9 - inTruck.length) }, () => null)]);
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clock = useClock(`${i}-${phase}`, phase === "find" || phase === "scan");
@@ -251,8 +255,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
 
   const plan = { melted: mem.freshMelted as boolean | undefined, last: i === route.length - 1 };
   const sit = phase === "sit" ? (pendingComplaint ? broken : sitFor(stop, min, plan)) : null;
-  const heavyIdx = route.indexOf("heavy");
-  const complaintAt = heavyIdx + 1 < route.length ? heavyIdx + 1 : route.length - 1;
+  const complaintAt = route.indexOf(mem.brokenAt as string);
   const needComplaint = mem.broken === true && !complained && i === complaintAt;
 
   // 상자 찾기 시간 초과
@@ -276,7 +279,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
 
   const tapCell = (k: number) => {
     if (findDone.current) return;
-    if (cells[k].ok) {
+    if (cells[k]?.ok) {
       findDone.current = true;
       setFrozen(clock);
       const fast = clock < 3000;
@@ -320,6 +323,7 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
     if (c.stairs) mem.stairs = ((mem.stairs as number) ?? 0) + (stop.floors ?? 3);
     if (c.mins) setMin((m) => m + c.mins!);
     if (c.retry) {
+      retryIds.current.push(stop.id);
       setUndelivered((u) => u + 1);
       setMin((m) => m + 20);
     } else if (!pendingComplaint) setDelivered((d) => d + 1);
@@ -330,7 +334,10 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
   const goNextStop = (extraMin = 0) => {
     const nxt = byId(route[i + 1]);
     if (w.stopHp) change({ hp: w.stopHp });
-    setMin((m) => m + 35 + w.travel + blocks(stop, nxt) * 3 + extraMin);
+    setMin((m) => {
+      const arrive = m + 35 + w.travel + blocks(stop, nxt) * 3 + extraMin;
+      return nxt.kind === "late" && i + 2 === route.length ? Math.max(arrive, OFFICE_OPEN) : arrive;
+    });
     setI(i + 1);
     setScanMiss(0);
     findDone.current = false;
@@ -443,7 +450,9 @@ export default function Deliver({ change, note, done, mem }: StageProps) {
             <div className={`h-full ${frozen !== null ? "bg-[#1E8E55]" : shown > FIND_MS * 0.7 ? "bg-[#E0412E]" : "bg-[#3A7BFF]"}`} style={{ width: `${Math.max(0, 100 - (shown / FIND_MS) * 100)}%` }} />
           </div>
           <div className="grid grid-cols-3 gap-2 rounded-2xl border-2 border-[#1B2559] bg-[#56627F] p-2">
-            {cells.map((c, k) => (
+            {cells.map((c, k) => !c ? (
+              <span key={k} aria-hidden className="min-h-14 rounded-xl border-2 border-dashed border-white/30" />
+            ) : (
               <button
                 key={k}
                 onClick={() => tapCell(k)}

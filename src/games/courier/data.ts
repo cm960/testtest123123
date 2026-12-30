@@ -95,6 +95,11 @@ export function makeDay(): Day {
   return { weather, zone, others: towns.slice(2), boxCount: w.boxCount, stops };
 }
 
+/** 배송지마다 상자 하나. 송장에는 동네와 번지만 적힌다. */
+export function labelOf(s: Spot) {
+  return { town: s.name.split(" ")[0], num: Number(s.name.match(/(\d+)번지/)?.[1] ?? 0) };
+}
+
 /** 하루 동안 같은 날씨·배송지를 쓰도록 mem에 보관 */
 export function dayOf(mem: Record<string, unknown>): Day {
   if (!mem.day) mem.day = makeDay();

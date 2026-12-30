@@ -1,9 +1,9 @@
 import type { Stage } from "../types";
-import Calculation from "./Calculation";
 import Consultation from "./Consultation";
 import Expenses from "./Expenses";
 import Filing from "./Filing";
 import Sales from "./Sales";
+import Surprise from "./Surprise";
 
 export const taxAccountantStages: Stage[] = [
   {
@@ -32,18 +32,17 @@ export const taxAccountantStages: Stage[] = [
   },
   {
     time: "15:00",
-    title: "부가세 계산",
-    brief: "장부와 증빙이 책상에 놓여 있어요.",
-    goals: ["납부세액에 더할 항목과 뺄 항목을 배치하기"],
-    tip: "일반과세자의 납부세액은 매출세액에서 공제할 매입세액을 빼서 구해요.",
-    Comp: Calculation,
+    title: "전화가 쉬지 않는 오후",
+    brief: "신고 마감이 다가오자 전화가 이어져요.",
+    tip: "세무사는 의뢰인의 비밀을 지키고, 거짓 신고를 도우면 안 돼요.",
+    Comp: Surprise,
   },
   {
-    time: "17:30",
-    title: "신고서 검토와 접수",
-    brief: "신고 마감이 다가와요.",
-    goals: ["검산표와 신고서를 대조한 뒤 모의 신고하기"],
-    tip: "신고서를 보낸 뒤에는 접수 내역을 확인하고 의뢰인에게 세액을 안내해요.",
+    time: "17:00",
+    title: "부가세 계산과 신고",
+    brief: "장부와 증빙이 책상에 놓여 있어요.",
+    goals: ["계산식을 놓고 부가세 직접 계산하기", "틀린 곳이 없는지 살핀 뒤 모의 신고하기"],
+    tip: "신고한 뒤에도 잘못을 찾으면 고쳐서 다시 신고할 수 있어요.",
     Comp: Filing,
   },
 ];

@@ -4,8 +4,10 @@ import { pick, shuffle, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
 import { taxCases } from "./data";
 
+let lastShop = "";
+
 export default function Consultation({ mem, change, note, done }: StageProps) {
-  const [client] = useState(() => pick(taxCases));
+  const [client] = useState(() => pick(taxCases.filter((c) => c.shop !== lastShop)));
   const [documents] = useState(() => shuffle([
     { title: "매장 카드 매출표", needed: true },
     { title: "매장 현금영수증 매출표", needed: true },
@@ -27,7 +29,8 @@ export default function Consultation({ mem, change, note, done }: StageProps) {
     const missing = documents.filter((document) => document.needed && !selected.includes(document.title));
     setOmitted(missing.map((document) => document.title));
     mem.taxShop = client.shop;
-    delete mem.taxGrossSales;
+    lastShop = client.shop;
+    delete mem.taxFiled;
     change({ perf: missing.length ? 3 - missing.length * 4 : 12, hp: -5 - missing.length * 2, stress: missing.length * 3 });
     if (missing.length) {
       note("bad", "빠진 자료를 다시 요청했어요.");

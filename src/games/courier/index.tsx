@@ -10,7 +10,7 @@ const afternoon: EventCard[] = [
   {
     emoji: "🍙",
     title: "점심 시간이 없어요",
-    text: "벌써 1시인데 아직 배송할 상자가 많아요. 배가 고파요.",
+    text: "점심때가 지났는데 아직 갈 집이 남았어요. 배가 고파요.",
     options: [
       { label: "5분이라도 차 세우고 김밥·물 먹기", d: { hp: 10, stress: -4 }, kind: "good", result: "잠깐 쉬니 힘이 나요.", log: "바빠도 잠깐 멈춰 끼니를 챙겼어요." },
       { label: "굶고 계속 돌기", d: { hp: -10, stress: 6 }, kind: "bad", result: "손이 떨리고 집중이 안 돼요.", log: "끼니를 거르고 일하다 지쳤어요." },
@@ -101,8 +101,8 @@ const afternoon: EventCard[] = [
 export const courierStages: Stage[] = [
   {
     time: "06:30",
-    title: "새벽 터미널: 내 구역 상자 고르기",
-    brief: "새벽 5시, 터미널 벨트가 돌기 시작해요.",
+    title: "아침 터미널: 내 구역 상자 고르기",
+    brief: "터미널 벨트가 돌기 시작해요.",
     goals: ["내 구역 상자만 눌러 꺼내기", "트럭에 직접 쌓기: 무거운 짐은 바닥, 깨지기 쉬운 짐은 맨 위"],
     tip: "어떻게 싣느냐가 하루 배송 속도를 정해요.",
     Comp: Sort,
@@ -116,7 +116,7 @@ export const courierStages: Stage[] = [
     Comp: Route,
   },
   {
-    time: "10:00",
+    time: "09:00",
     title: "배송 돌기",
     brief: "손이 빨라야 해요.",
     goals: ["8초 안에 상자 찾기, 초록 구간에서 스캔", "부재·파손·반품은 회사 규정대로"],
@@ -124,9 +124,9 @@ export const courierStages: Stage[] = [
     Comp: Deliver,
   },
   {
-    time: "13:00",
+    time: "15:00",
     title: "쉴 틈 없는 오후",
-    brief: "오후에 생긴 일 3가지. 택배 기사라면 어떻게 할까요?",
+    brief: "배송하는 동안 생긴 일 3가지예요.",
     tip: "하루 종일 운전하고 걷고 들어요. 체력 관리가 실력이에요.",
     Comp: (p) => {
       const cards = useMemo(() => (p.mem.afternoon as EventCard[]) ?? (p.mem.afternoon = shuffle(afternoon).slice(0, 3)), [p.mem]);
@@ -138,7 +138,7 @@ export const courierStages: Stage[] = [
     title: "마감",
     brief: "하루의 끝.",
     goals: ["못 간 집은 고객에게 알리기", "완료 기록 확인, 차량 정리"],
-    tip: "내일 아침 또 새벽 터미널로 출근해요.",
+    tip: "내일 아침에도 터미널로 출근해요.",
     Comp: Wrap,
   },
 ];

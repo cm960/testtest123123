@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ReceiptText, Undo2 } from "lucide-react";
 import { shuffle, type StageProps } from "../types";
-import { Btn, Panel } from "../ui";
+import { Btn, Callout, Panel, Result } from "../ui";
 import { formatWon, getTaxCase } from "./data";
 import { cancelNativeTouchMove } from "./touch";
 
@@ -34,6 +34,7 @@ export default function Expenses({ change, note, done, mem }: StageProps) {
   const gesture = useRef<Gesture | null>(null);
   const paper = useRef<HTMLDivElement>(null);
   const submitted = useRef(false);
+  const [total, setTotal] = useState<number | null>(null);
 
   const sorted = filed.length;
   const remaining = receipts.length - sorted;
@@ -101,12 +102,20 @@ export default function Expenses({ change, note, done, mem }: StageProps) {
   function review() {
     if (remaining || submitted.current) return;
     submitted.current = true;
-    const mistakes = receipts.filter((item, index) => filed[index] !== (item.deductible ? "deduct" : "exclude")).length;
-    change({ hp: -8, perf: mistakes ? -2 * mistakes : 16, stress: mistakes ? 4 : 1 });
-    if (mistakes) note("bad", `증빙 ${mistakes}장을 잘못 분류했어요.`);
-    else note("good", "사업용 증빙을 골라냈어요.");
+    // 분류가 맞았는지는 신고한 뒤에 드러난다
+    mem.taxFiled = Object.fromEntries(receipts.map(({ id }, index) => [id, filed[index]]));
+    change({ hp: -8, stress: 2 });
     note("hard", "영수증마다 사용처를 따져 봤어요.");
-    done();
+    setTotal(receipts.reduce((sum, { amount }, index) => sum + (filed[index] === "deduct" ? amount : 0), 0));
+  }
+
+  if (total !== null) {
+    return (
+      <div className="grid gap-4">
+        <Result tone="info" title="증빙을 나눠 담았어요" emoji="🧾">공제할 매입 {formatWon(total)}</Result>
+        <Btn type="button" tone="primary" onClick={done} className="justify-self-end">다음</Btn>
+      </div>
+    );
   }
 
   return (
@@ -121,6 +130,7 @@ export default function Expenses({ change, note, done, mem }: StageProps) {
           .tax-expense-paper { transform: none !important; }
         }
       `}</style>
+      <Callout title="공제 제외">개인 지출 · 거래처 접대 · 일반 승용차 유지비 · 세금계산서나 카드전표가 없는 지출</Callout>
       <Panel className="grid gap-3 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-bold"><ReceiptText aria-hidden size={19} /> 매입 증빙</h2>

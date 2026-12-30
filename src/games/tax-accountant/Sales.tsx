@@ -67,7 +67,6 @@ export default function Sales({ change, note, done, mem }: StageProps) {
       return;
     }
 
-    mem.taxGrossSales = gross;
     change({ hp: -8, perf: retried ? 6 : 15, stress: retried ? 4 : 1 });
     if (retried) note("bad", "장부의 매출을 다시 맞췄어요.");
     else note("good", "매출과 입금액을 구분했어요.");

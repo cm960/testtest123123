@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { createPortal } from "react-dom";
 import { pick, shuffle, type StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
-import { WEATHER, dayOf } from "./data";
+import { WEATHER, dayOf, labelOf, type Day, type StopKind } from "./data";
 import { Guide } from "./Guide";
 
 type Tag = "fragile" | "heavy" | "fresh";
-type Box = { id: number; town: string; num: number; tag?: Tag; mine: boolean };
+type Box = { id: number; town: string; num: number; tag?: Tag; mine: boolean; stopId?: string };
 
 const COLS = 4;
 const ROWS = 3;
@@ -14,18 +14,23 @@ const ROWS = 3;
 const GAP = 1330;
 const CROSS = 4170;
 const W = 92;
-const TAG: Record<Tag, string> = { fragile: "🍷 깨짐주의", heavy: "🏋️ 무거움(20kg)", fresh: "🥬 신선식품" };
+const TAG: Record<Tag, string> = { fragile: "🍷 깨짐주의", heavy: "🏋️ 무거움", fresh: "🥬 신선식품" };
 
-function makeBoxes(MINE: string[], OTHER: string[], COUNT: number): Box[] {
-  const mineTags: (Tag | undefined)[] = ["heavy", "fragile", "fresh", "heavy", "fragile", undefined, undefined];
-  if (COUNT > 16) mineTags.push("fragile", undefined, "heavy");
-  const mine = mineTags.map((tag, i) => ({ town: MINE[i % 2], tag, mine: true }));
-  const other = Array.from({ length: COUNT - mine.length }, () => ({
-    town: pick(OTHER),
+const PLAIN: StopKind[] = ["absent", "normal"];
+
+/** 내 구역 상자는 오늘 배송지와 하나씩 짝이 맞는다 */
+function makeBoxes(day: Day): Box[] {
+  const mine = day.stops.map((s) => {
+    const tag: Tag | undefined = s.kind === "fresh" ? "fresh" : s.kind === "heavy" || s.kind === "late" ? "heavy" : PLAIN.includes(s.kind) ? undefined : "fragile";
+    return { ...labelOf(s), tag, mine: true, stopId: s.id };
+  });
+  const other = Array.from({ length: day.boxCount - mine.length }, () => ({
+    town: pick(day.others),
+    num: 1 + Math.floor(Math.random() * 40),
     tag: pick<Tag | undefined>([undefined, undefined, "heavy", "fragile", "fresh"]),
     mine: false,
   }));
-  return shuffle([...mine, ...other]).map((b, i) => ({ ...b, id: i, num: 1 + Math.floor(Math.random() * 40) }));
+  return shuffle([...mine, ...other]).map((b, i) => ({ ...b, id: i }));
 }
 
 function BoxFace({ b, small }: { b: Box; small?: boolean }) {
@@ -43,7 +48,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
   const COUNT = day.boxCount;
   const END = (COUNT - 1) * GAP + CROSS + 300;
   const zoneLabel = `${day.zone[0]} · ${day.zone[1]}`;
-  const boxes = useMemo(() => makeBoxes(day.zone, day.others, COUNT), [day, COUNT]);
+  const boxes = useMemo(() => makeBoxes(day), [day]);
   const [part, setPart] = useState<"ready" | "belt" | "beltDone" | "load" | "break" | "end">("ready");
   const [t, setT] = useState(0);
   const [grabbed, setGrabbed] = useState<number[]>([]);
@@ -89,7 +94,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       if (e >= END) {
         if (missRef.current) noteRef.current("bad", `내 구역 상자 ${missRef.current}개를 놓쳐서 다른 기사님이 대신 찾아 줘야 했어요.`);
         if (wrongRef.current) noteRef.current("bad", `다른 구역 상자를 ${wrongRef.current}번 잘못 집었어요.`);
-        if (!missRef.current && !wrongRef.current) noteRef.current("good", "새벽 분류 때 내 구역 상자만 하나도 빠짐없이 골라냈어요.");
+        if (!missRef.current && !wrongRef.current) noteRef.current("good", "아침 분류 때 내 구역 상자만 하나도 빠짐없이 골라냈어요.");
         setPart("beltDone");
         return;
       }
@@ -113,7 +118,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     }
   };
 
-  const toLoad = grabbed.map((id) => boxes[id]);
+  const toLoad = boxes.filter((b) => b.mine);
   const inCargo = new Set(cargo.flat());
   const pile = toLoad.filter((b) => !inCargo.has(b.id));
 
@@ -176,11 +181,11 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       // 깔린 깨짐주의 상자가 깨지는 장면을 먼저 보여주고 결과로
       setBroken(crushed);
       setPart("break");
-      setTimeout(() => score(heavyUp, fragileDown), 2200);
+      setTimeout(() => score(heavyUp, fragileDown, boxes[crushed[0]].stopId), 2200);
     } else score(heavyUp, 0);
   };
 
-  const score = (heavyUp: number, fragileDown: number) => {
+  const score = (heavyUp: number, fragileDown: number, crushedStop?: string) => {
     change({ hp: -6 });
     if (heavyUp) {
       change({ perf: -3 * heavyUp, stress: 2 });
@@ -188,14 +193,15 @@ export default function Sort({ change, note, done, mem }: StageProps) {
     }
     if (fragileDown) {
       mem.broken = true;
+      mem.brokenAt = crushedStop;
       change({ perf: -3 * fragileDown });
       note("bad", `깨지기 쉬운 상자 ${fragileDown}개 위에 다른 상자를 올렸어요.`);
     }
-    if (!heavyUp && !fragileDown && grabbed.length) {
+    if (!heavyUp && !fragileDown) {
       change({ perf: 6 });
       note("good", "무거운 짐은 바닥에, 깨지기 쉬운 짐은 맨 위에 잘 쌓았어요.");
     }
-    mem.boxes = grabbed.length;
+    mem.boxes = toLoad.length;
     setPart("end");
   };
 
@@ -259,17 +265,11 @@ export default function Sort({ change, note, done, mem }: StageProps) {
         {part === "beltDone" && (
           <>
             <Result tone={missed ? "info" : "good"} title={missed ? `분류 끝 · ${missed}개 놓침` : "분류 끝 · 놓친 상자 없음"}>
-              내 구역 상자 {grabbed.length}개를 꺼냈어요.
+              내 구역 상자 {toLoad.length}개{missed ? ` · 놓친 ${missed}개는 동료가 찾아 줬어요` : "를 모두 꺼냈어요"}
             </Result>
-            {grabbed.length ? (
-              <Btn tone="primary" onClick={() => setPart("load")} className="self-end">
-                트럭에 싣기
-              </Btn>
-            ) : (
-              <Btn tone="primary" onClick={finishLoad} className="self-end">
-                다음으로
-              </Btn>
-            )}
+            <Btn tone="primary" onClick={() => setPart("load")} className="self-end">
+              트럭에 싣기
+            </Btn>
           </>
         )}
       </div>
@@ -381,7 +381,7 @@ export default function Sort({ change, note, done, mem }: StageProps) {
       {part === "end" && (
         <>
           <Result tone={loadBad.current.fragileDown ? "bad" : loadBad.current.heavyUp ? "info" : "good"} title={loadBad.current.fragileDown ? "출발 준비 끝 · 깨진 상자가 있어요" : loadBad.current.heavyUp ? "출발 준비 끝 · 쌓은 게 조금 불안해요" : "출발 준비 끝 · 잘 쌓았어요"} emoji="🚚">
-            상자 {grabbed.length}개를 트럭에 실었어요.{loadBad.current.fragileDown ? " 깨짐주의 상자 위에 다른 상자를 올려 안에서 깨졌어요. 배송 때 항의가 올 거예요." : ""}{loadBad.current.heavyUp ? " 무거운 상자가 위에 있어 차가 서면 무너질 수 있어요." : ""}
+            상자 {toLoad.length}개를 트럭에 실었어요.{loadBad.current.fragileDown ? " 깨짐주의 상자 위에 다른 상자를 올려 안에서 깨졌어요. 배송 때 항의가 올 거예요." : ""}{loadBad.current.heavyUp ? " 무거운 상자가 위에 있어 차가 서면 무너질 수 있어요." : ""}
           </Result>
           <Btn tone="primary" onClick={done} className="self-end">
             적재 마치기
