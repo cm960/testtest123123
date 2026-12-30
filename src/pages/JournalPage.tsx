@@ -16,6 +16,7 @@ import { ceoStages } from "../games/ceo";
 import { pilotStages } from "../games/pilot";
 import { diplomatStages } from "../games/diplomat";
 import { farmerStages } from "../games/farmer";
+import { policeStages } from "../games/police";
 
 const stagesOf = {
   barista: baristaStages,
@@ -32,6 +33,7 @@ const stagesOf = {
   pilot: pilotStages,
   diplomat: diplomatStages,
   farmer: farmerStages,
+  police: policeStages,
 };
 
 export default function JournalPage() {
