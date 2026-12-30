@@ -1,10 +1,16 @@
 import { useRef, useState } from "react";
-import type { StageProps } from "../types";
+import { shuffle, type StageProps } from "../types";
 import { Btn, Callout, Result } from "../ui";
 import { Guide, TimeBar, Tomato, todayOf, useTick } from "./Parts";
 
 const N = 16;
-const LIMIT = 35;
+const LIMIT = 40;
+/** 열매 하나가 익고 다음 열매가 익기까지(초) */
+const GAP = 1.9;
+/** 주황색에서 빨갛게 익기까지(초) */
+const TURN = 4;
+/** 익은 뒤 물러지기까지(초) */
+const HOLD = 8;
 
 /** 열매가 익어 가는 동안 알맞게 익은 것만 따기. 태풍 예보면 덜 익은 것도 딴다. */
 export default function Harvest({ change, note, done, mem }: StageProps) {
@@ -14,12 +20,23 @@ export default function Harvest({ change, note, done, mem }: StageProps) {
   const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
   const [, draw] = useState(0);
   const g = useRef({
-    r: Array.from({ length: N }, () => 0.1 + Math.random() * 0.55),
-    speed: Array.from({ length: N }, () => 0.003 + Math.random() * 0.005),
+    r: Array.from({ length: N }, () => 0.1),
+    first: Array.from({ length: N }, () => 0.1 + Math.random() * 0.2),
+    ripeAt: shuffle(Array.from({ length: N }, (_, k) => 2 + k * GAP + Math.random() * 0.5)),
     taken: Array.from({ length: N }, () => 0 as 0 | 1 | 2), // 1=알맞게, 2=덜 익음
     t: 0,
     hint: true,
   }).current;
+
+  /** 열매마다 차례가 달라 한꺼번에 익지 않는다 */
+  const grow = () => {
+    const t = g.t * day.ripen;
+    g.ripeAt.forEach((at, i) => {
+      if (g.taken[i]) return;
+      const turn = at - TURN;
+      g.r[i] = t >= at ? Math.min(1.2, lo + ((1 - lo) * (t - at)) / HOLD) : t >= turn ? 0.35 + ((lo - 0.35) * (t - turn)) / TURN : g.first[i] + ((0.35 - g.first[i]) * t) / turn;
+    });
+  };
 
   const counts = () => {
     const good = g.taken.filter((x) => x === 1).length;
@@ -44,7 +61,7 @@ export default function Harvest({ change, note, done, mem }: StageProps) {
 
   useTick(phase === "run", 100, () => {
     g.t += 0.1;
-    for (let i = 0; i < N; i++) if (!g.taken[i]) g.r[i] = Math.min(1.2, g.r[i] + g.speed[i] * day.ripen);
+    grow();
     if (g.t >= LIMIT) finish();
     draw((n) => n + 1);
   });
@@ -67,7 +84,10 @@ export default function Harvest({ change, note, done, mem }: StageProps) {
           <Legend r={0.75} text="따요" />
           <Legend r={1.05} text="물렀어요" />
         </div>
-        <Btn tone="primary" onClick={() => setPhase("run")} className="self-end">
+        <Btn tone="primary" onClick={() => {
+            grow();
+            setPhase("run");
+          }} className="self-end">
           바구니 들기
         </Btn>
       </div>

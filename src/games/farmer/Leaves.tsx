@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
 import { Guide, TimeBar, todayOf, useTick } from "./Parts";
+import "./fx.css";
 
 type Kind = "ok" | "bug" | "mold" | "yellow";
 const N = 12;
@@ -51,7 +52,8 @@ export default function Leaves({ change, note, done, mem }: StageProps) {
   const [phase, setPhase] = useState<"find" | "care" | "end">("find");
   const [found, setFound] = useState<boolean[]>(() => plants.map(() => false));
   const [tries, setTries] = useState(TRIES);
-  const [miss, setMiss] = useState<number | null>(null);
+  const [wrong, setWrong] = useState<number[]>([]);
+  const [over, setOver] = useState(false);
   const t = useRef(0);
   const [, draw] = useState(0);
   const [picked, setPicked] = useState<Record<string, number>>({});
@@ -59,26 +61,28 @@ export default function Leaves({ change, note, done, mem }: StageProps) {
   const sickCount = plants.filter((k) => k !== "ok").length;
   const foundCount = found.filter((f, i) => f && plants[i] !== "ok").length;
 
-  useTick(phase === "find", 100, () => {
+  useTick(phase === "find" && !over, 100, () => {
     t.current += 0.1;
     if (t.current >= LIMIT) setPhase("care");
     draw((n) => n + 1);
   });
 
+  // 마지막에 고른 칸의 색과 효과가 보인 뒤 넘어간다
+  useTick(over && phase === "find", 1000, () => setPhase("care"));
+
   const tap = (i: number) => {
-    if (found[i]) return;
+    if (over || found[i] || wrong.includes(i)) return;
     if (plants[i] === "ok") {
-      setMiss(i);
-      setTimeout(() => setMiss(null), 500);
+      setWrong([...wrong, i]);
       const left = tries - 1;
       setTries(left);
-      if (left <= 0) setPhase("care");
+      if (left <= 0) setOver(true);
       return;
     }
     const next = [...found];
     next[i] = true;
     setFound(next);
-    if (next.filter((f, k) => f && plants[k] !== "ok").length === sickCount) setPhase("care");
+    if (next.filter((f, k) => f && plants[k] !== "ok").length === sickCount) setOver(true);
   };
 
   const foundKinds = Array.from(new Set(plants.filter((k, i) => k !== "ok" && found[i]))) as Exclude<Kind, "ok">[];
@@ -113,10 +117,12 @@ export default function Leaves({ change, note, done, mem }: StageProps) {
               key={i}
               type="button"
               onClick={() => tap(i)}
-              aria-label={`${i + 1}번 포기`}
-              className={`rounded-xl border-2 bg-white p-1 transition-transform focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${found[i] ? "border-[#1E8E55] bg-[#E3F3D6]" : miss === i ? "shake border-[#E0412E]" : "border-[#1B2559]"}`}
+              aria-label={`${i + 1}번 포기${found[i] ? ", 찾았어요" : wrong.includes(i) ? ", 건강해요" : ""}`}
+              className={`relative rounded-xl border-2 p-1 transition-colors focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${found[i] ? "leaf-hit z-10 border-[#1E8E55] bg-[#7FDCA4]" : wrong.includes(i) ? "shake border-[#C22F1D] bg-[#FF9A8C]" : "border-[#1B2559] bg-white"}`}
             >
               <Plant kind={k} />
+              {found[i] && <Burst />}
+              {(found[i] || wrong.includes(i)) && <Mark ok={found[i]} />}
             </button>
           ))}
         </div>
@@ -171,6 +177,27 @@ export default function Leaves({ change, note, done, mem }: StageProps) {
         다음
       </Btn>
     </div>
+  );
+}
+
+function Mark({ ok }: { ok: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="num-pop absolute right-1 top-1 h-6 w-6">
+      <circle cx="12" cy="12" r="11" fill={ok ? "#1E8E55" : "#C22F1D"} />
+      <path d={ok ? "M7 12.5 L10.5 16 L17 8.5" : "M8 8 L16 16 M16 8 L8 16"} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** 맞게 찾은 칸에서 고리와 잎 조각이 퍼진다 */
+function Burst() {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0">
+      <span className="leaf-ring absolute inset-0 rounded-xl border-4 border-[#1E8E55]" />
+      {Array.from({ length: 8 }, (_, i) => (
+        <span key={i} className="leaf-bit absolute left-1/2 top-1/2 -ml-1 -mt-1.5 h-3 w-2 rounded-full" style={{ "--a": `${i * 45}deg`, background: i % 2 ? "#FFC93C" : "#1E8E55" } as CSSProperties} />
+      ))}
+    </span>
   );
 }
 

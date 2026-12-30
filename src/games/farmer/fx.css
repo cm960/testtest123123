@@ -1,0 +1,6 @@
+@keyframes leaf-hit { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.leaf-hit { animation: leaf-hit 0.4s cubic-bezier(.2,1.4,.4,1); }
+@keyframes leaf-ring { from { opacity: 0.9; transform: scale(0.8); } to { opacity: 0; transform: scale(1.45); } }
+.leaf-ring { opacity: 0; animation: leaf-ring 0.6s ease-out; }
+@keyframes leaf-bit { from { opacity: 1; transform: rotate(var(--a)) translateY(-14px) scale(1); } to { opacity: 0; transform: rotate(var(--a)) translateY(-54px) scale(0.4); } }
+.leaf-bit { opacity: 0; animation: leaf-bit 0.7s ease-out; }
