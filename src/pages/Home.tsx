@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 import { jobs } from "../games/jobs";
 import { useJournals } from "../games/store";
+import Notebook from "./Notebook";
 import { ro } from "../games/types";
 
 export default function Home() {
   const all = useJournals();
-  const stamped = jobs.filter((j) => all[j.id]).length;
 
   return (
     <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
@@ -21,26 +21,7 @@ export default function Home() {
               출근부터 퇴근까지 진짜 직업의 하루를 살아 봐요. 어떤 일을 하는지, 무엇이 힘든지 직접 겪고 나면 퇴근 일지에 정리해 드려요.
             </p>
           </div>
-          <div className="rounded-2xl border-2 border-[#1B2559] bg-white px-5 py-4 shadow-[4px_4px_0_#1B2559]">
-            <p className="text-sm font-semibold">내 직업 수첩</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {jobs.map((j) => (
-                <span
-                  key={j.id}
-                  title={j.name}
-                  className={`grid size-9 place-items-center rounded-full border-2 text-lg ${
-                    all[j.id] ? "border-[#1B2559]" : "border-dashed border-[#1B2559]/30 opacity-40 grayscale"
-                  }`}
-                  style={{ background: all[j.id] ? j.color : "transparent" }}
-                >
-                  {j.emoji}
-                </span>
-              ))}
-            </div>
-            <p className="mt-2 text-sm text-[#1B2559]/70">
-              체험 완료 {stamped} / {jobs.length}
-            </p>
-          </div>
+          <Notebook />
         </header>
 
         <ul className="mt-12 grid gap-5 sm:grid-cols-2">
