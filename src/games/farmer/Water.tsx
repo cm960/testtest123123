@@ -28,7 +28,7 @@ export default function Water({ change, note, done, mem }: StageProps) {
     const dry = g.wet.filter((w) => w < lo).length;
     const over = g.over.filter(Boolean).length;
     mem.waterOk = ok;
-    change({ perf: ok >= 10 ? 12 : ok >= 7 ? 5 : -6, hp: -6 - day.hp, stress: ok >= 10 ? 2 : 6 });
+    change({ perf: ok >= 10 ? 14 : ok >= 7 ? 6 : -6, hp: -6 - day.hp, stress: ok >= 10 ? 2 : 6 });
     if (ok >= 10) note("good", "고랑마다 물을 알맞게 줬어요.");
     if (over >= 3) note("bad", `물을 너무 줘 ${over}고랑이 과습이에요.`);
     else if (dry >= 3) note("bad", `${dry}고랑이 말랐어요.`);

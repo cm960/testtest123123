@@ -14,7 +14,7 @@ const afternoon: EventCard[] = [
     text: "이미 200개가 팔렸고, 아직 다친 사람은 없어요.",
     options: [
       { label: "바로 알리고 모두 바꿔 주기", d: { perf: 8, hp: -4, stress: 6 }, kind: "good", result: "돈은 들었지만 다친 손님이 없었어요.", log: "불량을 숨기지 않고 알렸어요." },
-      { label: "항의하는 손님만 조용히 바꿔 주기", d: { perf: -12, stress: 9 }, kind: "bad", result: "모르고 쓰던 손님이 손을 데었어요.", log: "불량을 조용히 덮으려 했어요." },
+      { label: "항의하는 손님만 조용히 바꿔 주기", d: { perf: -10, stress: 9 }, kind: "bad", result: "모르고 쓰던 손님이 손을 데었어요.", log: "불량을 조용히 덮으려 했어요." },
       { label: "다음 제품부터 고치기로 하기", d: { perf: -10, stress: 7 }, kind: "bad", result: "팔린 컵에서 물이 새는 영상이 퍼졌어요.", log: "팔린 불량품을 그대로 뒀어요." },
     ],
     real: "위험한 제품은 손해를 보더라도 알리고 거둬들여요.",
@@ -26,7 +26,7 @@ const afternoon: EventCard[] = [
     text: "내일 투자자를 만나는데 지난달에 컵이 덜 팔렸어요.",
     options: [
       { label: "그대로 보여 주고 고칠 계획을 말하기", d: { perf: 8, stress: 5 }, kind: "good", result: "투자자가 석 달 더 지켜보기로 했어요.", log: "나쁜 성적도 그대로 보여 줬어요." },
-      { label: "이번 한 번만 숫자 올리기", d: { perf: -14, stress: 11 }, kind: "bad", result: "거짓말이 드러나 투자가 끊겼어요.", log: "투자자에게 숫자를 속였어요." },
+      { label: "이번 한 번만 숫자 올리기", d: { perf: -10, stress: 11 }, kind: "bad", result: "거짓말이 드러나 투자가 끊겼어요.", log: "투자자에게 숫자를 속였어요." },
       { label: "묻기 전까지 말하지 않기", d: { perf: -6, stress: 7 }, kind: "bad", result: "투자자가 먼저 알아채고 실망했어요.", log: "나쁜 소식을 늦게 알렸어요." },
     ],
     real: "회사 숫자를 거짓으로 꾸미면 처벌받을 수 있어요.",
@@ -50,7 +50,7 @@ const afternoon: EventCard[] = [
     text: "기계 덮개가 풀려 있었어요. 오늘 보낼 컵이 아직 남았어요.",
     options: [
       { label: "기계를 멈추고 모두 점검하기", d: { perf: 8, stress: 5, hp: -3 }, kind: "good", result: "다른 기계에서도 풀린 덮개를 찾았어요.", log: "일을 멈추고 기계를 점검했어요." },
-      { label: "오늘 것만 마저 만들고 고치기", d: { perf: -13, stress: 12 }, kind: "bad", result: "한 시간 뒤 직원이 손을 다쳤어요.", log: "위험한 기계를 계속 돌렸어요." },
+      { label: "오늘 것만 마저 만들고 고치기", d: { perf: -10, stress: 12 }, kind: "bad", result: "한 시간 뒤 직원이 손을 다쳤어요.", log: "위험한 기계를 계속 돌렸어요." },
       { label: "조심하라고 방송하기", d: { perf: -7, stress: 6 }, kind: "bad", result: "덮개가 또 떨어져 공장이 멈췄어요.", log: "위험을 말로만 넘겼어요." },
     ],
     real: "일터의 안전을 지키는 것도 대표의 책임이에요.",
@@ -86,8 +86,8 @@ const afternoon: EventCard[] = [
     text: "지금 신입 사원 면접을 보고 있어요.",
     options: [
       { label: "다른 사람과 똑같이 지원하게 하기", d: { perf: 7, stress: 4 }, kind: "good", result: "친구는 서운해했지만 직원들은 믿어 줬어요.", log: "아는 사람도 똑같이 심사했어요." },
-      { label: "면접 점수를 조금 더 주기", d: { perf: -12, stress: 8 }, kind: "bad", result: "더 잘한 지원자가 떨어진 게 알려졌어요.", log: "부탁받은 사람을 봐줬어요." },
-      { label: "면접 없이 다른 자리에 뽑기", d: { perf: -11, stress: 7 }, kind: "bad", result: "직원들이 회사를 믿지 못하게 됐어요.", log: "심사 없이 사람을 뽑았어요." },
+      { label: "면접 점수를 조금 더 주기", d: { perf: -10, stress: 8 }, kind: "bad", result: "더 잘한 지원자가 떨어진 게 알려졌어요.", log: "부탁받은 사람을 봐줬어요." },
+      { label: "면접 없이 다른 자리에 뽑기", d: { perf: -10, stress: 7 }, kind: "bad", result: "직원들이 회사를 믿지 못하게 됐어요.", log: "심사 없이 사람을 뽑았어요." },
     ],
     real: "사람을 뽑는 기준은 누구에게나 같아야 해요.",
     hard: "가까운 사람의 부탁을 거절해야 했어요.",

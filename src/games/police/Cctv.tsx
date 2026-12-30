@@ -45,7 +45,7 @@ export default function Cctv({ change, note, done, mem }: StageProps) {
   const finish = (w: number, l: number) => {
     setPhase("end");
     mem.cctvLost = l;
-    change({ perf: l === 0 && w <= 1 ? 12 : l <= 1 ? 4 : -6, hp: -3, stress: l + w > 2 ? 7 : 2 });
+    change({ perf: l === 0 && w <= 1 ? 14 : l <= 1 ? 5 : -6, hp: -3, stress: l + w > 2 ? 7 : 2 });
     if (l === 0) note("good", "CCTV로 용의자를 끝까지 따라갔어요.");
     else note("bad", `화면 ${l}개에서 용의자를 놓쳤어요.`);
     if (w >= 3) note("bad", "엉뚱한 사람을 자주 눌렀어요.");

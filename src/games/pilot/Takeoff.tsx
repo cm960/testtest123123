@@ -32,7 +32,7 @@ export default function Takeoff({ change, note, done, mem }: StageProps) {
   const cv = useRef<HTMLCanvasElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<Input>({ x: 0, y: 0 }).current;
-  const g = useRef({ run: first, t: 0, v: 0, o: 0, vo: 0, dist: 0, up: 0, mode: "roll" as "roll" | "stop" | "fly", rung: false, called: 0, liftT: 0, off: 0, pts: 11, wait: 0, stopped: 0, hint: "" }).current;
+  const g = useRef({ run: first, t: 0, v: 0, o: 0, vo: 0, dist: 0, up: 0, mode: "roll" as "roll" | "stop" | "fly", rung: false, called: 0, liftT: 0, off: 0, pts: 13, wait: 0, stopped: 0, hint: "" }).current;
   useArrows(phase === "run", input);
 
   const go = (run: Run) => {
@@ -183,9 +183,9 @@ export default function Takeoff({ change, note, done, mem }: StageProps) {
       g.pts -= 3;
       note("bad", "활주로 가운데를 자주 벗어났어요.");
     }
-    if (g.pts >= 9) note("good", "흔들림 없이 떠올랐어요.");
+    if (g.pts >= 11) note("good", "흔들림 없이 떠올랐어요.");
     note("hard", "멈출지 뜰지 몇 초 안에 정해야 했어요.");
-    change({ perf: Math.max(-12, g.pts), hp: -5 - Math.round(day.hp / 2), stress: g.pts >= 8 ? 5 : 10 });
+    change({ perf: Math.max(-12, g.pts), hp: -5 - Math.round(day.hp / 2), stress: g.pts >= 10 ? 5 : 10 });
     setPhase("end");
   };
 

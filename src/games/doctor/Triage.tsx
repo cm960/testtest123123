@@ -32,13 +32,13 @@ export default function Triage({ change, note, done }: StageProps) {
     const first = order[0] === patients[0].id;
     const second = order[1] === patients[1].id;
     if (first && second) {
-      change({ perf: 15, stress: -2 });
+      change({ perf: 6, stress: -2 });
       note("good", "위급한 환자 두 명을 먼저 봤어요.");
     } else if (first) {
-      change({ perf: 6, stress: 3 });
+      change({ perf: 2, stress: 3 });
       note("bad", "두 번째로 급한 환자를 늦게 봤어요.");
     } else {
-      change({ perf: -10, stress: 6 });
+      change({ perf: -6, stress: 6 });
       note("bad", "가장 위급한 환자를 늦게 봤어요.");
     }
     note("hard", "응급실에서는 짧은 시간에 누가 더 위급한지 판단해야 했어요.");

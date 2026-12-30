@@ -61,7 +61,7 @@ export default function Consultation({ mem, change, note, done }: StageProps) {
     const file = readCase(mem);
     const documents = asked.flatMap((question) => question.evidence ? [question.evidence] : []);
     mem.lawyer = { ...file, evidence: [...new Set([...file.evidence, ...documents])] };
-    change({ perf: [-5, 3, 8, 14][priorities], stress: priorities < 2 ? 6 : 2 });
+    change({ perf: [-5, 3, 7, 12][priorities], stress: priorities < 2 ? 6 : 2 });
     note("hard", "진술에서 사실과 추측을 가려야 했어요.");
     if (confirmed.length) note("good", `핵심 상담 항목 ${priorities}개를 확인했어요.`);
     if (missing.length) note("bad", `핵심 질문 ${missing.length}개를 놓쳤어요.`);

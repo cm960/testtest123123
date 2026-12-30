@@ -25,7 +25,7 @@ export default function Preparation({ mem, change, note, done }: StageProps) {
 
   function submit() {
     mem.lawyer = { ...file, brief };
-    change({ hp: -5, perf: [-4, 4, 9, 15][supported], stress: supported >= 2 ? 2 : 5 });
+    change({ hp: -5, perf: [-4, 4, 8, 12][supported], stress: supported >= 2 ? 2 : 5 });
     if (supported) note("good", `쟁점 ${supported}개에 맞는 근거를 붙였어요.`);
     if (supported < issues.length) note("bad", "변론에 쓸 근거가 일부 부족했어요.");
     note("hard", "자료가 어디까지 입증하는지 따져야 했어요.");

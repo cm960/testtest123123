@@ -17,7 +17,7 @@ export default function Counsel({ change, note, done, mem }: StageProps) {
 
   const check = () => {
     setShown(true);
-    change(good ? { perf: 4, hp: -2, stress: 1 } : { perf: -3 * missed - extra, hp: -2, stress: 4 });
+    change(good ? { perf: 5, hp: -2, stress: 1 } : { perf: -3 * missed - extra, hp: -2, stress: 4 });
     if (good) note("good", `${t.med} 먹는 법을 바로잡았어요.`);
     else note("bad", missed ? `${t.med} 오해를 놓쳤어요.` : "맞게 이해한 말을 고치려 했어요.");
   };

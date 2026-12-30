@@ -74,7 +74,7 @@ export default function Lesson({ stats, change, note, done, mem }: StageProps) {
     const waiting = g.kids.filter((k) => k.mood === "hand").length;
     const full = g.progress >= 100;
     change({
-      perf: (und >= 75 ? 10 : und >= 55 ? 4 : -6) + (full ? 3 : -4),
+      perf: (und >= 75 ? 8 : und >= 55 ? 3 : -6) + (full ? 3 : -4),
       hp: -10,
       stress: und >= 75 && full ? 3 : 8,
     });

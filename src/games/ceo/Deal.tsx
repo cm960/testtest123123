@@ -41,7 +41,7 @@ export default function Deal({ change, note, done, mem }: StageProps) {
       setEnd("yes");
       setTalk({ text: "좋아요. 이 조건으로 계약해요.", mood: 2 });
       const share = gain / best;
-      change({ perf: gain <= 0 ? -9 : share >= 0.8 ? 11 : share >= 0.5 ? 6 : 1, stress: rush ? 9 : 3, hp: rush ? -9 : -4 });
+      change({ perf: gain <= 0 ? -9 : share >= 0.8 ? 14 : share >= 0.5 ? 7 : 2, stress: rush ? 9 : 3, hp: rush ? -9 : -4 });
       if (gain <= 0) note("bad", "팔수록 손해 보는 계약을 했어요.");
       else if (share >= 0.8) note("good", "서로 만족할 조건을 찾았어요.");
       if (rush) note("bad", "공장이 하기 힘든 날짜를 약속했어요.");

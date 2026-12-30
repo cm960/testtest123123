@@ -31,7 +31,7 @@ export default function Consultation({ mem, change, note, done }: StageProps) {
     mem.taxShop = client.shop;
     lastShop = client.shop;
     delete mem.taxFiled;
-    change({ perf: missing.length ? 3 - missing.length * 4 : 12, hp: -5 - missing.length * 2, stress: missing.length * 3 });
+    change({ perf: missing.length ? 3 - missing.length * 4 : 14, hp: -5 - missing.length * 2, stress: missing.length * 3 });
     if (missing.length) {
       note("bad", "빠진 자료를 다시 요청했어요.");
       note("hard", "필요한 자료를 제때 모으기 어려워요.");

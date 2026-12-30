@@ -64,7 +64,7 @@ export default function Morning({ change, note, done, mem }: StageProps) {
   const cur = found[q];
   const act = (good: boolean) => {
     setAns(good);
-    change(good ? { perf: 4, hp: -1 } : { perf: -6, stress: 4 });
+    change(good ? { perf: 3, hp: -1 } : { perf: -5, stress: 4 });
     if (good) setGoodN((n) => n + 1);
     else note("bad", `${cur.short}에게: ${cur.oops}`);
   };

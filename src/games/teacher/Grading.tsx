@@ -45,7 +45,7 @@ export default function Grading({ change, note, done, mem }: StageProps) {
       setStamp(null);
       if (next.length < papers.length) return setI(next.length);
       const wrong = next.filter((m, k) => m !== papers[k].ok).length;
-      change({ hp: -5, perf: wrong ? 4 - wrong * 2 : 6, stress: wrong ? 3 : 0 });
+      change({ hp: -5, perf: wrong ? 4 - wrong * 2 : 5, stress: wrong ? 3 : 0 });
       if (wrong) note("bad", `시험지 ${wrong}장을 잘못 채점했어요.`);
       else note("good", "시험지를 한 장도 틀리지 않고 채점했어요.");
       note("hard", "아이들이 돌아간 뒤에도 채점과 내일 수업 준비가 남아 있었어요.");
@@ -70,7 +70,7 @@ export default function Grading({ change, note, done, mem }: StageProps) {
   const choose = (k: number) => {
     setPlan(k);
     const ok = plans[k] === today;
-    change(ok ? { perf: 8, stress: -3 } : { perf: -5, stress: 3 });
+    change(ok ? { perf: 7, stress: -3 } : { perf: -5, stress: 3 });
     note(ok ? "good" : "bad", ok ? `틀린 답에서 공통된 실수를 찾아 내일 수업에 넣었어요: ${today.name}` : "아이들이 왜 틀렸는지 제대로 찾지 못했어요.");
   };
 

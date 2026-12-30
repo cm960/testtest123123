@@ -31,7 +31,7 @@ export default function Traffic({ change, note, done, mem }: StageProps) {
   const finish = () => {
     setPhase("end");
     const bad = g.horn + g.jay;
-    change({ perf: bad === 0 ? 12 : bad <= 2 ? 5 : -6, hp: -8 - day.hp, stress: bad <= 1 ? 3 : 8 });
+    change({ perf: bad === 0 ? 14 : bad <= 2 ? 6 : -6, hp: -8 - day.hp, stress: bad <= 1 ? 3 : 8 });
     if (g.horn === 0) note("good", "네 방향 모두 막히지 않게 흘려보냈어요.");
     else note("bad", `차가 밀려 경적이 ${g.horn}번 울렸어요.`);
     if (g.jay > 0) note("bad", `기다리다 지친 보행자 ${g.jay}명이 그냥 건넜어요.`);

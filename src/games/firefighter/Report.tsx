@@ -33,7 +33,7 @@ export default function Report({ change, note, done }: StageProps) {
     const traps = tasks.filter((x) => !x.ok && on.has(x.t));
     change({ hp: -5 });
     if (!missed.length && !traps.length) {
-      change({ perf: 8 });
+      change({ perf: 5 });
       note("good", "장비 점검을 빠짐없이 끝내 다음 출동을 준비했어요.");
     }
     if (missed.length) {
@@ -41,7 +41,7 @@ export default function Report({ change, note, done }: StageProps) {
       note("bad", `장비 점검 때 '${missed[0].t}'를 빠뜨렸어요.`);
     }
     if (traps.length) {
-      change({ perf: -5 * traps.length, stress: 4 });
+      change({ perf: -4 * traps.length, stress: 4 });
       note("bad", `'${traps[0].t}'를 했어요. ${traps[0].why}`);
     }
   };

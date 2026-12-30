@@ -13,7 +13,7 @@ const afternoon: EventCard[] = [
     text: "\"지난번이랑 똑같이 아파요. 병원 갈 시간이 없어요.\"",
     options: [
       { label: "처방이 필요한 까닭을 말하고 가까운 병원 알려 주기", d: { perf: 6, stress: 3 }, kind: "good", result: "투덜대던 손님이 진료를 받고 돌아왔어요.", log: "처방 없이 항생제를 주지 않았어요." },
-      { label: "단골이니 이번만 이틀 치 주기", d: { perf: -11, stress: 5 }, kind: "bad", result: "이번에는 전혀 다른 병이었어요.", log: "처방 없이 항생제를 줬어요." },
+      { label: "단골이니 이번만 이틀 치 주기", d: { perf: -10, stress: 5 }, kind: "bad", result: "이번에는 전혀 다른 병이었어요.", log: "처방 없이 항생제를 줬어요." },
     ],
     real: "처방이 필요한 약은 단골에게도 그냥 줄 수 없어요.",
     hard: "사정이 딱해도 거절해야 했어요.",
@@ -35,7 +35,7 @@ const afternoon: EventCard[] = [
     text: "의사와 통화가 안 돼 20분째 기다리는 손님이에요.",
     options: [
       { label: "무엇을 확인 중인지 말하고 걸릴 시간 알려 주기", d: { perf: 6, stress: 3 }, kind: "good", result: "손님이 자리에 앉아 기다려 줬어요.", log: "늦는 까닭을 솔직히 말했어요." },
-      { label: "확인을 건너뛰고 약 주기", d: { perf: -11, stress: 6 }, kind: "bad", result: "뒤늦게 의사가 양이 틀렸다고 했어요.", log: "재촉에 밀려 확인을 건너뛰었어요." },
+      { label: "확인을 건너뛰고 약 주기", d: { perf: -10, stress: 6 }, kind: "bad", result: "뒤늦게 의사가 양이 틀렸다고 했어요.", log: "재촉에 밀려 확인을 건너뛰었어요." },
       { label: "\"기다리세요\"라고만 하기", d: { perf: -3, stress: 6 }, kind: "ok", result: "손님의 한숨이 점점 커졌어요." },
     ],
     real: "처방이 의심스러우면 확인한 뒤에 조제해야 해요.",
@@ -81,7 +81,7 @@ const afternoon: EventCard[] = [
     text: "\"할머니 혈압약을 먹은 것 같아요. 어떡해요.\"",
     options: [
       { label: "119에 연락하고 약 봉투를 챙겨 응급실로 가게 하기", d: { perf: 8, stress: 5 }, kind: "good", result: "의사가 약 봉투를 보고 바로 치료했어요.", log: "약을 삼킨 아이를 응급실로 보냈어요." },
-      { label: "집에서 토하게 하라고 하기", d: { perf: -11, stress: 8 }, kind: "bad", result: "아이가 토하다 숨이 막힐 뻔했어요.", log: "위험한 응급 방법을 알려 줬어요." },
+      { label: "집에서 토하게 하라고 하기", d: { perf: -10, stress: 8 }, kind: "bad", result: "아이가 토하다 숨이 막힐 뻔했어요.", log: "위험한 응급 방법을 알려 줬어요." },
       { label: "괜찮은지 지켜보라고 하기", d: { perf: -10, stress: 7 }, kind: "bad", result: "한 시간 뒤 아이가 축 처졌어요.", log: "약을 삼킨 아이를 지켜보게 했어요." },
     ],
     real: "아이가 약을 삼키면 억지로 토하게 하지 말고 바로 병원에 가요.",

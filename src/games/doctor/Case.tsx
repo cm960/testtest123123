@@ -33,7 +33,7 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
   const ask = (i: number) => {
     if (asked.includes(i) || asked.length >= limit) return;
     setAsked([...asked, i]);
-    change(data.questions[i].clue ? { hp: -1, perf: 3 } : { hp: -1 });
+    change(data.questions[i].clue ? { hp: -1, perf: 1 } : { hp: -1 });
   };
 
   const toTest = () => {
@@ -54,9 +54,9 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
   const runTests = () => {
     setTested(true);
     change({ hp: -2 });
-    if (!missing.length) change({ perf: 5 });
+    if (!missing.length) change({ perf: 2 });
     if (extra.length) {
-      change({ stress: 4 * extra.length, perf: -2 * extra.length });
+      change({ stress: 3 * extra.length, perf: -1 * extra.length });
       note("bad", `필요 없는 검사(${extra.map((t) => t.name).join(", ")})를 해서 환자가 오래 기다리고 비용도 늘었어요.`);
     }
     if (missing.length) note("bad", `꼭 필요한 검사(${missing[0].name})를 빠뜨렸어요.`);
@@ -67,11 +67,11 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
     const d = data.dx[i];
     if (d.correct) {
       setDxOk(true);
-      change({ hp: -2, perf: wrongDx.length ? 3 : missing.length ? 6 : 12 });
+      change({ hp: -2, perf: wrongDx.length ? 1 : missing.length ? 2 : 4 });
       if (!wrongDx.length) note("good", `한 번에 정확히 진단했어요: ${d.label}`);
     } else {
       setWrongDx([...wrongDx, i]);
-      change({ perf: -5, stress: 3 });
+      change({ perf: -3, stress: 3 });
       if (!wrongDx.length) note("bad", `처음에 잘못 진단할 뻔했어요: ${d.label}`);
     }
   };
@@ -79,9 +79,9 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
   const pickTx = (i: number) => {
     setTx(i);
     const t = data.tx[i];
-    if (t.correct) change({ hp: -2, perf: 12 });
+    if (t.correct) change({ hp: -2, perf: 4 });
     else {
-      change({ hp: -2, perf: -10, stress: 6 });
+      change({ hp: -2, perf: -6, stress: 6 });
       note("bad", `치료를 잘못 골랐어요: ${t.label}`);
     }
   };
@@ -90,10 +90,10 @@ export default function Case({ data, stats, change, note, done, mem }: StageProp
     setEx(i);
     const e = data.explain[i];
     if (e.kind === "good") {
-      change({ hp: -1, perf: 8, stress: -3 });
+      change({ hp: -1, perf: 3, stress: -3 });
       note("good", `${data.explainTo}에게 쉬운 말로 친절하게 설명했어요.`);
     } else {
-      change({ hp: -1, perf: -6, stress: 4 });
+      change({ hp: -1, perf: -4, stress: 4 });
       note("bad", e.kind === "jargon" ? `어려운 의학 용어로 설명해서 ${data.explainTo}에게 잘 전달되지 않았어요.` : `${data.explainTo}에게 설명을 너무 짧게 끝내서 걱정을 남겼어요.`);
     }
     mem[`case_${data.id}`] = { clues: clues.length, missing: missing.length, wrongDx: wrongDx.length, tx: data.tx[tx ?? 0]?.correct, ex: e.kind };

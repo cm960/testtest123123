@@ -56,10 +56,10 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
     if (bad.length) {
       if (!tries) note("bad", "약을 잘못 담아 다시 나눴어요.");
       setTries(tries + 1);
-      change({ perf: tries < 2 ? -2 : 0, hp: -2, stress: 3 });
+      change({ perf: -2, hp: -2, stress: 3 });
     } else {
       setOk(true);
-      change(tries ? { perf: 4, hp: -4 } : { perf: 7, hp: -4 });
+      change(tries ? { perf: 5, hp: -4 } : { perf: 8, hp: -4 });
       if (!tries) note("good", "알약을 한 번에 정확히 담았어요.");
       note("hard", "이름은 같고 양만 다른 약이 많았어요.");
     }
@@ -188,11 +188,11 @@ function Powder({ change, note, done, mem }: StageProps) {
     [0, 1, 2].sort((x, y) => (raw[y] % 1) - (raw[x] % 1)).slice(0, rest).forEach((k) => p[k]++);
     setRes({ p, err });
     if (err <= 6) {
-      change({ perf: tries ? 3 : 6, hp: -2 });
+      change({ perf: tries ? 4 : 7, hp: -2 });
       note("good", "가루약을 고르게 나눴어요.");
     } else if (err <= 11) change({ perf: 3, hp: -2 });
     else {
-      change({ perf: tries < 2 ? -2 : 0, hp: -2, stress: 3 });
+      change({ perf: -2, hp: -2, stress: 3 });
       if (!tries) note("bad", "가루약을 고르지 않게 나눴어요.");
       setTries(tries + 1);
     }

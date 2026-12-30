@@ -93,7 +93,7 @@ export default function Leaves({ change, note, done, mem }: StageProps) {
     const bad = foundKinds.length - good;
     const missed = sickCount - foundCount;
     mem.leafMissed = missed;
-    change({ perf: good * 4 - bad * 6 - missed * 4, hp: -4 - Math.round(day.hp / 2), stress: missed + bad > 1 ? 6 : 2 });
+    change({ perf: good * 5 - bad * 5 - missed * 4, hp: -4 - Math.round(day.hp / 2), stress: missed + bad > 1 ? 6 : 2 });
     if (missed === 0 && bad === 0) note("good", "병든 포기를 다 찾아 알맞게 돌봤어요.");
     if (missed > 0) note("bad", `병든 포기 ${missed}개를 못 봤어요.`);
     if (bad > 0) note("bad", "맞지 않는 처치를 했어요.");

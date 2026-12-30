@@ -42,7 +42,7 @@ export default function Line({ change, note, done, mem }: StageProps) {
     g.lost += g.orders.length + (ORDERS - g.came);
     g.orders = [];
     g.pans = [null, null, null];
-    change({ perf: Math.max(-16, g.perfect * 4 + (g.served - g.perfect) * 1 - g.lost * 5 - g.burnt * 2), hp: -9 - day.hp, stress: 5 + g.lost * 3 });
+    change({ perf: Math.max(-12, g.perfect * 4 + (g.served - g.perfect) * 1 - g.lost * 5 - g.burnt * 2), hp: -9 - day.hp, stress: 5 + g.lost * 3 });
     if (!g.lost && !g.burnt) note("good", "밀린 주문을 하나도 놓치지 않았어요.");
     if (g.burnt) note("bad", `음식 ${g.burnt}개를 태웠어요.`);
     if (g.lost) note("bad", `손님 ${g.lost}팀이 기다리다 떠났어요.`);

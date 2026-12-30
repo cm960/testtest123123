@@ -54,7 +54,7 @@ export default function QuarrelStage({ change, note, done, mem }: StageProps) {
       });
       if (g.heard.a >= 100 && g.heard.b >= 100 && !left.current) {
         left.current = true;
-        change({ hp: -4, perf: g.bursts ? 1 : 5 });
+        change({ hp: -4, perf: g.bursts ? 1 : 4 });
         if (!g.bursts) note("good", "다툰 두 아이의 말을 번갈아 끝까지 들었어요.");
         note("hard", "쉬는 시간에도 쉬지 못하고 아이들 다툼을 풀어야 했어요.");
         setHold(null);
@@ -74,14 +74,14 @@ export default function QuarrelStage({ change, note, done, mem }: StageProps) {
   const right = picked.every((x, i) => x === c.order[i]);
   const check = () => {
     setChecked(true);
-    change(right ? { perf: 5 } : { perf: -4, stress: 3 });
+    change(right ? { perf: 4 } : { perf: -4, stress: 3 });
     if (right) note("good", "두 아이의 말을 모아 있었던 일을 순서대로 정리했어요.");
     else note("bad", "다툼이 일어난 순서를 잘못 이해했어요.");
   };
   const say = (i: number) => {
     setSaid(i);
     const ok = talks[i].ok;
-    change(ok ? { perf: 6, hp: -2, stress: -3 } : { perf: -7, stress: 5 });
+    change(ok ? { perf: 5, hp: -2, stress: -3 } : { perf: -6, stress: 5 });
     note(ok ? "good" : "bad", ok ? "서로의 마음을 말하게 도와 아이들이 스스로 화해했어요." : "다툼을 서둘러 끝내 아이들 마음에 억울함이 남았어요.");
     setPhase("end");
   };

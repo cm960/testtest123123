@@ -13,7 +13,7 @@ const sky: EventCard[] = [
     text: "승무원이 숨쉬기 힘들어하는 승객이 있다고 알려 왔어요.",
     options: [
       { label: "의사를 찾고 가까운 공항에 내릴 준비하기", d: { perf: 8, hp: -4, stress: 6 }, kind: "good", result: "승객 중 의사가 도왔고, 구급차가 활주로 옆에서 기다렸어요.", log: "아픈 승객을 위해 빨리 움직였어요." },
-      { label: "제주까지 그대로 가기", d: { perf: -11, stress: 9 }, kind: "bad", result: "승객의 상태가 더 나빠졌어요.", log: "아픈 승객을 보고도 그대로 갔어요." },
+      { label: "제주까지 그대로 가기", d: { perf: -10, stress: 9 }, kind: "bad", result: "승객의 상태가 더 나빠졌어요.", log: "아픈 승객을 보고도 그대로 갔어요." },
       { label: "직접 객실로 나가 살펴보기", d: { perf: -6, stress: 7 }, kind: "bad", result: "기장이 자리를 비운 사이 조종실이 바빠졌어요.", log: "급한 때 조종실을 비웠어요." },
     ],
     real: "환자가 생기면 승무원과 의논해 어디에 내릴지 정해요.",
@@ -25,7 +25,7 @@ const sky: EventCard[] = [
     text: "내가 보기엔 맞는 것 같아요. 부기장은 일한 지 석 달 됐어요.",
     options: [
       { label: "함께 계기를 다시 확인하기", d: { perf: 8, stress: 3 }, kind: "good", result: "관제탑이 말한 높이를 내가 잘못 들었던 거였어요.", log: "후배의 말을 듣고 다시 확인했어요." },
-      { label: "내 경험을 믿으라고 하기", d: { perf: -12, stress: 8 }, kind: "bad", result: "다른 비행기와 가까워져 경보가 울렸어요.", log: "부기장의 말을 무시했어요." },
+      { label: "내 경험을 믿으라고 하기", d: { perf: -10, stress: 8 }, kind: "bad", result: "다른 비행기와 가까워져 경보가 울렸어요.", log: "부기장의 말을 무시했어요." },
       { label: "착륙한 뒤에 이야기하자고 하기", d: { perf: -8, stress: 6 }, kind: "bad", result: "관제탑이 먼저 높이가 틀렸다고 알려 왔어요.", log: "확인을 나중으로 미뤘어요." },
     ],
     real: "조종실에서는 경력과 상관없이 이상한 점을 바로 말해요.",
@@ -61,7 +61,7 @@ const sky: EventCard[] = [
     text: "출발이 늦어 승객들이 불평해요. 지름길에는 비구름이 있어요.",
     options: [
       { label: "돌아가고 늦는 까닭을 방송하기", d: { perf: 7, stress: 4 }, kind: "good", result: "까닭을 듣고 승객들이 기다려 줬어요.", log: "늦더라도 안전한 길로 갔어요." },
-      { label: "비구름 사이로 빠르게 지나가기", d: { perf: -12, stress: 10 }, kind: "bad", result: "비행기가 크게 흔들려 승무원이 다쳤어요.", log: "10분을 아끼려고 위험한 길로 갔어요." },
+      { label: "비구름 사이로 빠르게 지나가기", d: { perf: -10, stress: 10 }, kind: "bad", result: "비행기가 크게 흔들려 승무원이 다쳤어요.", log: "10분을 아끼려고 위험한 길로 갔어요." },
       { label: "돌아가되 아무 말도 하지 않기", d: { perf: -2, stress: 4 }, kind: "ok", result: "안전했지만 승객들이 더 답답해했어요." },
     ],
     real: "늦더라도 위험한 구름은 돌아서 가요.",
@@ -73,7 +73,7 @@ const sky: EventCard[] = [
     text: "승객의 휴대폰 배터리에서 연기가 난대요.",
     options: [
       { label: "불을 끄게 하고 내릴 공항 찾기", d: { perf: 8, hp: -4, stress: 7 }, kind: "good", result: "승무원이 불을 껐고, 언제든 내릴 준비도 마쳤어요.", log: "불이 나자 바로 내릴 곳을 찾았어요." },
-      { label: "연기가 더 나면 알려 달라고 하기", d: { perf: -11, stress: 9 }, kind: "bad", result: "불꽃이 옆 가방으로 옮겨붙었어요.", log: "연기를 보고도 기다렸어요." },
+      { label: "연기가 더 나면 알려 달라고 하기", d: { perf: -10, stress: 9 }, kind: "bad", result: "불꽃이 옆 가방으로 옮겨붙었어요.", log: "연기를 보고도 기다렸어요." },
       { label: "승객에게 직접 끄라고 하기", d: { perf: -9, stress: 7 }, kind: "bad", result: "승객이 손을 데었어요.", log: "불 끄는 일을 승객에게 맡겼어요." },
     ],
     real: "하늘에서는 밖으로 피할 수 없어 작은 연기도 크게 봐요.",
@@ -85,7 +85,7 @@ const sky: EventCard[] = [
     text: "지지직거리는 소리에 숫자 하나를 놓쳤어요.",
     options: [
       { label: "다시 말해 달라고 하기", d: { perf: 7, stress: 2 }, kind: "good", result: "내려갈 높이를 다시 듣고 그대로 따라 말했어요.", log: "못 들은 말을 다시 물었어요." },
-      { label: "늘 듣던 숫자로 짐작하기", d: { perf: -11, stress: 8 }, kind: "bad", result: "다른 비행기가 있는 높이로 내려갈 뻔했어요.", log: "못 들은 숫자를 짐작했어요." },
+      { label: "늘 듣던 숫자로 짐작하기", d: { perf: -10, stress: 8 }, kind: "bad", result: "다른 비행기가 있는 높이로 내려갈 뻔했어요.", log: "못 들은 숫자를 짐작했어요." },
       { label: "알았다고 하고 부기장에게 묻기", d: { perf: -6, stress: 5 }, kind: "bad", result: "부기장도 듣지 못했어요.", log: "못 듣고도 알았다고 했어요." },
     ],
     real: "조종사는 관제탑의 말을 그대로 따라 말해 서로 확인해요.",

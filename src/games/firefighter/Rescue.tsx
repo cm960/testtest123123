@@ -22,6 +22,7 @@ type G = {
   carry: string | null;
   air: number;
   saved: string[];
+  outs: number;
   msg: { tone: "good" | "bad" | "info"; title: string; text?: string } | null;
   over: null | "exit" | "out";
   quake: number;
@@ -68,7 +69,7 @@ function makeGame(): G {
   ["🧒", "👵", "🧑"].forEach((p, k) => (people[spots[k]] = p));
   const seen = Array(N).fill(false);
   seen[EXIT] = true;
-  return { fire, people, seen, heard: Array(N).fill(false), pos: EXIT, carry: null, air: MAX_AIR, saved: [], msg: null, over: null, quake: 0 };
+  return { fire, people, seen, heard: Array(N).fill(false), pos: EXIT, carry: null, air: MAX_AIR, saved: [], outs: 0, msg: null, over: null, quake: 0 };
 }
 
 export default function Rescue({ change, note, done, mem }: StageProps) {
@@ -128,15 +129,15 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     mem.rescued = n.saved.length;
     const left = 3 - n.saved.length;
     if (n.over === "out") {
-      change({ hp: -20, perf: -15, stress: 15 });
+      change({ hp: -15, perf: -10, stress: 10 });
       note("bad", "공기가 다 떨어져 동료가 나를 끌어내야 했어요. 공기량을 늘 확인해야 해요.");
-    } else {
+    } else if (n.saved.length > 0 || n.air <= ALARM) {
       change({ stress: -3 });
       if (n.air <= ALARM) note("good", "공기 경보가 울리자 욕심내지 않고 탈출했어요.");
     }
     if (n.saved.length === 3) note("good", "연기 속에서 세 사람을 모두 찾아 구조했어요.");
     else if (left > 0) {
-      change({ perf: -3 * left });
+      change({ perf: -4 * left, ...(n.saved.length === 0 && n.air > ALARM ? { stress: 5 } : {}) });
       note("hard", "연기 속에서 공기가 모자라 모두를 직접 구하지는 못했어요. 동료 팀이 남은 사람을 구조했어요.");
     }
   };
@@ -152,8 +153,9 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     if (cur.fire[i] > 0) {
       const fire = [...cur.fire];
       fire[i] -= 1;
-      change({ hp: -1, ...(fire[i] === 0 ? { perf: 2 } : {}) });
-      after({ ...cur, fire, air: cur.air - 4, msg: fire[i] === 0 ? { tone: "good", title: "불을 껐어요!", text: "이제 들어갈 수 있어요." } : { tone: "info", title: "불길이 약해졌어요", text: "한 번 더 뿌려요!" } });
+      const out = fire[i] === 0;
+      change({ hp: -1, ...(out && cur.outs < 3 ? { perf: 2 } : {}) });
+      after({ ...cur, fire, outs: cur.outs + (out ? 1 : 0), air: cur.air - 4, msg: fire[i] === 0 ? { tone: "good", title: "불을 껐어요!", text: "이제 들어갈 수 있어요." } : { tone: "info", title: "불길이 약해졌어요", text: "한 번 더 뿌려요!" } });
       return;
     }
     const seen = [...cur.seen];
@@ -192,7 +194,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
   const bringOut = () => {
     const cur = gRef.current;
     if (cur.over || cur.pos !== EXIT || !cur.carry) return;
-    change({ perf: 10 });
+    change({ perf: 6 });
     put({ ...cur, saved: [...cur.saved, cur.carry], carry: null, msg: { tone: "good", title: `${cur.carry} 구조 성공!`, text: "구급대원에게 넘겼어요." } });
   };
 

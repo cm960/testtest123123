@@ -58,14 +58,14 @@ export default function Vitals({ change, note, done, mem }: StageProps) {
     const bpm = Math.round(60000 / ((gaps[4] + gaps[3] + gaps[5]) / 3));
     const ok = Math.abs(bpm - p.pulse) <= p.pulse * 0.1;
     setGot(bpm);
-    change(ok ? { perf: 3, hp: -1 } : { perf: -2, hp: -1, stress: 2 });
+    change(ok ? { perf: 2, hp: -1 } : { perf: -2, hp: -1, stress: 2 });
     if (!ok) note("bad", `${p.name} 님 맥박을 잘못 쟀어요.`);
   };
 
   const judge = (report: boolean) => {
     setSaid(report);
     const ok = report === !!p.odd;
-    change(ok ? { perf: 4 } : { perf: p.odd ? -9 : -3, stress: 4 });
+    change(ok ? { perf: 3 } : { perf: p.odd ? -6 : -3, stress: 4 });
     if (ok && p.odd) note("good", `${p.name} 님 이상을 바로 보고했어요.`);
     if (!ok) note("bad", p.odd ? `${p.name} 님 이상을 놓쳤어요.` : "정상 수치를 이상으로 봤어요.");
   };

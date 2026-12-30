@@ -40,7 +40,7 @@ export default function Money({ change, note, done, mem }: StageProps) {
     setEnd(true);
     mem.saved = left;
     const key = short.some((a) => a.id === "pay" || a.id === "fix");
-    change({ perf: key ? -11 : short.length ? -2 * short.length : left ? 10 : 4, stress: short.length ? 7 : 3, hp: -3 - Math.round(day.hp / 2) });
+    change({ perf: key ? -11 : short.length ? -2 * short.length : left ? 13 : 6, stress: short.length ? 7 : 3, hp: -3 - Math.round(day.hp / 2) });
     if (!short.length) note("good", "꼭 필요한 곳부터 돈을 나눴어요.");
     if (short.some((a) => a.id === "pay")) note("bad", "직원 월급을 다 주지 못했어요.");
     if (short.some((a) => a.id === "fix")) note("bad", "위험한 기계를 고치지 못했어요.");

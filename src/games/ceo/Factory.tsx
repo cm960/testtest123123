@@ -35,7 +35,7 @@ export default function Factory({ change, note, done, mem }: StageProps) {
   const finish = () => {
     setPhase("end");
     const out = (g.empty + g.full) / LIMIT;
-    change({ perf: out <= 0.06 ? 12 : out <= 0.2 ? 6 : out <= 0.4 ? -3 : -10, hp: -6 - day.hp, stress: out <= 0.2 ? 4 : 9 });
+    change({ perf: out <= 0.06 ? 15 : out <= 0.2 ? 7 : out <= 0.4 ? -3 : -10, hp: -6 - day.hp, stress: out <= 0.2 ? 4 : 9 });
     if (out <= 0.2) note("good", "주문에 맞춰 공장을 잘 움직였어요.");
     if (g.empty > LIMIT * 0.12) note("bad", "컵이 없어 손님을 돌려보냈어요.");
     if (g.full > LIMIT * 0.12) note("bad", "안 팔린 컵이 창고에 넘쳤어요.");

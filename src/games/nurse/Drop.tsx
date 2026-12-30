@@ -52,10 +52,10 @@ export default function Drop({ change, note, done, mem }: StageProps) {
     setEnd(e);
     setEnds((s) => [...s, e]);
     change(
-      e === "saved" ? { perf: 6, hp: -3, stress: 2 }
+      e === "saved" ? { perf: 4, hp: -3, stress: 2 }
       : e === "slip" ? { perf: -4, hp: -3, stress: 5 }
-      : e === "missed" ? { perf: -10, stress: 8 }
-      : e === "kept" ? { perf: 4, hp: -1 }
+      : e === "missed" ? { perf: -7, stress: 8 }
+      : e === "kept" ? { perf: 3, hp: -1 }
       : { perf: -3, hp: -2, stress: 3 },
     );
     if (e === "missed") note("bad", `${r.task}, 그사이 급한 환자를 놓쳤어요.`);

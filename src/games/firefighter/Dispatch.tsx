@@ -44,13 +44,13 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
     setAnswer(k ?? call.kind);
     setLate(k === null);
     if (k === null) {
-      change({ perf: -4, stress: 5 });
+      change({ perf: -3, stress: 5 });
       note("bad", `'${call.text}' 신고를 제때 나누지 못했어요.`);
     } else if (k === call.kind) {
       rightRef.current++;
-      change({ perf: 4 });
+      change({ perf: 3 });
     } else {
-      change({ perf: -4, stress: 3 });
+      change({ perf: -3, stress: 3 });
       note("bad", `'${call.text}' 신고를 ${kindName[k]} 출동으로 잘못 나눴어요.`);
     }
     if (call === bigFire) mem.fireCause = "주방 기름 냄비";
@@ -105,12 +105,12 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
       setPart("end");
       change({ hp: -3 });
       if (sec <= 15) {
-        change({ perf: 10 });
+        change({ perf: 6 });
         note("good", `장비를 ${sec.toFixed(1)}초 만에 순서대로 갖추고 빠르게 출동했어요.`);
       } else if (sec <= 25) {
-        change({ perf: 4 });
+        change({ perf: 3 });
       } else {
-        change({ perf: -4, stress: 4 });
+        change({ perf: -3, stress: 4 });
         note("bad", "장비를 갖추는 데 오래 걸려 출동이 늦어졌어요.");
       }
     }

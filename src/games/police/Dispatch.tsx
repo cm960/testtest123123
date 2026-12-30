@@ -54,7 +54,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
   const finish = (r: number, cr: number, ct: number, m: Call[]) => {
     setPhase("end");
     const bad = calls.length - r + (ct - cr);
-    change({ perf: bad === 0 ? 12 : bad <= 2 ? 4 : -6, hp: -4 - Math.round(day.hp / 2), stress: bad <= 1 ? 3 : 8 });
+    change({ perf: bad === 0 ? 14 : bad <= 2 ? 5 : -6, hp: -4 - Math.round(day.hp / 2), stress: bad <= 1 ? 3 : 8 });
     if (r === calls.length) note("good", "신고 6건을 모두 알맞게 나눴어요.");
     else if (m.some((c) => c.code === "now")) note("bad", "급한 신고를 늦게 보냈어요.");
     else note("bad", `신고 ${calls.length - r}건을 잘못 나눴어요.`);

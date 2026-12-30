@@ -51,7 +51,7 @@ export default function Harvest({ change, note, done, mem }: StageProps) {
     const c = counts();
     mem.harvest = c.good;
     const score = c.good * 2 - c.green * 3 - c.rot * 3 - (storm ? c.left * 2 : 0);
-    change({ perf: score >= 20 ? 12 : score >= 10 ? 5 : -6, hp: -7 - day.hp, stress: c.rot + c.green > 3 ? 7 : 2 });
+    change({ perf: score >= 20 ? 15 : score >= 10 ? 6 : -6, hp: -7 - day.hp, stress: c.rot + c.green > 3 ? 7 : 2 });
     if (c.good >= 10 && c.green === 0) note("good", "익은 열매만 골라 땄어요.");
     if (c.green >= 2) note("bad", `덜 익은 열매 ${c.green}개를 땄어요.`);
     if (c.rot >= 2) note("bad", `열매 ${c.rot}개가 너무 익어 물렀어요.`);

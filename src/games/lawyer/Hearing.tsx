@@ -56,7 +56,7 @@ export default function Hearing({ mem, change, note, done }: StageProps) {
         ? "이 쟁점을 뒷받침하려면 자료 보완이 필요해요."
         : issue.explanation;
     setReplies([...replies, { statement: issue[answer], feedback, tone }]);
-    change({ hp: -3, perf: supported ? 8 : tone === "info" ? 2 : -8, stress: tone === "bad" ? 6 : 1 });
+    change({ hp: -3, perf: supported ? 10 : tone === "info" ? 2 : -7, stress: tone === "bad" ? 6 : 1 });
     if (supported) note("good", `‘${issue.title}’에 맞는 근거를 제시했어요.`);
     else if (tone === "info") note("good", `‘${issue.title}’의 확인 범위를 밝혔어요.`);
     else note("bad", `‘${issue.title}’의 근거가 부족했어요.`);

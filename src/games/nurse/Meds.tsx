@@ -41,7 +41,7 @@ export default function Meds(props: StageProps) {
     if (ans) return;
     setAns(k);
     const ok = k === (bad?.k ?? "ok");
-    change(ok ? { perf: 4, hp: -1 } : bad && k === "ok" ? { perf: -10, stress: 6 } : { perf: -3, stress: 3 });
+    change(ok ? { perf: 3, hp: -1 } : bad && k === "ok" ? { perf: -7, stress: 6 } : { perf: -3, stress: 3 });
     if (ok && bad) note("good", `잘못 온 약을 막았어요: ${bad.k}`);
     if (!ok) note("bad", bad && k === "ok" ? `잘못된 약을 줄 뻔했어요: ${bad.k}` : "약 봉투를 잘못 읽었어요.");
   };
@@ -139,7 +139,7 @@ function Drip({ change, note, done, mem }: StageProps) {
   const good = off <= 0.12;
   const fix = () => {
     setSet(true);
-    change(good ? { perf: 7, hp: -2 } : { perf: off > 0.4 ? -7 : -3, hp: -2, stress: 4 });
+    change(good ? { perf: 5, hp: -2 } : { perf: off > 0.4 ? -5 : -3, hp: -2, stress: 4 });
     note(good ? "good" : "bad", good ? "수액 속도를 정확히 맞췄어요." : rate > target ? "수액을 너무 빠르게 틀었어요." : "수액을 너무 느리게 틀었어요.");
   };
 

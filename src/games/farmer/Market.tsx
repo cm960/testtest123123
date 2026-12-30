@@ -37,7 +37,7 @@ export default function Market({ change, note, done, mem }: StageProps) {
     const right = l.filter(Boolean).length;
     const wrong = l.length - right;
     const unsorted = total - l.length;
-    change({ perf: right >= total - 1 ? 10 : wrong + unsorted <= 3 ? 3 : -6, hp: -3, stress: wrong + unsorted > 3 ? 5 : 1 });
+    change({ perf: right >= total - 1 ? 13 : wrong + unsorted <= 3 ? 4 : -6, hp: -3, stress: wrong + unsorted > 3 ? 5 : 1 });
     if (right >= total - 1) note("good", "선별을 거의 틀리지 않았어요.");
     if (wrong >= 3) note("bad", `선별 ${wrong}개가 상자를 잘못 갔어요.`);
     if (unsorted >= 3) note("bad", `열매 ${unsorted}개를 시간 안에 못 담았어요.`);

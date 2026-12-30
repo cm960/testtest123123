@@ -43,7 +43,7 @@ function Shelf({ change, note, mem, next }: StageProps & { next: () => void }) {
   const finish = () => {
     setEnd(true);
     if (!missed && !extra) {
-      change({ perf: 6, hp: -4 });
+      change({ perf: 7, hp: -4 });
       note("good", "꺼내야 할 약을 모두 골랐어요.");
     } else {
       change({ perf: close ? 2 : -Math.min(8, missed * 2 + extra), hp: -4, stress: 3 });
@@ -121,7 +121,7 @@ function Tray({ change, note, done, mem }: StageProps) {
   const right = ans === short;
   const choose = (n: number) => {
     setAns(n);
-    change(n === short ? { perf: 5, hp: -2 } : { perf: -4, hp: -2, stress: 3 });
+    change(n === short ? { perf: 6, hp: -2 } : { perf: -4, hp: -2, stress: 3 });
     note(n === short ? "good" : "bad", n === short ? "남은 수면제를 정확히 셌어요." : "남은 수면제를 잘못 셌어요.");
     note("hard", "손님이 모두 간 뒤에도 약을 세야 했어요.");
   };

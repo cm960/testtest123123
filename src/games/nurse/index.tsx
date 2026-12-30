@@ -38,7 +38,7 @@ const afternoon: EventCard[] = [
     text: "수술 중인 의사의 전화예요. \"그 환자 진통제 반 알 줘요!\"",
     options: [
       { label: "받아 적고, 환자 이름과 약을 다시 읽어 확인하기", d: { perf: 7, hp: -1 }, kind: "good", result: "다시 읽다가 다른 환자였다는 걸 알았어요.", log: "전화 처방을 되읽어 실수를 막았어요." },
-      { label: "급하니까 들은 대로 바로 주기", d: { perf: -11, stress: 8 }, kind: "bad", result: "다른 환자에게 줄 뻔한 걸 동료가 막았어요.", log: "전화 처방을 확인하지 않았어요." },
+      { label: "급하니까 들은 대로 바로 주기", d: { perf: -10, stress: 8 }, kind: "bad", result: "다른 환자에게 줄 뻔한 걸 동료가 막았어요.", log: "전화 처방을 확인하지 않았어요." },
       { label: "수술이 끝날 때까지 미루기", d: { perf: -5, stress: 4 }, kind: "bad", result: "환자가 두 시간을 더 아파했어요.", log: "급한 처방을 미뤘어요." },
     ],
     real: "전화로 받은 처방은 받아 적고 다시 읽어서 확인해요.",
@@ -62,7 +62,7 @@ const afternoon: EventCard[] = [
     text: "약을 먹은 지 한 시간밖에 안 됐는데 배가 더 아프대요.",
     options: [
       { label: "어디가 얼마나 아픈지 묻고 의사에게 알리기", d: { perf: 7, hp: -2 }, kind: "good", result: "배가 단단해져 있어 의사가 바로 왔어요.", log: "심해진 통증을 의사에게 알렸어요." },
-      { label: "안쓰러우니 한 알 더 주기", d: { perf: -11, stress: 6 }, kind: "bad", result: "처방에 없는 약이라 큰일 날 뻔했어요.", log: "처방 없이 약을 더 주려 했어요." },
+      { label: "안쓰러우니 한 알 더 주기", d: { perf: -10, stress: 6 }, kind: "bad", result: "처방에 없는 약이라 큰일 날 뻔했어요.", log: "처방 없이 약을 더 주려 했어요." },
       { label: "\"조금만 참으세요\" 하기", d: { perf: -8, stress: 4 }, kind: "bad", result: "한 시간 뒤 상태가 더 나빠졌어요.", log: "심해진 통증을 넘겼어요." },
     ],
     real: "갑자기 심해진 통증은 몸이 보내는 신호일 수 있어요.",
@@ -98,8 +98,8 @@ const afternoon: EventCard[] = [
     text: "오전 9시에 줄 약을 아직 안 줬어요. 아무도 몰라요.",
     options: [
       { label: "바로 의사에게 알리고 환자 살피기", d: { perf: 6, stress: 5 }, kind: "good", result: "의사가 약 시간을 다시 정해 줬어요.", log: "내 실수를 바로 알렸어요." },
-      { label: "지금 주고 9시에 줬다고 적기", d: { perf: -13, stress: 9 }, kind: "bad", result: "다음 약과 시간이 너무 가까워졌어요.", log: "기록을 사실과 다르게 적었어요." },
-      { label: "다음 약 시간에 두 배로 주기", d: { perf: -12, stress: 7 }, kind: "bad", result: "약이 너무 많다며 동료가 급히 막았어요.", log: "놓친 약을 두 배로 주려 했어요." },
+      { label: "지금 주고 9시에 줬다고 적기", d: { perf: -10, stress: 9 }, kind: "bad", result: "다음 약과 시간이 너무 가까워졌어요.", log: "기록을 사실과 다르게 적었어요." },
+      { label: "다음 약 시간에 두 배로 주기", d: { perf: -10, stress: 7 }, kind: "bad", result: "약이 너무 많다며 동료가 급히 막았어요.", log: "놓친 약을 두 배로 주려 했어요." },
     ],
     real: "실수를 바로 알려야 환자도 지키고 같은 실수도 막아요.",
     hard: "작은 실수도 크게 느껴졌어요.",

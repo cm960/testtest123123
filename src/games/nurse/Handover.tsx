@@ -20,7 +20,7 @@ export default function Handover({ change, note, done, mem }: StageProps) {
   const toggle = (t: string) => setPicked((s) => (s.includes(t) ? s.filter((x) => x !== t) : s.length < PICK ? [...s, t] : s));
   const tell = () => {
     setTold(true);
-    change(missed.length ? { perf: -5 * missed.length, stress: 3 } : { perf: 5, hp: -1 });
+    change(missed.length ? { perf: -4 * missed.length, stress: 3 } : { perf: 3, hp: -1 });
     if (missed.length) note("bad", `${p.name} 님 인계에서 중요한 걸 빠뜨렸어요.`);
     else setPerfect((n) => n + 1);
   };

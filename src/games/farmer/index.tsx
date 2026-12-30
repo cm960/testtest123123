@@ -25,7 +25,7 @@ const afternoon: EventCard[] = [
     text: "모르는 번호. \"토마토 한 번에 다 사겠다, 값은 경매보다 조금 싸게.\"",
     options: [
       { label: "이름·회사 확인하고 계약서 받기", d: { perf: 6, stress: 2 }, kind: "good", result: "확인하니 믿을 만한 업체였어요.", log: "거래처를 확인하고 계약했어요." },
-      { label: "편하니까 바로 다 넘기기", d: { perf: -12, stress: 8 }, kind: "bad", result: "물건만 가져가고 돈이 안 들어왔어요.", log: "확인 없이 넘겼다가 돈을 못 받았어요." },
+      { label: "편하니까 바로 다 넘기기", d: { perf: -10, stress: 8 }, kind: "bad", result: "물건만 가져가고 돈이 안 들어왔어요.", log: "확인 없이 넘겼다가 돈을 못 받았어요." },
     ],
     real: "거래는 서류로. 수확철엔 이런 전화가 많아요.",
     hard: "농사만 잘 지어선 안 되고, 파는 것도 농부 일이에요.",
@@ -72,7 +72,7 @@ const afternoon: EventCard[] = [
     text: "진딧물이 번지고 있어요. 수확까지 5일 남았어요.",
     options: [
       { label: "수확 전 사용 가능 일수 확인하고 맞는 약만", d: { perf: 6, hp: -4 }, kind: "good", result: "수확 7일 전까지 쓰는 약은 빼고 골랐어요.", log: "수확 시기에 맞는 약만 썼어요." },
-      { label: "제일 센 약 치기", d: { perf: -14, stress: 8 }, kind: "bad", result: "잔류 검사에 걸려 출하가 막혔어요.", log: "수확 전 금지 약을 써서 출하가 막혔어요." },
+      { label: "제일 센 약 치기", d: { perf: -10, stress: 8 }, kind: "bad", result: "잔류 검사에 걸려 출하가 막혔어요.", log: "수확 전 금지 약을 써서 출하가 막혔어요." },
     ],
     real: "약마다 수확 며칠 전까지 쓸 수 있는지 정해져 있어요.",
     hard: "약 하나 잘못 쓰면 한 철 농사를 못 팔아요.",

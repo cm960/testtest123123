@@ -14,7 +14,7 @@ const afternoon: EventCard[] = [
     text: "비빔국수를 시켰는데 조금만 먹어도 숨이 막힌대요.",
     options: [
       { label: "양념 재료를 확인하고 새 도구로 따로 만들기", d: { perf: 7, hp: -2, stress: 2 }, kind: "good", result: "양념에 땅콩 가루가 있어 빼고 만들었어요.", log: "알레르기 손님 음식을 따로 만들었어요." },
-      { label: "위에 뿌린 땅콩만 걷어 내기", d: { perf: -11, stress: 8 }, kind: "bad", result: "손님 입술이 부어 병원에 갔어요.", log: "땅콩을 걷어 내기만 했어요." },
+      { label: "위에 뿌린 땅콩만 걷어 내기", d: { perf: -10, stress: 8 }, kind: "bad", result: "손님 입술이 부어 병원에 갔어요.", log: "땅콩을 걷어 내기만 했어요." },
       { label: "아마 괜찮을 거라고 말하기", d: { perf: -10, stress: 7 }, kind: "bad", result: "뒤늦게 양념 속 땅콩을 발견해 급히 막았어요.", log: "재료를 확인하지 않고 답했어요." },
     ],
     real: "알레르기는 아주 적은 양에도 생길 수 있어 도구까지 따로 써요.",
@@ -38,7 +38,7 @@ const afternoon: EventCard[] = [
     text: "튀김 냄비에서 불길이 올라와요.",
     options: [
       { label: "불을 끄고 뚜껑을 덮어 공기 막기", d: { perf: 7, stress: 5 }, kind: "good", result: "불길이 금방 잦아들었어요.", log: "기름 불을 뚜껑으로 덮어 껐어요." },
-      { label: "물을 부어 끄기", d: { perf: -13, hp: -10, stress: 12 }, kind: "bad", result: "기름이 튀며 불길이 훨씬 커졌어요.", log: "기름 불에 물을 부었어요." },
+      { label: "물을 부어 끄기", d: { perf: -10, hp: -10, stress: 12 }, kind: "bad", result: "기름이 튀며 불길이 훨씬 커졌어요.", log: "기름 불에 물을 부었어요." },
       { label: "냄비를 들고 밖으로 뛰기", d: { perf: -9, hp: -10, stress: 10 }, kind: "bad", result: "뜨거운 기름이 손등에 쏟아졌어요.", log: "불붙은 냄비를 들고 뛰었어요." },
     ],
     real: "기름에 난 불은 물을 부으면 더 커져요.",
@@ -62,7 +62,7 @@ const afternoon: EventCard[] = [
     text: "방금 생선구이 주문이 하나 더 들어왔어요.",
     options: [
       { label: "바로 알리고 다른 메뉴 권하기", d: { perf: 6, stress: 2 }, kind: "good", result: "손님이 제육볶음으로 바꿨어요.", log: "떨어진 재료를 바로 알렸어요." },
-      { label: "냄새가 조금 나는 생선 굽기", d: { perf: -13, stress: 8 }, kind: "bad", result: "손님이 저녁에 배탈이 났어요.", log: "상한 생선을 구웠어요." },
+      { label: "냄새가 조금 나는 생선 굽기", d: { perf: -10, stress: 8 }, kind: "bad", result: "손님이 저녁에 배탈이 났어요.", log: "상한 생선을 구웠어요." },
       { label: "말없이 다른 생선으로 바꾸기", d: { perf: -6, stress: 5 }, kind: "bad", result: "손님이 맛을 보고 바로 알아챘어요.", log: "말없이 재료를 바꿨어요." },
     ],
     real: "재료가 떨어지면 바로 알려야 다음 주문이 꼬이지 않아요.",
@@ -86,7 +86,7 @@ const afternoon: EventCard[] = [
     text: "겉은 노릇한데 자르니 속이 분홍빛이에요. 손님은 재촉해요.",
     options: [
       { label: "늦는다고 알리고 속까지 다시 익히기", d: { perf: 7, stress: 4 }, kind: "good", result: "5분 늦었지만 손님이 맛있게 먹었어요.", log: "덜 익은 닭을 다시 익혔어요." },
-      { label: "소스를 부어 가리고 내기", d: { perf: -13, stress: 8 }, kind: "bad", result: "손님이 분홍빛 속을 보고 돌려보냈어요.", log: "덜 익은 닭을 가리고 냈어요." },
+      { label: "소스를 부어 가리고 내기", d: { perf: -10, stress: 8 }, kind: "bad", result: "손님이 분홍빛 속을 보고 돌려보냈어요.", log: "덜 익은 닭을 가리고 냈어요." },
       { label: "불을 가장 세게 올려 겉만 더 굽기", d: { perf: -6, stress: 5 }, kind: "bad", result: "겉은 타고 속은 그대로였어요.", log: "급하게 겉만 태웠어요." },
     ],
     real: "닭고기는 속까지 75도로 1분 넘게 익혀야 안전해요.",

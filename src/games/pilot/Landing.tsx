@@ -28,7 +28,7 @@ export default function Landing({ change, note, done, mem }: StageProps) {
   const root = useRef<HTMLDivElement>(null);
   const pad = useRef<HTMLSpanElement>(null);
   const input = useRef<Input>({ x: 0, y: 0 }).current;
-  const g = useRef({ t: 0, left: LONG, h: 0.5, vh: 0, o: -0.4, vo: 0, turn: 0, block: busy, mode: "in" as "in" | "up" | "roll", up: 0, good: 0, all: 0, pts: 11, touch: "" as Touch | "", roll: 0, told: "", fair: true }).current;
+  const g = useRef({ t: 0, left: LONG, h: 0.5, vh: 0, o: -0.4, vo: 0, turn: 0, block: busy, mode: "in" as "in" | "up" | "roll", up: 0, good: 0, all: 0, pts: 13, touch: "" as Touch | "", roll: 0, told: "", fair: true }).current;
   useArrows(phase === "run", input);
 
   const say = (text: string, bad = false) => {
@@ -144,7 +144,7 @@ export default function Landing({ change, note, done, mem }: StageProps) {
     if (t === "long") note("bad", "너무 일찍 들어 멀리 가서 닿았어요.");
     if (t === "side") note("bad", "활주로 옆으로 치우쳐 내렸어요.");
     note("hard", "마지막 몇 분에 온 신경을 쏟았어요.");
-    change({ perf: Math.max(-12, g.pts), hp: -7 - day.hp, stress: g.pts >= 7 ? 3 : 9 });
+    change({ perf: Math.max(-12, g.pts), hp: -7 - day.hp, stress: g.pts >= 9 ? 3 : 9 });
     setPhase("end");
   };
   useFrame(phase === "run", (dt) => {

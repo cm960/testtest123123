@@ -143,7 +143,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
       if (gone.length) {
         queueRef.current = queueRef.current.filter((x) => !gone.includes(x));
         setLost((l) => l + gone.length);
-        changeRef.current({ perf: -8 * gone.length, stress: 6 * gone.length });
+        changeRef.current({ perf: -6 * gone.length, stress: 5 * gone.length });
         note("bad", "너무 오래 기다린 손님이 음료를 받지 못하고 떠났어요.");
         setSel((s) => (gone.some((g) => g.id === s) ? null : s));
         setQueue((q) => q.filter((x) => !gone.some((g) => g.id === x.id)));
@@ -180,10 +180,10 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
     if (q.spilled) change({ hp: -2 });
     if (!m.length) {
       const extra = q.badShots ? " 샷이 조금 아쉬웠지만요." : q.spilled ? " 넘친 건 닦았어요." : "";
-      change({ perf: 4 - 2 * q.badShots - (q.spilled ? 1 : 0) });
+      change({ perf: 5 - 2 * q.badShots - (q.spilled ? 1 : 0) });
       setLast({ ok: true, text: `${ticket.drink} 완벽해요! 손님이 웃으며 받아 갔어요.${extra}` });
     } else if (allergyMiss) {
-      change({ perf: -14, stress: 10 });
+      change({ perf: -10, stress: 8 });
       note("bad", "우유 알레르기가 있는 손님에게 우유를 넣을 뻔했어요. 다행히 손님이 마시기 전에 알아챘어요.");
       setLast({ ok: false, text: "손님: 이거 우유 들어갔죠? 저 알레르기 있다고 했는데요! 다시 만들어 드렸어요." });
     } else {

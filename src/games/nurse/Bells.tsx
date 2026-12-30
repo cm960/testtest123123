@@ -56,7 +56,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
   const finish = () => {
     if (over.current) return;
     over.current = true;
-    change({ hp: -10, stress: g.lateUrgent ? 8 : 4, perf: g.lateUrgent ? -7 * g.lateUrgent : g.lateCalm ? 5 : 9 });
+    change({ hp: -10, stress: g.lateUrgent ? 8 : 4, perf: g.lateUrgent ? -6 * g.lateUrgent : g.lateCalm ? 3 : 6 });
     if (g.lateUrgent) note("bad", `급한 호출 ${g.lateUrgent}번에 늦었어요.`);
     else note("good", "급한 호출에 모두 제때 갔어요.");
     if (g.dropped) note("hard", "급한 환자 때문에 하던 일을 놓았어요.");

@@ -13,7 +13,7 @@ const cards: EventCard[] = [
     text: "회담에서 만난 회사 사장이 몰래 건넸어요.",
     options: [
       { label: "고맙지만 받을 수 없다고 돌려주기", d: { perf: 8, stress: 3 }, kind: "good", result: "사장이 머쓱해했지만 이해했어요.", log: "비싼 선물을 돌려줬어요." },
-      { label: "예의상 받아 두기", d: { perf: -11, stress: 7 }, kind: "bad", result: "사장이 자기 회사를 뽑아 달라고 부탁해 왔어요.", log: "받으면 안 될 선물을 받았어요." },
+      { label: "예의상 받아 두기", d: { perf: -10, stress: 7 }, kind: "bad", result: "사장이 자기 회사를 뽑아 달라고 부탁해 왔어요.", log: "받으면 안 될 선물을 받았어요." },
       { label: "동료에게 주기", d: { perf: -8, stress: 6 }, kind: "bad", result: "동료까지 곤란해졌어요.", log: "받은 선물을 동료에게 넘겼어요." },
     ],
     real: "공무원은 일과 관련된 사람의 비싼 선물을 받으면 안 돼요.",
@@ -25,7 +25,7 @@ const cards: EventCard[] = [
     text: "아직 발표하지 않은 내용을 벌써 아는 것 같아요.",
     options: [
       { label: "지금은 말할 수 없다고 하기", d: { perf: 7, stress: 3 }, kind: "good", result: "두 나라가 약속한 날에 함께 발표했어요.", log: "발표 전까지 비밀을 지켰어요." },
-      { label: "조금만 귀띔해 주기", d: { perf: -11, stress: 9 }, kind: "bad", result: "다음 날 신문에 실려 회담이 미뤄졌어요.", log: "회담 내용을 기자에게 흘렸어요." },
+      { label: "조금만 귀띔해 주기", d: { perf: -10, stress: 9 }, kind: "bad", result: "다음 날 신문에 실려 회담이 미뤄졌어요.", log: "회담 내용을 기자에게 흘렸어요." },
       { label: "그런 회담은 없다고 하기", d: { perf: -8, stress: 6 }, kind: "bad", result: "거짓말인 게 드러나 믿음을 잃었어요.", log: "기자에게 거짓말을 했어요." },
     ],
     real: "말할 수 없을 때는 거짓말 대신 말할 수 없다고 해요.",
@@ -49,7 +49,7 @@ const cards: EventCard[] = [
     text: "우리나라에 화가 난 시민 수십 명이 소리치고 있어요.",
     options: [
       { label: "경찰에 안전을 부탁하고 의견 듣기", d: { perf: 8, stress: 5 }, kind: "good", result: "대표 한 명을 만나 편지를 받았어요.", log: "화난 사람들의 말을 차분히 들었어요." },
-      { label: "나가서 큰 소리로 따지기", d: { perf: -11, hp: -5, stress: 10 }, kind: "bad", result: "그 모습이 저녁 뉴스에 나왔어요.", log: "시민들과 말싸움을 했어요." },
+      { label: "나가서 큰 소리로 따지기", d: { perf: -10, hp: -5, stress: 10 }, kind: "bad", result: "그 모습이 저녁 뉴스에 나왔어요.", log: "시민들과 말싸움을 했어요." },
       { label: "문을 닫고 모른 척하기", d: { perf: -4, stress: 5 }, kind: "ok", result: "다음 날 더 많은 사람이 모였어요." },
     ],
     real: "대사관은 있는 나라의 경찰이 지켜 주게 되어 있어요.",

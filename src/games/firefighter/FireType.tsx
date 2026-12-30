@@ -83,7 +83,7 @@ export default function FireType({ change, note, done }: StageProps) {
     setVerdict(late ? "late" : "wrong");
     setPhase("result");
     setQuake(Date.now());
-    change({ hp: -3, perf: -5, stress: 4 });
+    change({ hp: -3, perf: -4, stress: 4 });
     note("bad", late ? `${s.place}에서 망설이는 사이 불이 커졌어요.` : s.miss);
   };
 
@@ -100,7 +100,7 @@ export default function FireType({ change, note, done }: StageProps) {
   const putOut = () => {
     if (phase !== "hose") return;
     rightRef.current++;
-    change({ hp: -2, perf: 6 });
+    change({ hp: -2, perf: 3 });
     setVerdict("ok");
     setPhase("result");
   };

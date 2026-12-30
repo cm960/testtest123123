@@ -69,7 +69,7 @@ export default function Investigation({ mem, change, note, done }: StageProps) {
     const file = readCase(mem);
     mem.lawyer = { ...file, evidence: [...new Set([...file.evidence, ...found])] };
     const corroboration = Number(hasInspection) + Number(hasLog);
-    change({ perf: [-4, 7, 15][corroboration], stress: corroboration === 0 ? 5 : 0 });
+    change({ perf: [-4, 6, 12][corroboration], stress: corroboration === 0 ? 5 : 0 });
     if (hasInspection) note("good", "점검 기록으로 누수 원인을 확인했어요.");
     if (hasLog) note("good", "일지에서 작업·신고 시각을 확인했어요.");
     if (!hasInspection) note("bad", "누수 원인을 뒷받침할 기록이 없었어요.");

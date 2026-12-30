@@ -23,7 +23,7 @@ export default function Review({ change, note, done, mem }: StageProps) {
 
   const judge = (a: number | "ok") => {
     setAns(a);
-    if (a === (rx.bad ?? "ok")) change({ perf: 2, hp: -2 });
+    if (a === (rx.bad ?? "ok")) change({ perf: 3, hp: -2 });
     else if (rx.bad === null) {
       change({ perf: -3, hp: -2, stress: 3 });
       note("bad", "괜찮은 처방을 의심했어요.");
@@ -35,7 +35,7 @@ export default function Review({ change, note, done, mem }: StageProps) {
   const decide = (k: number) => {
     setAct(k);
     if (acts[k].ok) {
-      change({ perf: 2, stress: 2 });
+      change({ perf: 3, stress: 2 });
       note("good", `${rx.meds[rx.bad!].name}의 위험을 막았어요.`);
     } else {
       change({ perf: -4, stress: 3 });

@@ -48,7 +48,7 @@ export default function Stamp({ change, note, done, mem }: StageProps) {
   const finish = () => {
     setPhase("end");
     const miss = docs.length - g.ok;
-    change({ perf: miss === 0 ? 11 : miss <= 2 ? 5 : miss <= 4 ? -3 : -10, hp: -4 - Math.round(day.hp / 2), stress: 3 + Math.min(6, miss) });
+    change({ perf: miss === 0 ? 14 : miss <= 2 ? 6 : miss <= 4 ? -3 : -10, hp: -4 - Math.round(day.hp / 2), stress: 3 + Math.min(6, miss) });
     if (miss <= 1) note("good", "서류를 꼼꼼히 읽고 결재했어요.");
     if (g.passed) note("bad", `틀린 서류 ${g.passed}장에 도장을 찍었어요.`);
     note("hard", "작은 글씨 하나까지 책임져야 했어요.");
