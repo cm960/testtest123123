@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import App from "./App";
 import Admin from "./pages/Admin";
+import Dev from "./pages/Dev";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
 import JournalPage from "./pages/JournalPage";
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
     element: <App />,
     children: [
       { path: "/admin", element: <Admin />, handle: { owner: true } },
+      { path: "/dev", element: <Dev />, handle: { owner: true } },
       { index: true, element: <Home /> },
       { path: "/play/:id", element: <Play /> },
       { path: "/journal/:id", element: <JournalPage /> },

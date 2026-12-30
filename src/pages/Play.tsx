@@ -1,43 +1,11 @@
 import { useCallback, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
-import { jobById, type JobId } from "../games/jobs";
+import { Link, useParams, useSearchParams } from "react-router";
+import { jobById } from "../games/jobs";
 import { gradeOf, saveJournal, type Journal } from "../games/store";
-import { clamp, type Note, type NoteKind, type Stage, type Stats } from "../games/types";
+import { clamp, type Note, type NoteKind, type Stats } from "../games/types";
+import { stagesOf } from "../games/stages";
 import { Btn, Callout, Delta, Meter, Panel, Result, Todo } from "../games/ui";
 import JournalView from "../games/JournalView";
-import { baristaStages } from "../games/barista";
-import { firefighterStages } from "../games/firefighter";
-import { doctorStages } from "../games/doctor";
-import { courierStages } from "../games/courier";
-import { teacherStages } from "../games/teacher";
-import { lawyerStages } from "../games/lawyer";
-import { nurseStages } from "../games/nurse";
-import { pharmacistStages } from "../games/pharmacist";
-import { soldierStages } from "../games/soldier";
-import { chefStages } from "../games/chef";
-import { ceoStages } from "../games/ceo";
-import { pilotStages } from "../games/pilot";
-import { diplomatStages } from "../games/diplomat";
-import { farmerStages } from "../games/farmer";
-import { policeStages } from "../games/police";
-
-const stagesOf: Record<JobId, Stage[]> = {
-  barista: baristaStages,
-  firefighter: firefighterStages,
-  doctor: doctorStages,
-  courier: courierStages,
-  teacher: teacherStages,
-  lawyer: lawyerStages,
-  nurse: nurseStages,
-  pharmacist: pharmacistStages,
-  soldier: soldierStages,
-  chef: chefStages,
-  ceo: ceoStages,
-  pilot: pilotStages,
-  diplomat: diplomatStages,
-  farmer: farmerStages,
-  police: policeStages,
-};
 
 type Phase = "intro" | "brief" | "work" | "tip" | "end";
 type Pop = { id: number; text: string; good: boolean };
@@ -47,8 +15,11 @@ const statName = { hp: "체력", stress: "스트레스", perf: "" } as const;
 export default function Play() {
   const { id } = useParams();
   const job = jobById(id);
-  const [phase, setPhase] = useState<Phase>("intro");
-  const [idx, setIdx] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const devStage = params.get("stage");
+  const dev = devStage !== null;
+  const [phase, setPhase] = useState<Phase>(dev ? "brief" : "intro");
+  const [idx, setIdx] = useState(dev ? Math.max(0, Number(devStage) || 0) : 0);
   const [stats, setStats] = useState<Stats>(start);
   const [pops, setPops] = useState<Pop[]>([]);
   const [journal, setJournal] = useState<Journal | null>(null);
@@ -144,6 +115,16 @@ export default function Play() {
 
   const working = phase === "brief" || phase === "work" || phase === "tip";
 
+  /** 개발자 모드: 아무 단계로 바로 건너뛴다(게이지·메모는 그대로). */
+  const jumpTo = (i: number) => {
+    setParams({ stage: String(i) }, { replace: true });
+    setIdx(i);
+    setJournal(null);
+    setRun((r) => r + 1);
+    setPhase("brief");
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
       <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10 pt-4">
@@ -156,6 +137,23 @@ export default function Play() {
             {job.name}
           </span>
         </nav>
+
+        {dev && (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border-2 border-dashed border-[#E0412E] bg-[#FFF1EE] px-3 py-2 text-sm">
+            <span className="mr-1 font-bold text-[#E0412E]">개발자</span>
+            {stages.map((s, i) => (
+              <button key={s.time} type="button" onClick={() => jumpTo(i)} className={`rounded-full border-2 border-[#1B2559] px-2.5 py-0.5 font-semibold ${i === idx && phase !== "end" ? "bg-[#1B2559] text-white" : "bg-white"}`}>
+                {i + 1}. {s.title}
+              </button>
+            ))}
+            <button type="button" onClick={finish} className="rounded-full border-2 border-[#1B2559] bg-white px-2.5 py-0.5 font-semibold">
+              퇴근 일지
+            </button>
+            <Link to="/dev" className="ml-auto font-semibold underline">
+              목록
+            </Link>
+          </div>
+        )}
 
         {phase === "intro" && (
           <section className="mt-6 flex flex-col items-center text-center">

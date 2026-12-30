@@ -2,39 +2,8 @@ import { Link, useParams } from "react-router";
 import { jobById } from "../games/jobs";
 import { useJournals } from "../games/store";
 import JournalView from "../games/JournalView";
-import { baristaStages } from "../games/barista";
-import { firefighterStages } from "../games/firefighter";
-import { doctorStages } from "../games/doctor";
-import { courierStages } from "../games/courier";
-import { teacherStages } from "../games/teacher";
-import { lawyerStages } from "../games/lawyer";
-import { nurseStages } from "../games/nurse";
-import { pharmacistStages } from "../games/pharmacist";
-import { soldierStages } from "../games/soldier";
-import { chefStages } from "../games/chef";
-import { ceoStages } from "../games/ceo";
-import { pilotStages } from "../games/pilot";
-import { diplomatStages } from "../games/diplomat";
-import { farmerStages } from "../games/farmer";
-import { policeStages } from "../games/police";
+import { stagesOf } from "../games/stages";
 
-const stagesOf = {
-  barista: baristaStages,
-  firefighter: firefighterStages,
-  doctor: doctorStages,
-  courier: courierStages,
-  teacher: teacherStages,
-  lawyer: lawyerStages,
-  nurse: nurseStages,
-  pharmacist: pharmacistStages,
-  soldier: soldierStages,
-  chef: chefStages,
-  ceo: ceoStages,
-  pilot: pilotStages,
-  diplomat: diplomatStages,
-  farmer: farmerStages,
-  police: policeStages,
-};
 
 export default function JournalPage() {
   const { id } = useParams();
