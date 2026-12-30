@@ -7,7 +7,6 @@ import { firefighterStages } from "../games/firefighter";
 import { doctorStages } from "../games/doctor";
 import { courierStages } from "../games/courier";
 import { teacherStages } from "../games/teacher";
-import { haenyeoStages } from "../games/haenyeo";
 import { lawyerStages } from "../games/lawyer";
 import { nurseStages } from "../games/nurse";
 import { pharmacistStages } from "../games/pharmacist";
@@ -24,7 +23,6 @@ const stagesOf = {
   courier: courierStages,
   teacher: teacherStages,
   lawyer: lawyerStages,
-  haenyeo: haenyeoStages,
   nurse: nurseStages,
   pharmacist: pharmacistStages,
   soldier: soldierStages,

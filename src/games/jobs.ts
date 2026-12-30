@@ -1,5 +1,4 @@
 import { lawyerJob } from "./lawyer/job";
-import { haenyeoJob } from "./haenyeo/job";
 import { nurseJob } from "./nurse/job";
 import { pharmacistJob } from "./pharmacist/job";
 import { soldierJob } from "./soldier/job";
@@ -8,7 +7,7 @@ import { ceoJob } from "./ceo/job";
 import { pilotJob } from "./pilot/job";
 import { diplomatJob } from "./diplomat/job";
 
-export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "haenyeo" | "nurse" | "pharmacist" | "soldier" | "chef" | "ceo" | "pilot" | "diplomat";
+export type JobId = "barista" | "firefighter" | "doctor" | "courier" | "teacher" | "lawyer" | "nurse" | "pharmacist" | "soldier" | "chef" | "ceo" | "pilot" | "diplomat";
 
 export type Career = {
   does: string[]; // 실제로 하는 일
@@ -166,7 +165,6 @@ export const jobs: Job[] = [
     },
   },
   lawyerJob,
-  haenyeoJob,
   nurseJob,
   pharmacistJob,
   soldierJob,

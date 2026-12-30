@@ -241,7 +241,7 @@ export default function JournalView({
           <div className="mt-2">
             <List items={job.career.path} empty="" />
           </div>
-          <p className="mt-5 text-sm text-[#1B2559]/60">출처: {job.career.source}.{job.id !== "haenyeo" && " 자세한 조건은 바뀔 수 있으니 커리어넷에서 다시 확인해 보세요."}</p>
+          <p className="mt-5 text-sm text-[#1B2559]/60">출처: {job.career.source}. 자세한 조건은 바뀔 수 있으니 커리어넷에서 다시 확인해 보세요.</p>
         </Panel>
       </Reveal>
 
