@@ -26,19 +26,19 @@ function Strip({ bar }: { bar: Bar }) {
   );
 }
 
-/** 진도만큼 왼쪽부터 글씨가 써지는 칠판 */
+/** 진도만큼 왼쪽부터 글씨가 써지는 칠판. 줄 너비가 글씨 너비와 같아야(w-fit) 빈 구간 없이 써진다. */
 function Board({ progress, writing }: { progress: number; writing: boolean }) {
   const part = (i: number) => clamp((progress - i * 33.4) * 3);
   const show = (i: number) => ({ clipPath: `inset(-10% ${100 - part(i)}% -10% 0)` });
   return (
     <div className="relative rounded-2xl border-[6px] border-[#B07A3F] bg-[#2F6B55] px-4 py-3 text-white outline-2 outline-[#1B2559]">
-      <p className="font-semibold" style={show(0)}>오늘 배울 것: 분모가 같은 분수의 덧셈</p>
+      <p className="w-fit font-semibold" style={show(0)}>오늘 배울 것: 분모가 같은 분수의 덧셈</p>
       <div className="my-2 flex w-60 max-w-full" style={show(1)} aria-hidden>
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} className={`h-7 flex-1 border-2 border-white ${i === 0 ? "bg-[#FFC93C]" : i < 3 ? "bg-[#FF9C8C]" : ""}`} />
         ))}
       </div>
-      <p className="text-xl font-bold" style={show(2)}><M text="1/5 + 2/5 = 3/5" /></p>
+      <p className="w-fit text-xl font-bold" style={show(2)}><M text="1/5 + 2/5 = 3/5" /></p>
       <span className="absolute right-3 bottom-2 text-sm font-semibold tabular-nums">진도 {Math.floor(progress)}%{writing ? " 쓰는 중" : ""}</span>
     </div>
   );
