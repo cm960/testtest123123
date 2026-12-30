@@ -52,8 +52,11 @@ export function useJournals(): All {
   );
 }
 
+/** 점수는 성과 그대로. 체력이 40 아래로 떨어진 만큼, 스트레스가 60을 넘은 만큼 절반씩만 깎인다. */
 export function gradeOf(s: Stats) {
-  const score = Math.round(s.perf * 0.7 + s.hp * 0.15 + (100 - s.stress) * 0.15);
-  const grade = score >= 85 ? "전설의 프로" : score >= 70 ? "믿음직한 베테랑" : score >= 50 ? "씩씩한 신입" : "견습생";
+  const tired = Math.max(0, 40 - s.hp) / 2;
+  const burnt = Math.max(0, s.stress - 60) / 2;
+  const score = Math.max(0, Math.round(s.perf - tired - burnt));
+  const grade = score >= 90 ? "전설의 프로" : score >= 70 ? "믿음직한 베테랑" : score >= 50 ? "씩씩한 신입" : "견습생";
   return { score, grade };
 }
