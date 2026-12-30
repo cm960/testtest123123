@@ -99,7 +99,7 @@ export default function Lesson({ stats, change, note, done, mem }: StageProps) {
           else if (k.mood === "hand") k.und = clamp(k.und + (dt / WRITE) * 40);
         });
       }
-      g.spawn -= dt * (writing ? 1 : 0.45) * (tired ? 1.25 : 1);
+      g.spawn -= dt * (writing ? 1 : 0.6) * (tired ? 1.25 : 1); // 2026-12-30 사용자 요청: 딴짓·조는 빈도 높임(every도 줄임)
       const calm = g.kids.filter((k) => k.mood === "ok");
       if (g.spawn <= 0 && calm.length) {
         const k = pick(calm);

@@ -3,11 +3,11 @@ import { pick } from "../types";
 /** 오늘의 반 분위기. 수업 중 집중이 흐트러지는 빠르기와 모습이 달라진다. */
 export type Day = { emoji: string; name: string; line: string; every: number; sleepy: number };
 const days: Day[] = [
-  { emoji: "☀️", name: "평범한 화요일", line: "오늘은 비교적 차분한 날이에요.", every: 3.2, sleepy: 0.4 },
-  { emoji: "🌧️", name: "비 오는 월요일", line: "비가 와서 아이들이 자꾸 졸려 해요.", every: 2.7, sleepy: 0.8 },
-  { emoji: "🎒", name: "현장학습 전날", line: "내일이 현장학습이라 다들 들떠 있어요.", every: 2.3, sleepy: 0.1 },
-  { emoji: "❄️", name: "첫눈 오는 날", line: "창밖에 첫눈이 와서 눈길이 자꾸 밖으로 가요.", every: 2.4, sleepy: 0.15 },
-  { emoji: "🏃", name: "운동회 다음 날", line: "어제 운동회를 해서 다들 피곤해요.", every: 2.7, sleepy: 0.75 },
+  { emoji: "☀️", name: "평범한 화요일", line: "오늘은 비교적 차분한 날이에요.", every: 1.9, sleepy: 0.4 },
+  { emoji: "🌧️", name: "비 오는 월요일", line: "비가 와서 아이들이 자꾸 졸려 해요.", every: 1.6, sleepy: 0.8 },
+  { emoji: "🎒", name: "현장학습 전날", line: "내일이 현장학습이라 다들 들떠 있어요.", every: 1.4, sleepy: 0.1 },
+  { emoji: "❄️", name: "첫눈 오는 날", line: "창밖에 첫눈이 와서 눈길이 자꾸 밖으로 가요.", every: 1.5, sleepy: 0.15 },
+  { emoji: "🏃", name: "운동회 다음 날", line: "어제 운동회를 해서 다들 피곤해요.", every: 1.6, sleepy: 0.75 },
 ];
 export const todayOf = (mem: Record<string, unknown>) => (mem.day ??= pick(days)) as Day;
 
