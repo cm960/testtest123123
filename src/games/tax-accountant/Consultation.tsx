@@ -28,7 +28,6 @@ export default function Consultation({ mem, change, note, done }: StageProps) {
     setOmitted(missing.map((document) => document.title));
     mem.taxShop = client.shop;
     delete mem.taxGrossSales;
-    delete mem.taxInputVat;
     change({ perf: missing.length ? 3 - missing.length * 4 : 12, hp: -5 - missing.length * 2, stress: missing.length * 3 });
     if (missing.length) {
       note("bad", "빠진 자료를 다시 요청했어요.");

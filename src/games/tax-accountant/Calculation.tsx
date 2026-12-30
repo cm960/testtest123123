@@ -1,92 +1,60 @@
 import { useState, type FormEvent } from "react";
-import { Btn, Panel, Result } from "../ui";
-import type { StageProps } from "../types";
-import { formatWon, getTaxSummary } from "./data";
+import { shuffle, type StageProps } from "../types";
+import { Btn, Panel } from "../ui";
+import { getTaxCase } from "./data";
 
 const fields = [
-  { key: "outputVat", label: "매출세액" },
-  { key: "due", label: "납부할 세액" },
+  { key: "add", label: "더할 항목" },
+  { key: "subtract", label: "뺄 항목" },
 ] as const;
 
-type Field = typeof fields[number]["key"];
-
 export default function Calculation({ mem, change, note, done }: StageProps) {
-  const totals = getTaxSummary(mem);
-  const [values, setValues] = useState<Record<Field, string>>({ outputVat: "", due: "" });
-  const [errors, setErrors] = useState<Field[]>([]);
-  const [neededCorrection, setNeededCorrection] = useState(false);
-  const [finished, setFinished] = useState(false);
+  const { channel } = getTaxCase(mem);
+  const [options] = useState(() => shuffle([
+    { id: "outputVat", label: "매출세액" },
+    { id: "inputVat", label: "공제할 매입세액" },
+    { id: "gross", label: "부가세 포함 매출" },
+    { id: "deposit", label: `${channel} 입금액` },
+  ]));
+  const [selected, setSelected] = useState({ add: "", subtract: "" });
+  const ready = Boolean(selected.add && selected.subtract);
 
-  function checkAmount(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (finished) return;
-    const incorrect = fields.filter(({ key }) => !values[key] || Number(values[key]) !== totals[key]);
-    setErrors(incorrect.map(({ key }) => key));
-
-    if (incorrect.length) {
-      setNeededCorrection(true);
-      return;
-    }
-
-    change({ perf: neededCorrection ? 4 : 15, hp: neededCorrection ? -10 : -6, stress: neededCorrection ? 5 : -2 });
-    note(neededCorrection ? "bad" : "good", neededCorrection ? "세액을 다시 계산했어요." : "납부할 세액을 정확히 계산했어요.");
-    setFinished(true);
-  }
-
-  if (finished) {
-    return (
-      <div className="grid gap-4">
-        <Result tone={neededCorrection ? "info" : "good"} title={`납부할 세액 ${formatWon(totals.due)}`} emoji="🧮">
-          {formatWon(totals.outputVat)} − {formatWon(totals.inputVat)}
-        </Result>
-        <Btn type="button" tone="primary" onClick={done} className="justify-self-end">신고서 만들기</Btn>
-      </div>
-    );
+    if (!ready) return;
+    const correct = selected.add === "outputVat" && selected.subtract === "inputVat";
+    change({ perf: correct ? 15 : -8, hp: -6, stress: correct ? -2 : 5 });
+    if (correct) note("good", "납부세액에 필요한 항목을 골랐어요.");
+    else note("bad", "납부세액 계산 항목을 잘못 골랐어요.");
+    done();
   }
 
   return (
     <Panel>
-      <dl className="grid gap-2 rounded-xl border border-[#1B2559]/25 bg-[#F3F8FF] p-3 sm:grid-cols-2">
-        <div>
-          <dt className="text-sm">부가세 포함 매출</dt>
-          <dd className="font-bold tabular-nums">{formatWon(totals.gross)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm">공제할 매입세액</dt>
-          <dd className="font-bold tabular-nums">{formatWon(totals.inputVat)}</dd>
-        </div>
-      </dl>
-      <p className="my-3 text-sm">이 체험은 모든 매출에 세율 10%를 적용하고 별도 감면은 생략해요.</p>
-      <form className="grid gap-4" onSubmit={checkAmount}>
-        {fields.map(({ key, label }) => {
-          const error = errors.includes(key);
-          return (
-            <div key={key}>
-              <label className="font-bold" htmlFor={`tax-${key}`}>{label}</label>
-              <p id={`tax-${key}-formula`} className="text-sm text-[#1B2559]/75">
-                {key === "outputVat" ? "부가세 포함 매출 ÷ 11" : "매출세액 − 공제할 매입세액"}
-              </p>
-              <div className="relative mt-1">
-                <input
+      <form className="grid gap-4" onSubmit={submit}>
+        <fieldset>
+          <legend className="mb-3 font-bold">납부세액 계산식</legend>
+          <div className="grid gap-3 min-[480px]:grid-cols-2">
+            {fields.map(({ key, label }) => (
+              <div key={key} className="grid min-w-0 gap-1 font-semibold">
+                <label htmlFor={`tax-${key}`} className="text-sm">{label}</label>
+                <select
                   id={`tax-${key}`}
-                  inputMode="numeric"
-                  value={values[key]}
-                  aria-describedby={`tax-${key}-formula${error ? ` tax-${key}-error` : ""}`}
-                  aria-invalid={error}
+                  value={selected[key]}
                   onChange={(event) => {
-                    const value = event.currentTarget.value.normalize("NFKC").replace(/[^0-9]/g, "").slice(0, 10);
-                    setValues((current) => ({ ...current, [key]: value }));
-                    setErrors((current) => current.filter((field) => field !== key));
+                    const value = event.currentTarget.value;
+                    setSelected((current) => ({ ...current, [key]: value }));
                   }}
-                  className={`w-full rounded-xl border-2 py-2 pl-3 pr-10 font-semibold tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${error ? "border-[#BD3426] bg-[#FFE9E5]" : "border-[#1B2559] bg-white"}`}
-                />
-                <span className="pointer-events-none absolute right-3 top-2.5 text-sm" aria-hidden="true">원</span>
+                  className="min-h-12 w-full rounded-xl border-2 border-[#1B2559] bg-[#F7FAFE] px-3 py-2 text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
+                >
+                  <option value="" disabled>항목 선택</option>
+                  {options.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                </select>
               </div>
-              {error && <p id={`tax-${key}-error`} role="status" className="mt-1 text-sm font-semibold text-[#A52C1F]">{formatWon(totals[key])}을 입력해요.</p>}
-            </div>
-          );
-        })}
-        <Btn type="submit" tone="primary" className="justify-self-end" disabled={!values.outputVat || !values.due}>세액 검산하기</Btn>
+            ))}
+          </div>
+        </fieldset>
+        <Btn type="submit" tone="primary" className="justify-self-end" disabled={!ready}>계산 항목 제출</Btn>
       </form>
     </Panel>
   );

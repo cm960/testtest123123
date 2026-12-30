@@ -6,7 +6,6 @@ type Expense = {
   proof: string;
   amount: number;
   deductible: boolean;
-  reason: string;
 };
 
 type TaxCase = {
@@ -28,23 +27,23 @@ function purchases(
   return [
     {
       ...ingredients, id: "materials", proof: "가게 재료 · 세금계산서",
-      deductible: true, reason: "가게 재료를 사고 세금계산서를 받았어요.",
+      deductible: true,
     },
     {
       ...supplies, id: "packing", proof: "가게 포장재 · 부가세가 표시된 카드전표",
-      deductible: true, reason: "사업용 포장재이고 카드전표에 부가세가 표시돼 있어요.",
+      deductible: true,
     },
     {
       id: "platform", item: `${channel} 수수료`, amount: fee, proof: "가게 운영비 · 전자세금계산서",
-      deductible: true, reason: "가게에서 쓴 수수료에 대한 세금계산서가 있어요.",
+      deductible: true,
     },
     {
       id: "private", item: "가족 외식비", amount: 110_000, proof: "개인 지출 · 부가세가 표시된 카드전표",
-      deductible: false, reason: "카드전표가 있어도 가게 일과 무관한 지출이에요.",
+      deductible: false,
     },
     {
       ...unverified, id: "missing", proof: "가게 소모품 · 거래명세표만 있음",
-      deductible: false, reason: "부가세 공제에 쓸 증빙을 추가로 받아야 해요.",
+      deductible: false,
     },
   ];
 }
@@ -88,7 +87,7 @@ export const formatWon = (amount: number) => `${won.format(amount)}원`;
 export function getTaxSummary(mem: DayMemory) {
   const { sales, expenses } = getTaxCase(mem);
   const gross = typeof mem.taxGrossSales === "number" ? mem.taxGrossSales : sales.card + sales.cash + sales.orders;
-  const inputVat = typeof mem.taxInputVat === "number" ? mem.taxInputVat : expenses.reduce(
+  const inputVat = expenses.reduce(
     (sum, expense) => sum + (expense.deductible ? expense.amount / 11 : 0), 0,
   );
   const outputVat = gross / 11;

@@ -33,8 +33,8 @@ export const taxAccountantStages: Stage[] = [
   {
     time: "15:00",
     title: "부가세 계산",
-    brief: "장부와 증빙을 다 맞췄어요.",
-    goals: ["매출세액과 납부할 세액을 계산하기"],
+    brief: "장부와 증빙이 책상에 놓여 있어요.",
+    goals: ["납부세액에 더할 항목과 뺄 항목 고르기"],
     tip: "일반과세자의 납부세액은 매출세액에서 공제할 매입세액을 빼서 구해요.",
     Comp: Calculation,
   },
