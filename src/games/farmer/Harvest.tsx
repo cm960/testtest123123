@@ -8,9 +8,9 @@ const LIMIT = 40;
 /** 열매 하나가 익고 다음 열매가 익기까지(초) */
 const GAP = 1.9;
 /** 주황색에서 빨갛게 익기까지(초) */
-const TURN = 4;
+const TURN = 4 / 1.3;
 /** 익은 뒤 물러지기까지(초) */
-const HOLD = 8;
+const HOLD = 8 / 1.3;
 
 /** 열매가 익어 가는 동안 알맞게 익은 것만 따기. 태풍 예보면 덜 익은 것도 딴다. */
 export default function Harvest({ change, note, done, mem }: StageProps) {
