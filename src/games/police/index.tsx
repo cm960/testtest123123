@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { EventStage } from "../EventStage";
 import { shuffle, type EventCard, type Stage } from "../types";
-import Traffic from "./Traffic";
+import Crossing from "./Crossing";
 import Cctv from "./Cctv";
-import Dispatch from "./Dispatch";
-import Night from "./Night";
+import Accident from "./Accident";
+import Breath from "./Breath";
 
 const afternoon: EventCard[] = [
   {
@@ -104,11 +104,11 @@ const afternoon: EventCard[] = [
 export const policeStages: Stage[] = [
   {
     time: "08:00",
-    title: "꺼진 신호등",
-    brief: "출근길 사거리 신호등이 고장 났어요.",
-    goals: ["한 방향씩 열어 차 흘려보내기", "기다리는 보행자 먼저 건네기"],
-    tip: "신호등 하나가 꺼지면 경찰 한 명이 신호등이 돼요.",
-    Comp: Traffic,
+    title: "등굣길 건널목",
+    brief: "학교 앞, 차는 많고 아이들은 작아요.",
+    goals: ["차가 다 서면 아이들 건네기", "아이가 다 건넌 뒤에 손 내리기"],
+    tip: "아이는 차가 보이면 멈추지 않고 뛰어요.",
+    Comp: Crossing,
   },
   {
     time: "10:30",
@@ -119,12 +119,12 @@ export const policeStages: Stage[] = [
     Comp: Cctv,
   },
   {
-    time: "13:00",
-    title: "112 신고 접수",
-    brief: "전화가 쉬지 않고 울려요.",
-    goals: ["신고를 급한 순서로 나누기", "바로 출동이면 가장 가까운 순찰차 보내기"],
-    tip: "모든 신고가 급한 건 아니지만, 모든 신고는 그 사람에겐 급해요.",
-    Comp: Dispatch,
+    time: "13:30",
+    title: "접촉 사고",
+    brief: "사거리에서 두 대가 부딪혔어요.",
+    goals: ["콘을 놓아 뒤차 돌리기", "다친 사람 살피기", "현장 사진 4장"],
+    tip: "도착하면 사고 처리보다 뒤차 막기가 먼저예요.",
+    Comp: Accident,
   },
   {
     time: "15:00",
@@ -140,11 +140,11 @@ export const policeStages: Stage[] = [
     },
   },
   {
-    time: "21:00",
-    title: "야간 순찰",
-    brief: "불 꺼진 골목을 걸어요.",
-    goals: ["이상한 곳 4군데 찾기", "찾을 때마다 할 일 정하기"],
-    tip: "교대는 아침이에요. 밤은 이제 시작이에요.",
-    Comp: Night,
+    time: "22:00",
+    title: "음주 단속",
+    brief: "밤 열 시, 큰길에 단속 콘을 세웠어요.",
+    goals: ["측정기를 꾹 눌러 불게 하기", "나온 숫자대로 처분 고르기"],
+    tip: "운전자 말은 다 비슷해요, 숫자만 달라요.",
+    Comp: Breath,
   },
 ];

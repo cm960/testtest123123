@@ -5,7 +5,7 @@ export const policeJob: Job = {
   name: "경찰관",
   emoji: "👮",
   color: "#8FB3FF",
-  pitch: "지구대 순경으로 신호등이 꺼진 사거리를 정리하고, CCTV로 소매치기를 쫓고, 112 신고를 나누고, 밤 골목을 순찰해요.",
+  pitch: "지구대 순경으로 등굣길 아이들을 건네고, CCTV로 소매치기를 쫓고, 사고 현장을 지키고, 밤에는 음주 단속을 해요.",
   perfLabel: "동네 안전",
   place: "한빛 지구대, 순경",
   career: {
