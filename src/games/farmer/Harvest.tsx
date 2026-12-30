@@ -15,7 +15,7 @@ export default function Harvest({ change, note, done, mem }: StageProps) {
   const [, draw] = useState(0);
   const g = useRef({
     r: Array.from({ length: N }, () => 0.1 + Math.random() * 0.55),
-    speed: Array.from({ length: N }, () => 0.006 + Math.random() * 0.01),
+    speed: Array.from({ length: N }, () => 0.003 + Math.random() * 0.005),
     taken: Array.from({ length: N }, () => 0 as 0 | 1 | 2), // 1=알맞게, 2=덜 익음
     t: 0,
     hint: true,
