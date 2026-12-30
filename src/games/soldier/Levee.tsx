@@ -130,7 +130,7 @@ export default function Levee({ change, note, done, mem }: StageProps) {
       )}
       {phase === "ready" && (
         <>
-          <p className="leading-relaxed">쌓을 칸을 누르세요. 흔들리는 칸은 곧 무너져요.</p>
+          <p className="leading-relaxed">쌓을 칸을 눌러요. 흔들리는 칸은 곧 무너져요.</p>
           <Btn tone="primary" className="self-end" onClick={() => setPhase("run")}>둑 쌓기 시작하기</Btn>
         </>
       )}

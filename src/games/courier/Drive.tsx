@@ -74,7 +74,7 @@ export function WeatherDrive({ weather, dest, change, note, onDone }: { weather:
   }, [kind]);
 
   const [started, setStarted] = useState(false);
-  const [target, setTarget] = useState(40);
+  const [target, setTarget] = useState(kind === "snow" ? 25 : 40);
   const targetRef = useRef(40);
   const brakingRef = useRef(false);
   const [braking, setBraking] = useState(false);

@@ -153,7 +153,7 @@ export default function DialIn({ change, note, done, mem }: StageProps) {
           {last.sec}초, {last.gram}g. {last.taste}
           {!last.ok && !finished && (
             <p className="mt-1 font-semibold">
-              {last.sec < 22 ? "원두를 더 곱게 갈아 보세요." : last.sec > 32 ? "원두를 더 굵게 갈아 보세요." : "시간은 좋아요. 파란 선 근처에서 멈춰 보세요."}
+              {last.sec < 22 ? "원두를 더 곱게 갈아요." : last.sec > 32 ? "원두를 더 굵게 갈아요." : "시간은 좋아요. 파란 선 근처에서 멈춰요."}
             </p>
           )}
         </Result>

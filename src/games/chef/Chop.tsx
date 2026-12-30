@@ -22,7 +22,7 @@ export default function Chop({ change, note, done, mem }: StageProps) {
   const [, draw] = useState(0);
   const g = useRef({ out: 0, chop: 0 }).current;
   const v = vegs[i];
-  const good = (c: number, size = v.size) => Math.abs(c - size) <= size * 0.24;
+  const good = (c: number, size = v.size) => Math.abs(c - size) <= size * 0.3;
   const last = i + 1 >= vegs.length;
 
   useFrame(phase === "run", (dt) => {

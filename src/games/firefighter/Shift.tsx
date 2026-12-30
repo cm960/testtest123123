@@ -3,7 +3,7 @@ import type { EventCard, StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
 import { Countdown, SirenBar, useCountdown } from "./Fx";
 
-const DECIDE_SEC = 10;
+const DECIDE_SEC = 12;
 
 type ShiftCard = EventCard & { at: string; restEmoji: string; rest: string; bell: boolean };
 

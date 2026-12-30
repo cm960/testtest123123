@@ -70,8 +70,8 @@ export default function Line({ change, note, done, mem }: StageProps) {
       if (!p) return;
       const k = p.dish.kind;
       p.cook += speed[k] * dt;
-      if (k === "pork" && p.cook < 1) p.risk += dt / 4.2;
-      if (k === "stew" && p.cook > 0.35 && p.cook < 1) p.risk += dt / 4.6;
+      if (k === "pork" && p.cook < 1) p.risk += dt / 5;
+      if (k === "stew" && p.cook > 0.35 && p.cook < 1) p.risk += dt / 5.4;
       if (k === "fish" && !p.flipped && p.cook > 0.5) p.risk = (p.cook - 0.5) / 0.28;
       if (p.risk >= 1 && !p.hurt) {
         p.hurt = true;
@@ -126,7 +126,7 @@ export default function Line({ change, note, done, mem }: StageProps) {
     p.risk = 0;
   };
 
-  const canTend = (p: NonNullable<Pan>) => p.cook >= 1 || (p.dish.kind === "fish" ? !p.flipped : p.dish.kind === "pork" || p.cook > 0.35);
+  const canTend = (p: NonNullable<Pan>) => p.cook >= 1 || (p.dish.kind === "fish" ? !p.flipped && p.cook >= 0.4 : p.dish.kind === "pork" || p.cook > 0.35);
   const free = g.pans.includes(null);
   return (
     <div className="flex flex-col gap-4">

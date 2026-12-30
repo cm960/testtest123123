@@ -186,7 +186,7 @@ export default function Night({ change, note, done, mem }: StageProps) {
       )}
       {phase === "look" && (
         <p role="status" className="text-lg font-bold">
-          {side}에서 부스럭 소리가 나요
+          {side}에서 부스럭 소리가 나요{i === 0 ? ". 손가락으로 숲을 비춰요" : ""}
         </p>
       )}
       {phase === "act" && (

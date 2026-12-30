@@ -118,7 +118,7 @@ export default function Night({ change, note, done, mem }: StageProps) {
     <div className="flex flex-col gap-3">
       <Guide mem={mem} goal={`살핀 곳 ${found.length} / ${spots.length}`} />
       <TimeBar left={LIMIT - t.current} total={LIMIT} />
-      {found.length === 0 && <p className="text-sm text-[#1B2559]/70">손가락으로 골목을 비추고, 이상한 곳이 보이면 누르세요.</p>}
+      {found.length === 0 && <p className="text-sm text-[#1B2559]/70">손가락으로 골목을 비추고, 이상한 곳이 보이면 눌러요.</p>}
       <div
         ref={box}
         onPointerMove={move}

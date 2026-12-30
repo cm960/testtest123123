@@ -41,7 +41,7 @@ export default function Traffic({ change, note, done, mem }: StageProps) {
   useTick(phase === "run", 200, () => {
     g.t += 0.2;
     for (let d = 0; d < 4; d++) {
-      const rate = (d % 2 === 0 ? 0.09 : 0.075) * day.cars;
+      const rate = (d % 2 === 0 ? 0.078 : 0.065) * day.cars;
       if (Math.random() < rate) {
         if (g.q[d] >= MAX) g.horn++;
         else g.q[d]++;

@@ -5,6 +5,7 @@ import { describe, Guide, HATS, Person, TimeBar, TOPS, todayOf, useTick, type Lo
 
 const SCENES = ["시장 입구", "버스 정류장", "지하상가", "공원 앞", "지하철 입구"];
 const PER = 12; // 화면마다 주어지는 시간
+const FIRST_EXTRA = 3; // 첫 화면은 인상착의를 읽을 시간을 더 준다
 
 const randomLook = (): Look => ({ hat: pick(HATS).v, top: pick(TOPS).v, bag: Math.random() < 0.5 });
 const same = (a: Look, b: Look) => a.hat === b.hat && a.top === b.top && a.bag === b.bag;
@@ -54,7 +55,7 @@ export default function Cctv({ change, note, done, mem }: StageProps) {
 
   useTick(phase === "find", 100, () => {
     t.current += 0.1;
-    if (t.current >= PER) next(true);
+    if (t.current >= PER + (i === 0 ? FIRST_EXTRA : 0)) next(true);
     draw((n) => n + 1);
   });
 
@@ -80,8 +81,8 @@ export default function Cctv({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Guide mem={mem} goal={<span>{describe(suspect)}</span>} />
-      <TimeBar left={PER - t.current} total={PER} />
+      <Guide mem={mem} goal={<span>{describe(suspect)} · 이 사람을 찾아 눌러요</span>} />
+      <TimeBar left={PER + (i === 0 ? FIRST_EXTRA : 0) - t.current} total={PER + (i === 0 ? FIRST_EXTRA : 0)} />
       <Panel>
         <div className="mb-2 flex items-center justify-between text-sm font-semibold">
           <span>

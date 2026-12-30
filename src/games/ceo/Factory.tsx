@@ -98,7 +98,7 @@ export default function Factory({ change, note, done, mem }: StageProps) {
           <Board><TimeBar left={LIMIT - g.t} total={LIMIT} /></Board>
           <Scene ref={view} want={(t) => want(t, plan.shocks[g.known - 1]?.at ?? 0)} version={g.known} limit={LIMIT} news={shock && { text: shock.text, up: shock.by > 0 }} />
           <div className="flex min-h-12 items-center justify-between gap-3">
-            <p role="status" className="font-semibold">{g.msg || `${Math.min(6, Math.floor(g.t / MONTH) + 1)}번째 달이에요`}</p>
+            <p role="status" className="font-semibold">{g.msg || (g.t < MONTH ? "주황 선이 파란 선을 따라가게 속도를 맞춰요" : `${Math.min(6, Math.floor(g.t / MONTH) + 1)}번째 달이에요`)}</p>
             {g.help > 0 && (
               <Btn
                 data-act="help"

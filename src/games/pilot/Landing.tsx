@@ -11,7 +11,7 @@ const SHORT = 20;
 /** 남은 시간 1초를 높이로 바꾸는 값(m) */
 const HIGH = 5;
 /** 바퀴가 닿기 전 살짝 드는 높이(m) */
-const SOFT = [2, 9];
+const SOFT = [2, 12];
 const whites = (h: number) => (h > 0.62 ? 4 : h > 0.27 ? 3 : h > -0.27 ? 2 : h > -0.62 ? 1 : 0);
 type Touch = "soft" | "hard" | "long" | "side";
 
@@ -42,7 +42,7 @@ export default function Landing({ change, note, done, mem }: StageProps) {
     input.x = input.y = 0;
     setLow(false);
     setPhase("run");
-    say("관제탑: 활주로가 보이면 내려오세요");
+    say("조종간을 끌어 안내등을 흰 2·빨강 2로 맞춰요");
   };
   const shaky = () => Math.abs(g.h) > 0.62 || Math.abs(g.o) > 0.7;
   const around = (late = false) => {
@@ -175,7 +175,7 @@ export default function Landing({ change, note, done, mem }: StageProps) {
       } else if (m <= 22) {
         setLow(true);
         if (!g.touch && !g.block) say(`부기장: ${Math.max(0, Math.ceil(m / 3) * 3)}미터`);
-      } else if (g.block && g.left < 12) say("활주로를 잘 보세요");
+      } else if (g.block && g.left < 12) say("활주로를 잘 봐요");
       else if (g.left < 14 && shaky()) say("길에서 많이 벗어났어요", true);
       else if (g.left < LONG - 3 || g.turn) {
         const n = whites(g.h);
@@ -218,7 +218,7 @@ export default function Landing({ change, note, done, mem }: StageProps) {
             rows={[
               [<Lamps key="a" n={3} />, "흰 등이 많으면 너무 높아요", "조종간을 아래로 밀어요. 빨간 등이 많으면 위로 당겨요."],
               ["🛫", "활주로가 막혔으면 다시 올라가요", "길에서 많이 벗어났을 때도 다시 올라가는 게 안전해요."],
-              ["9m", "9미터보다 낮아지면 살짝 들기", "부기장이 높이를 불러 줘요. 너무 일찍 누르면 멀리 가서 닿아요."],
+              ["12m", "12미터보다 낮아지면 살짝 들기", "부기장이 높이를 불러 줘요. 너무 일찍 누르면 멀리 가서 닿아요."],
             ]}
           />
           <Btn tone="primary" className="self-end" onClick={start}>제주 공항으로 내려가기</Btn>

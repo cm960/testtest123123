@@ -102,7 +102,9 @@ function Flag({ onDone }: { onDone: (tries: number) => void }) {
   const [set, setSet] = useState<Record<string, string>>({}); // 귀퉁이 → 괘
   const [tries, setTries] = useState(0);
   const [msg, setMsg] = useState("괘를 끌어 귀퉁이에 놓아요");
+  const [bad, setBad] = useState<string[]>([]);
   const { held, drag, grab, put } = useCarry((item, place) => {
+    setBad([]);
     setSet((s) => {
       const next = Object.fromEntries(Object.entries(s).filter(([, v]) => v !== item));
       if (place !== "tray") next[place] = item;
@@ -114,6 +116,7 @@ function Flag({ onDone }: { onDone: (tries: number) => void }) {
     const wrong = corners.filter((c) => set[c.id] !== c.id);
     setTries(tries + 1);
     if (!wrong.length) return onDone(tries + 1);
+    setBad(wrong.map((c) => c.id));
     setMsg(`${wrong.length}개가 틀렸어요. ${wrong[0].hint}`);
   };
   return (
@@ -130,6 +133,7 @@ function Flag({ onDone }: { onDone: (tries: number) => void }) {
             {corners.map((c) => (
               <g key={c.id} transform={`translate(${c.x * 18.3} ${c.y * 12.2}) rotate(${c.turn})`}>
                 {set[c.id] ? <Bars id={set[c.id]} /> : <rect x={-7} y={-5} width={14} height={10} rx={1.5} fill="#EEF2FA" stroke={N} strokeWidth={0.5} strokeDasharray="1.6 1.2" />}
+                {bad.includes(c.id) && <rect x={-8} y={-6} width={16} height={12} rx={2} fill="none" stroke="#E0412E" strokeWidth={0.9} />}
               </g>
             ))}
           </svg>

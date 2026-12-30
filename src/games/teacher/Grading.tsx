@@ -64,7 +64,7 @@ export default function Grading({ change, note, done, mem }: StageProps) {
     if (v !== null) return mark(v);
     line.current = [];
     setInk([]);
-    setHint("조금 더 크게 그어 주세요.");
+    setHint("조금 더 크게 그어요.");
   };
 
   const choose = (k: number) => {

@@ -22,7 +22,7 @@ const makers: ((wrong: boolean) => Doc)[] = [
   (w) => ({ title: "환불 신청서", rows: [["손님이 산 것", "파란 컵 5개"], ["돌아온 것", "파란 컵 2개"], ["환불할 것", w ? "파란 컵 5개" : "파란 컵 2개"]], bad: w ? 2 : -1, why: "돌아온 것보다 많이 환불해요" }),
   (w) => ({ title: "출장비 신청서", rows: [["출장 기간", "월요일부터 수요일"], ["잠잘 곳", w ? "5박" : "2박"], ["함께 가는 사람", "2명"]], bad: w ? 1 : -1, why: "출장 기간보다 오래 묵어요" }),
 ];
-const LIMIT = 60;
+const LIMIT = 72;
 
 export default function Stamp({ change, note, done, mem }: StageProps) {
   const day = todayOf(mem);

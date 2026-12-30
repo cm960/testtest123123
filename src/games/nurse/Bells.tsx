@@ -84,7 +84,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
         g.care -= dt;
         if (g.care <= 0) {
           // 급한 벨을 듣고도 급하지 않은 일을 끝냈다면 급한 곳은 놓친다
-          if (!g.rooms[g.at]!.urgent) loseUrgent(1.5);
+          if (!g.rooms[g.at]!.urgent) loseUrgent(3);
           g.rooms[g.at] = null;
           g.at = -1;
           g.helped++;
@@ -194,7 +194,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
       </div>
       {phase === "ready" && (
         <>
-          <p className="font-semibold">벨이 울린 병실을 눌러요. 급한 벨이면 하던 일을 놓고 갈 수 있어요.</p>
+          <p className="font-semibold">벨이 울린 병실을 눌러요. 급한 벨을 두고 다른 병실에 가면 급한 환자를 놓쳐요.</p>
           <Btn tone="primary" className="self-center px-10 text-lg" onClick={() => setPhase("run")}>
             복도로 나가기
           </Btn>

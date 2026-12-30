@@ -8,7 +8,7 @@ type Item = { size: number; flaw: boolean; answer: Box };
 const LIMIT = 30;
 const BOXES: { id: Box; name: string; rule: string }[] = [
   { id: "special", name: "특", rule: "크고 흠 없음" },
-  { id: "normal", name: "상", rule: "보통 크기" },
+  { id: "normal", name: "상", rule: "보통·작은 크기" },
   { id: "juice", name: "가공용", rule: "흠집" },
 ];
 

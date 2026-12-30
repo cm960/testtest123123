@@ -3,7 +3,7 @@ import { shuffle, type StageProps } from "../types";
 import { Btn, Panel, Result } from "../ui";
 import { Countdown, SirenBar, TruckRun, useCountdown } from "./Fx";
 
-const CALL_SEC = 8;
+const CALL_SEC = 10;
 
 type Kind = "fire" | "rescue" | "ems";
 const kinds: [Kind, string][] = [
@@ -178,7 +178,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
                 <li key={g.id} className={`flex items-center gap-2 rounded-xl border-2 px-2 py-1 text-sm ${on ? "border-[#1E8E55] bg-[#E3F7EC] font-semibold" : "border-dashed border-[#1B2559]/30 text-[#1B2559]/50"}`}>
                   <span className="w-4 tabular-nums">{k + 1}</span>
                   <span aria-hidden>{on ? g.emoji : "▫️"}</span>
-                  <span>{on ? g.name : "비어 있어요"}</span>
+                  <span>{on ? g.name : `${["옷", "공기통", "얼굴", "머리", "손"][k]} · 비어 있어요`}</span>
                 </li>
               );
             })}

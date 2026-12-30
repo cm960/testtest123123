@@ -130,7 +130,7 @@ export default function Check({ change, note, done, mem }: StageProps) {
     const extra = wrong.filter((s) => said[s.id]).length;
     const found = missed.length ? -4 * missed.length : 7;
     const check = Math.min(found, Math.max(-10, found - 2 * extra));
-    const okay = Math.abs(gap) <= 0.35;
+    const okay = Math.abs(gap) <= 0.5;
     setTankOk(okay ? 0 : gap);
     setPhase("end");
     change({ perf: check + (okay ? 4 : gap < 0 ? -5 : -2), hp: -3 - Math.round(day.hp / 2), stress: 3 + missed.length * 2 });
@@ -175,7 +175,7 @@ export default function Check({ change, note, done, mem }: StageProps) {
                 </svg>
                 <div className="grid gap-2">
                   <b className="text-center">{spot.name}</b>
-                  <Btn data-act="fix" className="!px-2 !py-2.5" onClick={() => answer(true)}>고쳐 주세요</Btn>
+                  <Btn data-act="fix" className="!px-2 !py-2.5" onClick={() => answer(true)}>고쳐야 해요</Btn>
                   <Btn data-act="fine" className="!px-2 !py-2.5" onClick={() => answer(false)}>이상 없어요</Btn>
                 </div>
               </>
@@ -215,7 +215,7 @@ function Fuel({ onDone }: { onDone: (gap: number) => void }) {
   const need = rows.reduce((s, r) => s + r[1], 0);
   const [on, setOn] = useState(false);
   const [tank, setTank] = useState(0);
-  useFrame(on, (dt) => setTank((v) => Math.min(12, v + dt * 1.9)));
+  useFrame(on, (dt) => setTank((v) => Math.min(12, v + dt * 1.5)));
   return (
     <Board>
       <div className="grid grid-cols-[1.3fr_1fr] gap-3 rounded-3xl border-2 border-[#1B2559] bg-white p-4" data-need={need} data-tank={tank.toFixed(2)}>

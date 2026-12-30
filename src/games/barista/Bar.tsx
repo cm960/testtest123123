@@ -100,10 +100,14 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
 
   const espresso = Math.min(30, shots.length * 15);
   const lock = (on: boolean) => (on ? "" : "pointer-events-none opacity-50");
+  const top = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (window.innerWidth < 640) top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   return (
     <Panel>
-      <p className="font-bold">
+      <p ref={top} className="scroll-mt-3 font-bold">
         만드는 중: {ticket.temp === "ice" ? "아이스" : "따뜻한"} {ticket.drink}
         {ticket.ask.length > 0 && <span className="font-normal text-[#1B2559]/70"> · {ticket.ask.join(" · ")}</span>}
       </p>

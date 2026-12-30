@@ -10,7 +10,7 @@ export type Build = { temp: "hot" | "ice"; decaf: boolean; shots: 1 | 2; base: B
 export type Ticket = Build & { id: number; drink: string; guest: string; ask: string[]; at: number; allergy: boolean };
 
 const TOTAL = 8;
-const PATIENCE = 50_000;
+const PATIENCE = 62_000;
 const drinks: { name: string; base: Base; syrup: Syrup; pumps: number }[] = [
   { name: "아메리카노", base: "water", syrup: "none", pumps: 0 },
   { name: "카페 라떼", base: "milk", syrup: "none", pumps: 0 },
@@ -219,7 +219,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   return (
     <div className="flex flex-col gap-4">
       <Guide
-        goal="손님 8명의 음료를 주문서대로 만들기. 막대가 다 줄어든 손님은 떠나요."
+        goal={sel === null ? "주문서를 누르면 아래에 작업대가 열려요. 막대가 다 줄어든 손님은 떠나요." : "손님 8명의 음료를 주문서대로 만들기. 막대가 다 줄어든 손님은 떠나요."}
         action={
           <Btn tone="plain" onClick={() => setManual(true)} className="px-3 py-1.5 text-sm">
             📖 메뉴얼

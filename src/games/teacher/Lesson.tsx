@@ -282,7 +282,7 @@ export default function Lesson({ stats, change, note, done, mem }: StageProps) {
               disabled={g.progress >= 100}
               className={`touch-none select-none rounded-3xl border-2 border-[#1B2559] py-6 font-display text-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${g.progress >= 100 ? "bg-white" : writing ? "translate-y-1 bg-[#1B2559] text-white" : "bg-[#3A7BFF] text-white shadow-[4px_4px_0_#1B2559]"}`}
             >
-              {g.progress >= 100 ? "다 썼어요. 손 든 아이를 봐 주세요" : writing ? "손을 떼면 뒤돌아봐요" : "꾹 눌러 칠판에 쓰기"}
+              {g.progress >= 100 ? "다 썼어요. 손 든 아이를 봐요" : writing ? "손을 떼면 뒤돌아봐요" : "꾹 눌러 칠판에 쓰기"}
             </button>
           )}
         </>

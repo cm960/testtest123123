@@ -120,7 +120,7 @@ function Packets({ change, note, mem, next }: StageProps & { next: () => void })
         ))}
       </div>
       {!ok && !wrong.length && !bags.flat().length && <p className="font-semibold">선반에서 약을 고르고 봉지에 넣어요. 잘못 넣은 알은 눌러서 빼요.</p>}
-      {wrong.length > 0 && <Result tone="bad" title={`${wrong.map((b) => times[b]).join(", ")} 봉지가 달라요`}>{off.join(", ")}의 양(mg)과 개수를 다시 보세요.</Result>}
+      {wrong.length > 0 && <Result tone="bad" title={`${wrong.map((b) => times[b]).join(", ")} 봉지가 달라요`}>{off.join(", ")}의 양(mg)과 개수를 다시 봐요.</Result>}
       {ok ? (
         <>
           <Result tone="good" title="처방과 똑같아요" />

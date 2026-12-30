@@ -22,7 +22,7 @@ const CALLS: Call[] = [
   { text: "\"집 앞에 길고양이가 계속 울어요.\"", code: "phone", why: "경찰이 할 일이 아니라 안내만 해요." },
   { text: "\"택배가 안 왔는데 회사가 전화를 안 받아요.\"", code: "phone", why: "소비자 상담 기관을 안내해요." },
 ];
-const PER = 10;
+const PER = 12;
 const CARS = [
   { id: "순찰 1", x: 18, y: 22 },
   { id: "순찰 2", x: 72, y: 30 },
@@ -137,7 +137,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-[#1B2559]/70">가장 가까운 순찰차를 누르세요.</p>
+          <p className="text-sm text-[#1B2559]/70">가장 가까운 순찰차를 눌러요.</p>
           <div className="relative mx-auto aspect-[4/3] w-full max-w-[520px] overflow-hidden rounded-2xl border-2 border-[#1B2559] bg-[#EAF0E4] shadow-[3px_3px_0_#1B2559]">
             <svg viewBox="0 0 100 75" className="absolute inset-0 h-full w-full" aria-hidden>
               <path d="M0 38 H100 M50 0 V75 M0 15 H100 M22 0 V75 M78 0 V75 M0 60 H100" stroke="#fff" strokeWidth="4" />

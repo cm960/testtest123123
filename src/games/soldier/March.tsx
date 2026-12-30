@@ -10,6 +10,8 @@ const LIMIT = 70;
 const STEP = 0.7;
 type Cell = [number, number];
 const dirs: Cell[] = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 위, 오른쪽, 아래, 왼쪽
+/** 화면에서 그쪽이 어디인지 버튼에 같이 보여 주는 화살표 */
+const arrow = ["↑", "→", "↓", "←"];
 const same = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
 
@@ -191,9 +193,9 @@ export default function March({ change, note, done, mem }: StageProps) {
         <>
           <p role="status" className="min-h-6 font-semibold">{msg || (red ? "도로에 트럭이 와요" : "")}</p>
           <div className="grid grid-cols-3 gap-3">
-            <Btn className="!px-2 !py-5" onClick={() => steer(-1)}>왼쪽으로</Btn>
+            <Btn className="!px-2 !py-5" onClick={() => steer(-1)}>왼쪽으로 <span aria-hidden="true">{arrow[(g.dir + 3) % 4]}</span></Btn>
             <Btn className="!px-2 !py-5" tone={g.still ? "on" : "plain"} onClick={halt}>{g.still ? "앞으로" : "제자리걸음"}</Btn>
-            <Btn className="!px-2 !py-5" onClick={() => steer(1)}>오른쪽으로</Btn>
+            <Btn className="!px-2 !py-5" onClick={() => steer(1)}>오른쪽으로 <span aria-hidden="true">{arrow[(g.dir + 1) % 4]}</span></Btn>
           </div>
         </>
       )}

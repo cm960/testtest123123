@@ -63,7 +63,7 @@ export default function Preparation({ mem, change, note, done }: StageProps) {
     <div className="flex flex-col gap-4">
       <Panel>
         <h3 className="font-display text-xl">변론 준비판</h3>
-        <p className="mt-1 text-sm">자료를 하나 고르고 붙일 칸을 누르세요. 자료를 고르지 않은 채 칸을 누르면 떼어낼 수 있어요.</p>
+        <p className="mt-1 text-sm">아래 자료를 먼저 누른 뒤 붙일 칸을 눌러요. 붙인 자료는 칸을 다시 누르면 떼어져요.</p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {issues.map((issue) => {
             const attached = brief[issue.id];

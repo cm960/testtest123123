@@ -4,7 +4,7 @@ import { Btn, Panel, Result } from "../ui";
 import { Countdown, useCountdown } from "./Fx";
 import { Extinguish, type Method } from "./Extinguish";
 
-const THINK_SEC = 12;
+const THINK_SEC = 15;
 
 type Scene = { emoji: string; place: string; text: string; options: { t: string; ok: boolean }[]; why: string; miss: string; tool: string; method: Method };
 const scenes: Scene[] = [

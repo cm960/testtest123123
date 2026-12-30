@@ -60,7 +60,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
   }, []);
   const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
   const [, draw] = useState(0);
-  const g = useRef({ t: 0, at: HOME, to: HOME, k: 0, path: [] as number[], teams: set.teams.map((t) => ({ ...t })), wet: new Map<string, number>(), shut: new Set<string>(), rain: 2.5, msg: "가고 싶은 곳까지 길을 그려요", bad: false, side: 1 }).current;
+  const g = useRef({ t: 0, at: HOME, to: HOME, k: 0, path: [] as number[], teams: set.teams.map((t) => ({ ...t })), wet: new Map<string, number>(), shut: new Set<string>(), rain: 2.5, msg: "가고 싶은 곳까지 길을 그려요. 빨간 숫자는 그 팀이 기다려 주는 초예요", bad: false, side: 1 }).current;
   const pen = useRef(false);
   const inside = g.teams.filter((t) => t.state === "in");
   const safe = g.teams.filter((t) => t.state === "safe").length;

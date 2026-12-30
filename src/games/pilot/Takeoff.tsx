@@ -18,7 +18,7 @@ type Run = { kind: "early" | "late" | "calm"; at: number; text: string };
 type Out = { ok: boolean; title: string; why: string; again: boolean };
 const makeRun = (kind: Run["kind"]): Run => ({
   kind,
-  at: kind === "early" ? 120 + Math.random() * 75 : DECIDE + 5,
+  at: kind === "early" ? 105 + Math.random() * 75 : DECIDE + 5,
   text: kind === "early" ? pick(FIRE) : kind === "late" ? pick(LATE) : "",
 });
 
