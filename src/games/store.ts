@@ -13,72 +13,151 @@ export type Journal = {
 };
 
 const KEY = "job-shift-journals";
+const JOURNALS = "journals";
 type All = Record<string, { best: Journal; last: Journal }>;
 
 const empty: All = {};
-let cache = empty;
-let stored: string | null | undefined;
+let cache = readLegacy();
+let unsaved = empty;
+let refreshId = 0;
 const listeners = new Set<() => void>();
+const updates = openUpdates();
 
-function read(): All {
-  let raw: string | null;
+function openUpdates() {
   try {
-    raw = localStorage.getItem(KEY);
+    return typeof window === "undefined" ? null : new BroadcastChannel(KEY);
   } catch {
-    return cache;
+    return null;
   }
-  if (raw === stored) return cache;
+}
 
-  stored = raw;
+function readLegacy(): All {
   try {
+    const raw = localStorage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    cache = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : empty;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : empty;
   } catch {
-    cache = empty;
+    return empty;
   }
-  return cache;
+}
+
+function publish(next: All) {
+  if (next === cache) return;
+  cache = next;
+  listeners.forEach((listener) => listener());
+}
+
+function updateJournal(all: All, journal: Journal) {
+  const previous = all[journal.jobId];
+  const isBest = !previous?.best || journal.score > previous.best.score;
+  const last = !previous?.last || journal.date >= previous.last.date ? journal : previous.last;
+  const next = { ...all, [journal.jobId]: { best: isBest ? journal : previous.best, last } };
+  return { next, isBest };
+}
+
+function mergeLegacy(current: All, legacy: All): All {
+  let merged = current;
+  for (const [id, entry] of Object.entries(legacy)) {
+    if (!entry?.best || !entry.last) continue;
+    const saved = current[id];
+    const best = !saved || entry.best.score > saved.best.score ? entry.best : saved.best;
+    const last = !saved || entry.last.date > saved.last.date ? entry.last : saved.last;
+    if (saved?.best === best && saved.last === last) continue;
+    if (merged === current) merged = { ...current };
+    merged[id] = { best, last };
+  }
+  return merged;
+}
+
+async function withJournals<T>(
+  mode: IDBTransactionMode,
+  use: (current: All, store: IDBObjectStore) => T,
+): Promise<T> {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open = indexedDB.open(KEY);
+    open.onupgradeneeded = () => open.result.createObjectStore(JOURNALS);
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = db.transaction(JOURNALS, mode);
+      const journals = transaction.objectStore(JOURNALS);
+      let result: T;
+      transaction.oncomplete = () => resolve(result);
+      transaction.onabort = () => reject(transaction.error);
+      const current = journals.get(KEY);
+      current.onsuccess = () => {
+        const legacy = mergeLegacy(readLegacy(), unsaved);
+        result = use(mergeLegacy(current.result ?? empty, legacy), journals);
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function refreshJournals() {
+  const id = ++refreshId;
+  let next: All;
+  try {
+    next = await withJournals("readonly", (current) => current);
+  } catch {
+    next = mergeLegacy(cache, readLegacy());
+  }
+  if (id === refreshId) publish(next);
 }
 
 /** 저장하고, 최고 기록이 바뀌었으면 true */
 export async function saveJournal(j: Journal): Promise<boolean> {
-  const save = () => {
-    const cur = read();
-    const best = cur[j.jobId]?.best;
-    const isBest = !best || j.score > best.score;
-    cache = { ...cur, [j.jobId]: { best: isBest ? j : best, last: j } };
-    try {
-      const raw = JSON.stringify(cache);
-      localStorage.setItem(KEY, raw);
-      stored = raw;
-    } catch {}
-    return isBest;
-  };
-
-  // 다른 탭과 동시에 퇴근해도 읽기와 쓰기가 한 번에 진행된다.
   let isBest: boolean;
   try {
-    isBest = await (navigator.locks ? navigator.locks.request(KEY, save) : save());
+    // IndexedDB serializes read–modify–write transactions across tabs.
+    isBest = await withJournals("readwrite", (current, journals) => {
+      const saved = updateJournal(current, j);
+      journals.put(saved.next, KEY);
+      return saved.isBest;
+    });
   } catch {
-    isBest = save();
+    const save = () => {
+      const saved = updateJournal(mergeLegacy(cache, readLegacy()), j);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(saved.next));
+      } catch {
+        // Keep the journal available for this page if browser storage is blocked.
+        unsaved = updateJournal(unsaved, j).next;
+      }
+      refreshId += 1;
+      publish(saved.next);
+      return saved.isBest;
+    };
+    try {
+      return navigator.locks ? await navigator.locks.request(KEY, save) : save();
+    } catch {
+      return save();
+    }
   }
-  listeners.forEach((listener) => listener());
+  updates?.postMessage(null);
+  await refreshJournals();
   return isBest;
 }
 
+updates?.addEventListener("message", () => void refreshJournals());
+if (typeof window !== "undefined") {
+  window.addEventListener("focus", () => void refreshJournals());
+  window.addEventListener("storage", (event) => {
+    if (event.key === KEY || event.key === null) void refreshJournals();
+  });
+}
+
 function subscribe(listener: () => void) {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === KEY || event.key === null) listener();
-  };
   listeners.add(listener);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
-  };
+  if (listeners.size === 1) void refreshJournals();
+  return () => { listeners.delete(listener); };
 }
 
 export function useJournals(): All {
-  return useSyncExternalStore(subscribe, read, () => empty);
+  return useSyncExternalStore(subscribe, () => cache, () => empty);
 }
 
 /** 점수는 성과 그대로. 체력이 40 아래로 떨어진 만큼, 스트레스가 60을 넘은 만큼 절반씩만 깎인다. */
