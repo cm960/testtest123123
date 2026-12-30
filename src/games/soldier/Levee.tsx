@@ -8,6 +8,8 @@ const LIMIT = 45;
 const MAX = 8;
 const BAG = 9; // 주머니 한 개의 높이
 const FLOOR = 88;
+/** 주머니 하나를 건네받는 시간(초). 낮은 칸부터 쌓으면 아슬아슬하게 막고, 아무 데나 쌓으면 모자란다. */
+const SUPPLY = 1.8;
 
 /** 가운데가 불룩하고 한쪽 끝을 묶은 모래주머니 */
 function Bag({ x, y, w, fill }: { x: number; y: number; w: number; fill: string }) {
@@ -43,7 +45,7 @@ export default function Levee({ change, note, done, mem }: StageProps) {
 
   useTick(phase === "run", 100, () => {
     g.t += 0.1;
-    if (g.stock < 5 && (g.load += 0.1) >= 0.95) {
+    if (g.stock < 5 && (g.load += 0.1) >= SUPPLY / day.rain) {
       g.load = 0;
       g.stock++;
     }
