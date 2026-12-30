@@ -65,6 +65,10 @@ export default function Chop({ change, note, done, mem }: StageProps) {
   });
 
   const rest = Math.max(0, v.n - cuts.length) * v.size + 14;
+  const left = KNIFE - g.out;
+  const right = left + rest;
+  // 겉면 무늬가 함께 밀려야 재료가 움직이는 게 보인다
+  const marks = Array.from({ length: 20 }, (_, k) => right - 9 - k * 6.5).filter((m) => m > left + 3.5 && m < 102);
   const top = MID - v.h / 2;
   const ok = cuts.filter((c) => good(c)).length;
   const lift = g.chop > 0 ? 0 : 11;
@@ -91,9 +95,10 @@ export default function Chop({ change, note, done, mem }: StageProps) {
           <path d="M0 10 H100 M0 46 H100" stroke="#D3A768" strokeWidth={0.8} />
           <rect y={48} width={100} height={18} fill="#D3A768" />
           <g stroke="#1B2559" strokeWidth={0.7} strokeLinejoin="round">
-            <path d={`M${KNIFE - g.out} ${top} H${KNIFE + rest - 5} Q${KNIFE + rest} ${MID} ${KNIFE + rest - 5} ${top + v.h} H${KNIFE - g.out} Z`} fill={v.skin} />
-            <ellipse cx={KNIFE - g.out} cy={MID} rx={Math.min(2.6, v.h / 6)} ry={v.h / 2} fill={v.inside} />
-            {v.name === "당근" && cuts.length < v.n && <path d={`M${KNIFE + rest - 3} ${MID - 3} q8 -6 12 -4 M${KNIFE + rest - 2} ${MID} q8 -1 13 1 M${KNIFE + rest - 3} ${MID + 3} q6 4 11 4`} fill="none" stroke="#5B9A45" strokeWidth={2} />}
+            <path d={`M${left} ${top} H${right - 5} Q${right} ${MID} ${right - 5} ${top + v.h} H${left} Z`} fill={v.skin} />
+            <path d={marks.map((m, k) => `M${m} ${top + v.h * (k % 2 ? 0.62 : 0.2)} v${v.h * 0.18}`).join(" ")} fill="none" strokeOpacity={0.4} strokeLinecap="round" />
+            <ellipse cx={left} cy={MID} rx={Math.min(2.6, v.h / 6)} ry={v.h / 2} fill={v.inside} />
+            {v.name === "당근" && cuts.length < v.n && <path d={`M${right - 3} ${MID - 3} q8 -6 12 -4 M${right - 2} ${MID} q8 -1 13 1 M${right - 3} ${MID + 3} q6 4 11 4`} fill="none" stroke="#5B9A45" strokeWidth={2} />}
           </g>
           <path d={`M${KNIFE - v.size} 9 V44`} stroke="#E0412E" strokeWidth={0.9} strokeDasharray="2 1.6" />
           <g transform={`translate(${KNIFE} ${-lift})`} stroke="#1B2559" strokeWidth={0.7} strokeLinejoin="round">

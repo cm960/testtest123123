@@ -37,14 +37,25 @@ export function useFrame(on: boolean, fn: (dt: number) => void) {
     if (!on) return;
     let id = 0;
     let was = performance.now();
-    const step = (now: number) => {
-      const dt = Math.min(0.1, (now - was) / 1000);
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, Math.max(0, (now - was) / 1000));
       was = now;
-      latest.current(dt);
+      if (!document.hidden) latest.current(dt);
+    };
+    const step = () => {
+      tick();
       id = requestAnimationFrame(step);
     };
     id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
+    // 화면 갱신 신호가 멈추거나 느린 컴퓨터에서도 게임이 서지 않게 타이머로 이어 간다
+    const spare = window.setInterval(() => {
+      if (performance.now() - was > 45) tick();
+    }, 25);
+    return () => {
+      cancelAnimationFrame(id);
+      window.clearInterval(spare);
+    };
   }, [on]);
 }
 
