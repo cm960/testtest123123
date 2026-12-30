@@ -17,13 +17,11 @@ import { useEffect } from "react";
 
 export const supportsScrollTimeline = () =>
   typeof CSS !== "undefined" && CSS.supports("animation-timeline: view()");
-export const prefersReducedMotion = () =>
-  typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const SELECTOR = ".reveal, .reveal-stagger > *";
 
 export function installRevealFallback(root: ParentNode = document): () => void {
-  if (typeof window === "undefined" || supportsScrollTimeline() || prefersReducedMotion()) return () => {};
+  if (typeof window === "undefined" || supportsScrollTimeline()) return () => {};
   const html = document.documentElement;
   html.dataset.reveal = "observer";
   const io = new IntersectionObserver(

@@ -1,7 +1,5 @@
 .howto::backdrop { background: rgb(27 37 89 / 0.45); }
-@media (prefers-reduced-motion: no-preference) {
-  .howto { animation: howto-in 0.35s cubic-bezier(.2, .9, .3, 1); }
-  .howto::backdrop { animation: howto-dim 0.35s ease-out; }
-}
+.howto { animation: howto-in 0.35s cubic-bezier(.2, .9, .3, 1); }
+.howto::backdrop { animation: howto-dim 0.35s ease-out; }
 @keyframes howto-in { from { opacity: 0; transform: translateY(24px); } }
 @keyframes howto-dim { from { opacity: 0; } }

@@ -334,7 +334,6 @@ export default function Sort({ change, note, done, mem }: StageProps) {
           .crt-burst { animation: crt-burst 1s ease-out .1s both; }
           @keyframes crt-shard { 0% { opacity: 1; transform: translate(0,0) scale(.6); } 100% { opacity: 0; transform: var(--d) scale(1.3) rotate(120deg); } }
           .crt-shard { animation: crt-shard .9s ease-out .2s both; }
-          @media (prefers-reduced-motion: reduce) { .crt-rumble, .crt-crush, .crt-shard, .crt-bang { animation: none; } }
         `}</style>
         <Result tone="bad" title="쨍그랑!" emoji="💥">
           깔려 있던 깨짐주의 상자 {broken.length}개가 깨졌어요.

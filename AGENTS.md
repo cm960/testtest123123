@@ -19,6 +19,12 @@
 - 직업 정보는 확인한 출처에서만, 연봉 같은 숫자는 넣지 않음. 매번 조금씩 달라지는 요소 2개 이상.
 - 완성 전에 Playwright로 퇴근 일지까지 한 번 완주.
 
+### 화면이 모든 기기에서 똑같아야 함 (2026-12-30 사용자 지시, 기준은 사용자의 윈도우 11 PC·크롬)
+- 그림은 전부 이모지 글자인데, 이모지 글꼴(Fluent Emoji, 윈도우 11 모양)을 앱이 직접 실어 보내서(public/fonts/fluent-emoji, src/styles.css의 @font-face) 아이폰·안드로이드·윈도우 10 어디서나 같은 그림이 나와요. 이모지를 그대로 쓰면 되고, 이모지로 그림 파일(data: URL svg)을 만들지 말 것(그 안에선 기기 글꼴이 쓰임).
+- 글꼴에 없는 것: 키캡(1️⃣), 국기(🇰🇷), 피부색 변형(👍🏽). 쓰지 않기. ☑는 일부러 글꼴에서 뺐음(체크박스 글자로 쓰여서 흑백 유지).
+- 애니메이션은 기기의 '동작 줄이기' 설정과 상관없이 항상 켜요. prefers-reduced-motion 분기(CSS·matchMedia)를 새로 넣지 않기. 2026-12-30에 전부 뺐음.
+- 새 글꼴은 Pretendard·Bagel Fat One처럼 웹 글꼴만 쓰고 기기 글꼴에 기대지 않기.
+
 ### 깃허브 규칙
 프롬프트 하나마다 반드시 반영: ① 시작 전 `git pull --rebase` ② 작업 ③ 자기 폴더+AGENTS.md만 `git add` ④ 커밋(메시지 앞에 직업 이름) ⑤ `git pull --rebase` 후 push. 충돌 시 다른 세션 변경을 살리고 자기 폴더만 해결. 푸시 전 `npx tsc --noEmit -p tsconfig.app.json` 통과. 푸시 안 한 채로 답변을 끝내지 않기. 푸시는 `git -c credential.helper='!f(){ echo username=x-access-token; echo password=$GH_TOKEN; }; f' push`, GH_TOKEN은 `source ~/.config/factchat/project.env`.
 
@@ -59,4 +65,5 @@
 - 글쓰기 규칙: 맨 위 '모든 세션 필수' 참고. 2026-12-27 사용자 지시로 기존 직업 글도 전부 이 규칙으로 정리함.
 - 깃허브: cm960/testtest123123 (2026-12-27 확인: 공개, main). 인터넷 주소로 게시하지 않음(2026-12-27 사용자 결정: 깃허브 main 반영만, README에 체험 링크 넣지 않기. goodjob.baze.cloud는 다른 앱의 주소).
 - 수첩 기록은 브라우저의 IndexedDB에 저장하고, 기존 localStorage 기록도 읽어요. 서버 저장·공유·랭킹 없음.
+- 2026-12-30 총괄: 기기마다 이모지 모양이 달라 보인다는 사용자 요청으로 Fluent Emoji 글꼴을 직접 만들어 실음(microsoft/fluentui-emoji의 Color SVG 1,595개 → nanoemoji로 COLRv1 1.5MB + OT-SVG, 도구와 중간 파일은 /tmp에만). 같은 날 prefers-reduced-motion 분기 전부 삭제(styles.css, 직업 css 4개, JournalView·Mines·Drive·Sort·Expenses·reveal.ts). 글꼴에 없는 🧑‍🤝‍🧑는 농부 돌발 카드에서 👥로 바꿈. 소방관 슬라이더 손잡이의 🔧는 data URL 대신 src/games/firefighter/wrench.svg(같은 Fluent 그림).
 - 구조: 직업 정보 src/games/jobs.ts, 하루 진행 src/pages/Play.tsx, 직업별 단계 src/games/<직업>/. 디자인: 하늘색 바탕, 남색 테두리+그림자, 제목 글꼴 Bagel Fat One.

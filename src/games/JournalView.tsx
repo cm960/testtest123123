@@ -12,10 +12,6 @@ function Reveal({ children, className = "" }: { children: ReactNode; className?:
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setOn(true);
-      return;
-    }
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
@@ -259,7 +255,7 @@ export default function JournalView({
                   fit[i] ? "border-[#1B2559] bg-[#1B2559] text-white" : "border-[#1B2559]/30 bg-white"
                 }`}
               >
-                <span aria-hidden>{fit[i] ? "✔" : "○"}</span>
+                <span aria-hidden>{fit[i] ? "✓" : "○"}</span>
                 {f}
               </button>
             ))}

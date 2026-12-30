@@ -55,7 +55,7 @@ function HowTo({ onStart }: { onStart: () => void }) {
   useEffect(() => {
     box.current?.showModal();
   }, []);
-  useTick(!window.matchMedia("(prefers-reduced-motion: reduce)").matches, 50, () => setT((n) => n + 0.5));
+  useTick(true, 50, () => setT((n) => n + 0.5));
   const x = 50 + Math.sin(t * 0.07) * 30;
   return (
     <dialog

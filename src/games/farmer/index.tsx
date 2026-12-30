@@ -55,7 +55,7 @@ const afternoon: EventCard[] = [
     hard: "농사는 기계 고장과의 싸움이기도 해요.",
   },
   {
-    emoji: "🧑‍🤝‍🧑",
+    emoji: "👥",
     title: "일손이 안 와요",
     text: "오기로 한 일꾼 두 명이 안 왔어요. 오늘 딸 열매는 그대로예요.",
     options: [

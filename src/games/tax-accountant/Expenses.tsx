@@ -125,10 +125,6 @@ export default function Expenses({ change, note, done, mem }: StageProps) {
           to { transform: translateX(var(--tax-expense-direction)); opacity: 0; }
         }
         .tax-expense-exit { animation: tax-expense-slide-out 200ms ease-out both; }
-        @media (prefers-reduced-motion: reduce) {
-          .tax-expense-exit { visibility: hidden; animation-duration: 1ms; }
-          .tax-expense-paper { transform: none !important; }
-        }
       `}</style>
       <Callout title="공제 제외">개인 지출 · 거래처 접대 · 일반 승용차 유지비 · 세금계산서나 카드전표가 없는 지출</Callout>
       <Panel className="grid gap-3 overflow-hidden">

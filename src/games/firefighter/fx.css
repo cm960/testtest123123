@@ -27,12 +27,6 @@
 @keyframes ff-tick { 0% { transform: scale(1); } 50% { transform: scale(1.25); color: #E0412E; } 100% { transform: scale(1); } }
 .ff-tick { display: inline-block; animation: ff-tick 0.3s ease-out; }
 
-@media (prefers-reduced-motion: reduce) {
-  .ff-siren > span, .ff-truck, .ff-road, .ff-flash, .ff-quake, .ff-vignette, .ff-grow, .ff-splash, .ff-tick { animation: none; }
-  .ff-siren > span:first-child { background: #E0412E; }
-  .ff-siren > span:last-child { background: #3A7BFF; }
-  .ff-truck { transform: translateX(40vw); }
-}
 
 /* 불 끄기 손동작 */
 @keyframes ff-spray { 0% { opacity: .9; transform: translateX(0) scale(.6); } 100% { opacity: 0; transform: translateX(90px) scale(1.4); } }
@@ -40,6 +34,5 @@
 @keyframes ff-jet { 0% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(80px); } }
 .ff-jet { animation: ff-jet 0.4s ease-out forwards; }
 .ff-range { -webkit-appearance: none; appearance: none; height: 18px; border-radius: 999px; border: 2px solid #1B2559; background: linear-gradient(90deg, #FF7A1A, #FFD54A); }
-.ff-range::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #1B2559; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='18' x='3' font-size='16'>🔧</text></svg>") center/26px no-repeat; box-shadow: 3px 3px 0 #1B2559; cursor: grab; }
+.ff-range::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #1B2559; background: #fff url("./wrench.svg") center/26px no-repeat; box-shadow: 3px 3px 0 #1B2559; cursor: grab; }
 .ff-range::-moz-range-thumb { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #1B2559; background: #fff; box-shadow: 3px 3px 0 #1B2559; cursor: grab; }
-@media (prefers-reduced-motion: reduce) { .ff-spray, .ff-jet { animation: none; } }

@@ -318,7 +318,6 @@ export function WeatherDrive({ weather, dest, change, note, onDone }: { weather:
           @keyframes drv-flash { from { opacity: .9; } to { opacity: 0; } }
           @keyframes drv-wheel { to { transform: rotate(360deg); } }
           .drv-wheel { transform-box: fill-box; transform-origin: center; animation: drv-wheel .5s linear infinite; }
-          @media (prefers-reduced-motion: reduce) { .drv-rainmove, .drv-wheel { animation: none; } }
         `}</style>
       </Panel>
 
