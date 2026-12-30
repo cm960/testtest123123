@@ -65,6 +65,7 @@ export default function Factory({ change, note, done, mem }: StageProps) {
   });
 
   const out = (g.empty + g.full) / LIMIT;
+  const shock = plan.shocks[g.known - 1];
   const okPct = Math.round((1 - out) * 100);
   return (
     <div className="flex flex-col gap-4">
@@ -95,7 +96,7 @@ export default function Factory({ change, note, done, mem }: StageProps) {
       {phase === "run" && (
         <>
           <Board><TimeBar left={LIMIT - g.t} total={LIMIT} /></Board>
-          <Scene ref={view} want={(t) => want(t, plan.shocks[g.known - 1]?.at ?? 0)} version={g.known} limit={LIMIT} />
+          <Scene ref={view} want={(t) => want(t, plan.shocks[g.known - 1]?.at ?? 0)} version={g.known} limit={LIMIT} news={shock && { text: shock.text, up: shock.by > 0 }} />
           <div className="flex min-h-12 items-center justify-between gap-3">
             <p role="status" className="font-semibold">{g.msg || `${Math.min(6, Math.floor(g.t / MONTH) + 1)}번째 달이에요`}</p>
             {g.help > 0 && (

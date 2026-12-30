@@ -17,13 +17,15 @@ const y = (v: number) => 48 - v * 0.46;
  * 주문 그래프와 창고. 끊기지 않게 그래프는 전체를 한 번만 그려 두고,
  * 매 순간에는 paint가 옆으로 밀기만 한다(React를 거치지 않음).
  */
-export function Scene({ ref, want, version, limit, focus }: {
+export function Scene({ ref, want, version, limit, focus, news }: {
   ref: Ref<Painter>;
   want: (t: number) => number;
   /** 주문 예상이 바뀌면 올린다 */
   version: number;
   limit: number;
   focus?: "chart" | "store";
+  /** 주문이 갑자기 바뀐 이유. version이 오를 때마다 그래프 가운데에 떴다가 사라진다 */
+  news?: { text: string; up: boolean };
 }) {
   const wide = (PAST + limit + NEXT) * U;
   const root = useRef<HTMLDivElement>(null);
@@ -84,6 +86,11 @@ export function Scene({ ref, want, version, limit, focus }: {
           <span ref={dot} className="absolute inset-y-0 w-0" style={{ left: `${NOW}%` }}>
             <span className="absolute -left-2 -top-2 size-4 rounded-full border-2 border-[#1B2559] bg-[#F08A24]" />
           </span>
+          {news && (
+            <div key={version} className="ceo-news pointer-events-none absolute inset-0 flex items-center justify-center px-4">
+              <p className={`font-display rounded-2xl border-2 border-[#1B2559] px-4 py-2 text-center text-xl leading-snug shadow-[3px_3px_0_#1B2559] sm:text-2xl ${news.up ? "bg-[#FFC93C]" : "bg-[#FFB3A7]"}`}>{news.text}</p>
+            </div>
+          )}
         </div>
       </div>
       <div className={`rounded-3xl border-2 border-[#1B2559] p-3 transition-colors ${state === "알맞아요" ? "bg-[#E3F7EC]" : "bg-[#FFD9D2]"} ${focus === "store" ? ring : ""}`}>

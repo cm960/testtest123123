@@ -98,7 +98,7 @@ export default function Demo({ onClose, onStart }: { onClose: () => void; onStar
         <button type="button" onClick={onClose} className="min-h-11 rounded-xl px-3 font-semibold underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-[#3A7BFF]">닫기</button>
       </div>
       <p data-scene={k} className="mb-2 flex min-h-18 items-center rounded-2xl bg-[#1B2559] px-4 py-2 font-semibold leading-relaxed text-white sm:min-h-16">{over ? "이제 직접 해 볼 차례예요. 여섯 달 동안 창고를 초록 칸에 지켜 주세요." : scene.text}</p>
-      <Scene ref={view} want={(t) => base(t) + (late ? surprise(t) : 0)} version={late ? 1 : 0} limit={END} focus={over ? undefined : scene.focus} />
+      <Scene ref={view} want={(t) => base(t) + (late ? surprise(t) : 0)} version={late ? 1 : 0} limit={END} focus={over ? undefined : scene.focus} news={late ? { text: "학교 단체 주문이 몰려요", up: true } : undefined} />
       <div ref={hand} className="relative mt-2 rounded-3xl border-2 border-[#1B2559] bg-white px-4 pb-2 pt-2" aria-hidden>
         <div className="flex items-center justify-between text-sm font-semibold">
           <b className="text-base">공장 속도</b>

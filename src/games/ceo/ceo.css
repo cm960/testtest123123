@@ -1,7 +1,16 @@
 .ceo-demo::backdrop { background: rgb(27 37 89 / 0.5); }
 @media (prefers-reduced-motion: no-preference) {
   .ceo-paper { animation: ceo-paper 0.28s ease-out; }
+  .ceo-news { animation: ceo-news 2.8s both; }
   .ceo-stamp { animation: ceo-stamp 0.22s cubic-bezier(.3, 1.4, .5, 1); }
+}
+/* 움직임을 줄인 화면에서는 그래프 아래 글로만 알린다 */
+@media (prefers-reduced-motion: reduce) { .ceo-news { display: none; } }
+@keyframes ceo-news {
+  0% { opacity: 0; transform: scale(1.9) rotate(-5deg); }
+  8% { opacity: 1; transform: scale(0.94) rotate(1deg); }
+  13%, 86% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px); }
 }
 @keyframes ceo-paper { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
 @keyframes ceo-stamp { from { opacity: 0; transform: scale(2.2) rotate(-14deg); } }
