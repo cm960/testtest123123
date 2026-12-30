@@ -7,7 +7,7 @@ import { questions, todayOf, type Bar } from "./data";
 
 type Pupil = { look: number; mood: Mood; und: number; pace: number; since: number };
 const SECONDS = 75; // 40분 수업
-const WRITE = 30; // 쉬지 않고 쓰면 진도를 다 나가는 시간
+const WRITE = 15; // 쉬지 않고 쓰면 진도를 다 나가는 시간(2026-12-30 사용자 요청으로 30→15, 2배 빠르게)
 const HANDS = [20, 48, 76]; // 이 진도에서 한 명씩 손을 든다
 
 function Strip({ bar }: { bar: Bar }) {
