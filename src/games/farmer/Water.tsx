@@ -4,8 +4,8 @@ import { Btn, Callout, Panel, Result } from "../ui";
 import { Guide, TimeBar, todayOf, useTick } from "./Parts";
 
 const N = 12;
-const LIMIT = 40;
-const BAND = 0.09; // 알맞은 수분의 폭
+const LIMIT = 45;
+const BAND = 0.1; // 알맞은 수분의 폭
 
 /** 호스를 꾹 눌러 고랑마다 물 주기. 파란 두 선 사이가 알맞음, 넘치면 뿌리가 썩는다. */
 export default function Water({ change, note, done, mem }: StageProps) {
@@ -13,7 +13,7 @@ export default function Water({ change, note, done, mem }: StageProps) {
   const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
   const [, draw] = useState(0);
   const g = useRef({
-    wet: Array.from({ length: N }, () => 0.08 + Math.random() * 0.3),
+    wet: Array.from({ length: N }, () => 0.25 + Math.random() * 0.25),
     hold: -1,
     t: 0,
     over: Array.from({ length: N }, () => false),
@@ -39,9 +39,9 @@ export default function Water({ change, note, done, mem }: StageProps) {
     g.t += 0.1;
     for (let i = 0; i < N; i++) {
       if (i === g.hold) {
-        g.wet[i] = Math.min(1, g.wet[i] + 0.022);
-        if (g.wet[i] > hi + 0.08) g.over[i] = true;
-      } else g.wet[i] = Math.max(0, g.wet[i] - 0.0012 * day.dry);
+        g.wet[i] = Math.min(1, g.wet[i] + 0.02);
+        if (g.wet[i] > hi + 0.1) g.over[i] = true;
+      } else g.wet[i] = Math.max(0, g.wet[i] - 0.00018 * day.dry);
     }
     if (g.t >= LIMIT) finish();
     draw((n) => n + 1);
@@ -92,7 +92,12 @@ export default function Water({ change, note, done, mem }: StageProps) {
     <div className="flex flex-col gap-3">
       <Guide mem={mem} goal={`파란 선 사이 ${okNow} / ${N}`} />
       <TimeBar left={LIMIT - g.t} total={LIMIT} />
-      <p className="text-sm text-[#1B2559]/70">고랑을 꾹 누르면 물이 들어가요.</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm text-[#1B2559]/70">고랑을 꾹 누르면 물이 들어가요.</p>
+        <Btn onClick={finish} className="px-3 py-1 text-sm">
+          다 줬어요
+        </Btn>
+      </div>
       <div className="grid grid-cols-4 gap-2 rounded-3xl border-2 border-[#1B2559] bg-[#C9A27A] p-3 shadow-[4px_4px_0_#1B2559]">
         {g.wet.map((w, i) => {
           const over = g.over[i];
