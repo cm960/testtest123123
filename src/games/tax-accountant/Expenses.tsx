@@ -1,8 +1,9 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ReceiptText, Undo2 } from "lucide-react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Panel } from "../ui";
 import { formatWon, getTaxCase } from "./data";
+import { cancelNativeTouchMove } from "./touch";
 
 const folders = [
   { id: "exclude", label: "공제 제외", Arrow: ArrowLeft },
@@ -38,6 +39,10 @@ export default function Expenses({ change, note, done, mem }: StageProps) {
   const remaining = receipts.length - sorted;
   const receipt = receipts[sorted];
   const destination = offset === 0 ? null : offset < 0 ? "exclude" : "deduct";
+
+  useEffect(() => {
+    if (paper.current) return cancelNativeTouchMove(paper.current, () => gesture.current?.axis === "x");
+  }, []);
 
   function clearGesture() {
     gesture.current = null;

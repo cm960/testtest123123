@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Panel } from "../ui";
 import { getTaxCase } from "./data";
+import { cancelNativeTouchMove } from "./touch";
 
 const fields = [
   { key: "add", label: "더할 항목", sign: "+" },
@@ -32,7 +33,12 @@ export default function Calculation({ mem, change, note, done }: StageProps) {
   const [drag, setDrag] = useState<{ item: Item; x: number; y: number; slot: Field | null } | null>(null);
   const pointer = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const skipClick = useRef(false);
+  const cards = useRef<HTMLDivElement>(null);
   const ready = Boolean(placed.add && placed.subtract);
+
+  useEffect(() => {
+    if (cards.current) return cancelNativeTouchMove(cards.current, () => Boolean(pointer.current?.moved));
+  }, []);
 
   function place(key: Field, item: Item | null) {
     setPlaced((current) => ({ ...current, [key]: item }));
@@ -127,7 +133,7 @@ export default function Calculation({ mem, change, note, done }: StageProps) {
             );
           })}
         </div>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="계산 항목 카드">
+        <div ref={cards} className="grid grid-cols-2 gap-2" role="group" aria-label="계산 항목 카드">
           {options.map((item) => {
             const inFormula = placed.add === item || placed.subtract === item;
             return (
