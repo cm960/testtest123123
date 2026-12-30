@@ -14,10 +14,12 @@ export type Journal = {
 
 const KEY = "job-shift-journals";
 const JOURNALS = "journals";
-type All = Record<string, { best: Journal; last: Journal }>;
+const FALLBACK_PREFIX = `${KEY}:fallback:`;
+type Saved = { best: Journal; last: Journal };
+type All = Record<string, Saved>;
 
 const empty: All = {};
-let cache = readLegacy();
+let cache = readLocal().all;
 let unsaved = empty;
 let refreshId = 0;
 const listeners = new Set<() => void>();
@@ -31,14 +33,33 @@ function openUpdates() {
   }
 }
 
-function readLegacy(): All {
+function readLocalValue<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : empty;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    return empty;
+    return null;
   }
+}
+
+function readLocal(jobId?: string) {
+  const legacy = readLocalValue<All>(KEY);
+  let all = legacy && typeof legacy === "object" && !Array.isArray(legacy) ? legacy : empty;
+  const superseded: string[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(FALLBACK_PREFIX)) continue;
+      const saved = readLocalValue<Saved>(key);
+      if (!saved?.best || typeof saved.last?.jobId !== "string") continue;
+      const id = saved.last.jobId;
+      all = mergeJournals(all, { [id]: saved });
+      if (id === jobId) superseded.push(key);
+    }
+  } catch {
+    // Browser storage can be unavailable.
+  }
+  return { all, superseded };
 }
 
 function publish(next: All) {
@@ -55,9 +76,9 @@ function updateJournal(all: All, journal: Journal) {
   return { next, isBest };
 }
 
-function mergeLegacy(current: All, legacy: All): All {
+function mergeJournals(current: All, incoming: All): All {
   let merged = current;
-  for (const [id, entry] of Object.entries(legacy)) {
+  for (const [id, entry] of Object.entries(incoming)) {
     if (!entry?.best || !entry.last) continue;
     const saved = current[id];
     const best = !saved || entry.best.score > saved.best.score ? entry.best : saved.best;
@@ -88,8 +109,8 @@ async function withJournals<T>(
       transaction.onabort = () => reject(transaction.error);
       const current = journals.get(KEY);
       current.onsuccess = () => {
-        const legacy = mergeLegacy(readLegacy(), unsaved);
-        result = use(mergeLegacy(current.result ?? empty, legacy), journals);
+        const local = mergeJournals(readLocal().all, unsaved);
+        result = use(mergeJournals(current.result ?? empty, local), journals);
       };
     });
   } finally {
@@ -103,7 +124,7 @@ async function refreshJournals() {
   try {
     next = await withJournals("readonly", (current) => current);
   } catch {
-    next = mergeLegacy(cache, readLegacy());
+    next = mergeJournals(cache, readLocal().all);
   }
   if (id === refreshId) publish(next);
 }
@@ -119,23 +140,20 @@ export async function saveJournal(j: Journal): Promise<boolean> {
       return saved.isBest;
     });
   } catch {
-    const save = () => {
-      const saved = updateJournal(mergeLegacy(cache, readLegacy()), j);
-      try {
-        localStorage.setItem(KEY, JSON.stringify(saved.next));
-      } catch {
-        // Keep the journal available for this page if browser storage is blocked.
-        unsaved = updateJournal(unsaved, j).next;
-      }
-      refreshId += 1;
-      publish(saved.next);
-      return saved.isBest;
-    };
+    const { all, superseded } = readLocal(j.jobId);
+    const saved = updateJournal(mergeJournals(cache, all), j);
     try {
-      return navigator.locks ? await navigator.locks.request(KEY, save) : save();
+      // Separate slots prevent concurrent tabs from overwriting each other.
+      const id = crypto.getRandomValues(new Uint32Array(4)).join("-");
+      localStorage.setItem(FALLBACK_PREFIX + id, JSON.stringify(saved.next[j.jobId]));
+      for (const key of superseded) localStorage.removeItem(key);
     } catch {
-      return save();
+      // Keep the journal available for this page if browser storage is blocked.
+      unsaved = updateJournal(unsaved, j).next;
     }
+    refreshId += 1;
+    publish(saved.next);
+    return saved.isBest;
   }
   updates?.postMessage(null);
   await refreshJournals();
@@ -146,7 +164,7 @@ updates?.addEventListener("message", () => void refreshJournals());
 if (typeof window !== "undefined") {
   window.addEventListener("focus", () => void refreshJournals());
   window.addEventListener("storage", (event) => {
-    if (event.key === KEY || event.key === null) void refreshJournals();
+    if (event.key === null || event.key === KEY || event.key.startsWith(FALLBACK_PREFIX)) void refreshJournals();
   });
 }
 
