@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ReceiptText, Undo2 } from "lucide-react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Callout, Panel, Result } from "../ui";
 import { formatWon, getTaxCase } from "./data";
-import { cancelNativeTouchMove } from "./touch";
+import { cancelNativeTouchMove } from "../touch";
 
 const folders = [
   { id: "exclude", label: "공제 제외", Arrow: ArrowLeft },

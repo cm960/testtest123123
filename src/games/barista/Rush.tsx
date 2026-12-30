@@ -8,6 +8,7 @@ export type Base = "water" | "milk" | "soy";
 export type Syrup = "none" | "vanilla" | "choco" | "caramel";
 export type Build = { temp: "hot" | "ice"; decaf: boolean; shots: 1 | 2; base: Base; syrup: Syrup; pumps: number };
 export type Ticket = Build & { id: number; drink: string; guest: string; ask: string[]; at: number; allergy: boolean };
+type ServeResult = { tone: "good" | "info" | "bad"; title: string; text: string };
 
 const TOTAL = 8;
 const PATIENCE = 62_000;
@@ -124,7 +125,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   const [served, setServed] = useState(0);
   const [manual, setManual] = useState(false);
   const [lost, setLost] = useState(0);
-  const [last, setLast] = useState<{ ok: boolean; text: string } | null>(null);
+  const [last, setLast] = useState<ServeResult | null>(null);
   const [now, setNow] = useState(Date.now());
   const madeRef = useRef(2);
   const queueRef = useRef(queue);
@@ -179,17 +180,20 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
     change({ hp: -3, stress: 1 });
     if (q.spilled) change({ hp: -2 });
     if (!m.length) {
-      const extra = q.badShots ? " 샷이 조금 아쉬웠지만요." : q.spilled ? " 넘친 건 닦았어요." : "";
-      change({ perf: 5 - 2 * q.badShots - (q.spilled ? 1 : 0) });
-      setLast({ ok: true, text: `${ticket.drink} 완벽해요! 손님이 웃으며 받아 갔어요.${extra}` });
+      const fillIssue = q.spilled ? "음료가 넘쳤어요" : q.fill === "low" ? "양이 적어요" : q.fill === "high" ? "양이 많아요" : "";
+      const issues = [q.badShots > 0 ? "샷 추출이 어긋났어요" : "", fillIssue].filter(Boolean).join(" · ");
+      change({ perf: 5 - 2 * q.badShots - Number(q.fill !== "target") });
+      setLast(issues
+        ? { tone: "info", title: "제조 품질이 아쉬워요", text: issues }
+        : { tone: "good", title: "완벽한 한 잔!", text: `${ticket.drink}를 내보냈어요.` });
     } else if (allergyMiss) {
       change({ perf: -10, stress: 8 });
       note("bad", "우유 알레르기가 있는 손님에게 우유를 넣을 뻔했어요. 다행히 손님이 마시기 전에 알아챘어요.");
-      setLast({ ok: false, text: "손님: 이거 우유 들어갔죠? 저 알레르기 있다고 했는데요! 다시 만들어 드렸어요." });
+      setLast({ tone: "bad", title: "주문과 달라요", text: "손님: 이거 우유 들어갔죠? 저 알레르기 있다고 했는데요! 다시 만들어 드렸어요." });
     } else {
       change({ perf: -4 * m.length });
       note("bad", m[0]);
-      setLast({ ok: false, text: `손님이 고개를 갸웃해요. ${m.join(", ")}.` });
+      setLast({ tone: "bad", title: "주문과 달라요", text: `손님이 고개를 갸웃해요. ${m.join(", ")}.` });
     }
     setServed((s) => s + 1);
     setQueue((q) => q.filter((x) => x.id !== ticket.id));
@@ -267,7 +271,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
 
       {ticket && <Bar key={ticket.id} ticket={ticket} onServe={serve} />}
       {last && (
-        <Result key={served} tone={last.ok ? "good" : "bad"} title={last.ok ? "완벽한 한 잔!" : "주문과 달라요"}>
+        <Result key={served} tone={last.tone} title={last.title}>
           {last.text}
         </Result>
       )}

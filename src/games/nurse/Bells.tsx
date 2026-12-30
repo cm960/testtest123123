@@ -79,10 +79,11 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
     if (phase !== "run") return;
     const dt = 0.1;
     const timer = window.setInterval(() => {
-      g.t += dt;
+      g.t = Math.round((g.t + dt) * 10) / 10;
+      const outOfTime = g.t >= SECONDS;
       if (g.at >= 0) {
         g.care -= dt;
-        if (g.care <= 0) {
+        if (g.care <= 0 || outOfTime) {
           // 급한 벨을 듣고도 급하지 않은 일을 끝냈다면 급한 곳은 놓친다
           if (!g.rooms[g.at]!.urgent) loseUrgent(3);
           g.rooms[g.at] = null;
@@ -93,12 +94,14 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
       g.rooms.forEach((r, i) => {
         if (!r || i === g.at) return;
         r.left -= dt;
-        if (r.left > 0) return;
+        if (r.left > 0 && !outOfTime) return;
         if (r.urgent) g.lateUrgent++;
         else g.lateCalm++;
         setMsg(r.urgent ? `${i + 1}호실은 동료가 달려갔어요` : `${i + 1}호실 환자가 기다리다 벨을 껐어요`);
         g.rooms[i] = null;
       });
+      if (outOfTime) return finish();
+
       g.spawn -= dt;
       const free = shuffle(g.rooms.map((r, i) => (r ? -1 : i)).filter((i) => i >= 0));
       if (g.spawn <= 0 && free.length && g.t < SECONDS - 5) {
@@ -115,8 +118,7 @@ export default function Bells({ stats, change, note, done, mem }: StageProps) {
         g.n++;
         g.spawn = day.every;
       }
-      if (g.t >= SECONDS && g.at < 0 && g.rooms.every((r) => !r)) finish();
-      else draw((n) => n + 1);
+      draw((n) => n + 1);
     }, 100);
     return () => window.clearInterval(timer);
   });

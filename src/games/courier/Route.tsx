@@ -33,14 +33,14 @@ export default function Route({ change, note, done, mem }: StageProps) {
   const day = useMemo(() => dayOf(mem), [mem]);
   const stops = day.stops;
   const roads = useMemo(() => roadsOf(mem, stops), [mem, stops]);
-  const bestPlan = useMemo(() => bestRoute(roads, stops), [roads, stops]);
-  const best = bestPlan.min;
   const fresh = stops.find((s) => s.kind === "fresh")!;
   const late = stops.find((s) => s.kind === "late")!;
   const iceBudget = useMemo(
     () => dist(roads, depot)[fresh.y][fresh.x] + ICE_EXTRA,
     [roads, fresh],
   );
+  const bestPlan = useMemo(() => bestRoute(roads, stops, iceBudget), [roads, stops, iceBudget]);
+  const best = bestPlan.min;
   const [phase, setPhase] = useState<"run" | "end">("run");
   const [, draw] = useState(0);
   const g = useRef({
@@ -116,19 +116,14 @@ export default function Route({ change, note, done, mem }: StageProps) {
     mem.routeKm = g.blocks * 0.5;
     mem.freshMelted = g.melted;
     const extra = g.min - best;
-    change({ hp: -2 });
-    if (melted) {
-      change({ perf: -6 });
-      note("bad", "신선식품이 가는 길에 녹았어요.");
-    }
+    const routePerf = extra <= 0 ? 8 : extra <= 8 ? 4 : -Math.min(8, Math.round(extra / 2));
+    change({ hp: -2, perf: routePerf - (g.melted ? 6 : 0), stress: extra > 8 ? 3 : 0 });
+    if (g.melted) note("bad", "신선식품이 가는 길에 녹았어요.");
     if (extra <= 0) {
-      change({ perf: 8 });
-      note("good", "가장 빠른 길로 돌았어요.");
+      if (!g.melted) note("good", "가장 빠른 길로 돌았어요.");
     } else if (extra <= 8) {
-      change({ perf: 4 });
-      if (!melted) note("good", "꽤 빠른 길로 돌았어요.");
+      if (!g.melted) note("good", "꽤 빠른 길로 돌았어요.");
     } else {
-      change({ perf: -Math.min(8, Math.round(extra / 2)), stress: 3 });
       note("bad", `가장 빠른 길보다 ${extra}분 더 걸렸어요.`);
     }
   };
@@ -175,6 +170,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
   };
 
   useEffect(() => {
+    if (phase !== "run") return;
     const onKey = (e: KeyboardEvent) => {
       const map: Record<string, Dir> = {
         ArrowUp: "up",
@@ -358,7 +354,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
             <span>🔒 마지막에</span>
             {phase === "end" && (
               <span className="font-bold text-[#1E8E55]">
-                초록 점선 = 가장 빠른 길
+                초록 점선 = 신선식품을 지키는 가장 빠른 길
               </span>
             )}
           </div>
@@ -390,7 +386,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
               tone={
                 ok && extra <= 8 ? "good" : ok || extra <= 8 ? "info" : "bad"
               }
-              title={`${extra <= 0 ? "가장 빠른 길로 돌았어요" : `가장 빠른 길보다 ${extra}분 더`}${melted ? " · 신선식품 녹음" : ""}`}
+              title={melted ? "신선식품이 녹았어요" : extra <= 0 ? "가장 빠른 길로 돌았어요" : `가장 빠른 길보다 ${extra}분 더`}
               emoji="🗺️"
             >
               내 길 {g.min}분 · {km(g.blocks)}km / 가장 빠른 길 {best}분

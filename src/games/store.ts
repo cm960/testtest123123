@@ -15,41 +15,70 @@ export type Journal = {
 const KEY = "job-shift-journals";
 type All = Record<string, { best: Journal; last: Journal }>;
 
-let cache: All | null = null;
+const empty: All = {};
+let cache = empty;
+let stored: string | null | undefined;
 const listeners = new Set<() => void>();
 
 function read(): All {
-  if (cache) return cache;
+  let raw: string | null;
   try {
-    cache = JSON.parse(localStorage.getItem(KEY) || "{}");
+    raw = localStorage.getItem(KEY);
   } catch {
-    cache = {};
+    return cache;
   }
-  return cache!;
+  if (raw === stored) return cache;
+
+  stored = raw;
+  try {
+    const parsed = raw ? JSON.parse(raw) : null;
+    cache = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : empty;
+  } catch {
+    cache = empty;
+  }
+  return cache;
 }
 
 /** 저장하고, 최고 기록이 바뀌었으면 true */
-export function saveJournal(j: Journal): boolean {
-  const cur = read();
-  const prev = cur[j.jobId];
-  const isBest = !prev || j.score > prev.best.score;
-  cache = { ...cur, [j.jobId]: { best: isBest ? j : prev.best, last: j } };
+export async function saveJournal(j: Journal): Promise<boolean> {
+  const save = () => {
+    const cur = read();
+    const best = cur[j.jobId]?.best;
+    const isBest = !best || j.score > best.score;
+    cache = { ...cur, [j.jobId]: { best: isBest ? j : best, last: j } };
+    try {
+      const raw = JSON.stringify(cache);
+      localStorage.setItem(KEY, raw);
+      stored = raw;
+    } catch {}
+    return isBest;
+  };
+
+  // 다른 탭과 동시에 퇴근해도 읽기와 쓰기가 한 번에 진행된다.
+  let isBest: boolean;
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
-  } catch {}
-  listeners.forEach((l) => l());
+    isBest = await (navigator.locks ? navigator.locks.request(KEY, save) : save());
+  } catch {
+    isBest = save();
+  }
+  listeners.forEach((listener) => listener());
   return isBest;
 }
 
+function subscribe(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) listener();
+  };
+  listeners.add(listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
 export function useJournals(): All {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    read,
-    () => ({}),
-  );
+  return useSyncExternalStore(subscribe, read, () => empty);
 }
 
 /** 점수는 성과 그대로. 체력이 40 아래로 떨어진 만큼, 스트레스가 60을 넘은 만큼 절반씩만 깎인다. */

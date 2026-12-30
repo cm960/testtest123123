@@ -64,65 +64,49 @@ export function dist(r: Roads, from: P): number[][] {
   return d;
 }
 
-function perms<T>(a: T[]): T[][] {
-  if (a.length <= 1) return [a];
-  return a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
-}
+type RouteStep = { point: P; delivered: number; previous: RouteStep | null };
 
-/** from에서 to까지 가장 빠른 길의 네거리 목록(from 제외) */
-export function shortestPath(r: Roads, from: P, to: P): P[] {
-  const d = dist(r, from);
-  // 도착점에서 거꾸로: 바로 앞 네거리는 거리가 정확히 한 칸 비용만큼 작다
-  const path: P[] = [];
-  let cur = to;
-  let guard = 0;
-  while ((cur.x !== from.x || cur.y !== from.y) && guard++ < 200) {
-    path.unshift(cur);
-    let prev: P | null = null;
-    for (const v of Object.values(DIRS)) {
-      const a = { x: cur.x - v.x, y: cur.y - v.y };
-      if (a.x < 0 || a.x >= COLS || a.y < 0 || a.y >= ROWS) continue;
-      const m = tryMove(r, a, cur);
-      if (m.ok && d[a.y][a.x] + m.min === d[cur.y][cur.x]) {
-        prev = a;
-        break;
+/** 실제로 지나가는 집에 배송하며 신선식품을 녹이지 않는 최단 경로 */
+export function bestRoute(r: Roads, stops: Spot[], iceBudget: number): { min: number; path: P[] } {
+  const cell = (p: P) => p.y * COLS + p.x;
+  const stopAt = Array<number>(ROWS * COLS).fill(0);
+  stops.forEach((s, i) => { stopAt[cell(s)] = 1 << i; });
+  const fresh = 1 << stops.findIndex((s) => s.kind === "fresh");
+  const late = 1 << stops.findIndex((s) => s.kind === "late");
+  const all = (1 << stops.length) - 1;
+  const index = (p: P, delivered: number) => delivered * ROWS * COLS + cell(p);
+  const times = Array<number>((all + 1) * ROWS * COLS).fill(Infinity);
+  times[index(depot, 0)] = 0;
+  // 이동 시간이 정수여서 걸린 분별로 모아 빠른 경로부터 탐색한다.
+  const pending: RouteStep[][] = [[{ point: depot, delivered: 0, previous: null }]];
+  for (let min = 0; min < pending.length; min++) {
+    const queue = pending[min];
+    if (!queue) continue;
+    for (const step of queue) {
+      if (times[index(step.point, step.delivered)] !== min) continue;
+      if (step.delivered === all) {
+        const path: P[] = [];
+        for (let cur: RouteStep | null = step; cur; cur = cur.previous) path.push(cur.point);
+        return { min, path: path.reverse() };
+      }
+      for (const v of Object.values(DIRS)) {
+        const point = { x: step.point.x + v.x, y: step.point.y + v.y };
+        const move = tryMove(r, step.point, point);
+        if (!move.ok) continue;
+        const nextMin = min + move.min;
+        if (!(step.delivered & fresh) && nextMin >= iceBudget) continue;
+        const stop = stopAt[cell(point)];
+        const delivered = stop === late && (step.delivered | late) !== all
+          ? step.delivered
+          : step.delivered | stop;
+        const next = index(point, delivered);
+        if (nextMin >= times[next]) continue;
+        times[next] = nextMin;
+        (pending[nextMin] ??= []).push({ point, delivered, previous: step });
       }
     }
-    if (!prev) break;
-    cur = prev;
   }
-  return path;
-}
-
-/** 신선식품 먼저, 2시 집 마지막으로 가장 빨리 도는 길 */
-export function bestRoute(r: Roads, stops: Spot[]): { min: number; order: Spot[]; path: P[] } {
-  const fresh = stops.find((s) => s.kind === "fresh")!;
-  const late = stops.find((s) => s.kind === "late")!;
-  const mid = stops.filter((s) => s !== fresh && s !== late);
-  const table = new Map<Spot | typeof depot, number[][]>();
-  for (const s of [depot, fresh, ...mid]) table.set(s, dist(r, s));
-  let best = Infinity;
-  let bestOrder: Spot[] = [];
-  for (const p of perms(mid)) {
-    const order = [fresh, ...p, late];
-    let at: P = depot;
-    let sum = 0;
-    for (const s of order) {
-      sum += table.get(at)![s.y][s.x];
-      at = s;
-    }
-    if (sum < best) {
-      best = sum;
-      bestOrder = order;
-    }
-  }
-  const path: P[] = [depot];
-  let at: P = depot;
-  for (const s of bestOrder) {
-    path.push(...shortestPath(r, at, s));
-    at = s;
-  }
-  return { min: best, order: bestOrder, path };
+  return { min: Infinity, path: [depot] };
 }
 
 /** 공사·일방통행·어린이보호구역을 무작위로 놓되, 모든 집끼리 오갈 수 있게 */

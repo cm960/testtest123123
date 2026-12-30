@@ -88,8 +88,9 @@ export function getTaxSummary(mem: DayMemory, filed: Filed) {
   return { gross, purchase, outputVat, inputVat, due: outputVat - inputVat };
 }
 
-/** 옮겨 적다가 이웃한 두 숫자가 바뀌거나 0이 하나 빠진 금액 */
+/** 옮겨 적다가 숫자가 바뀌거나 한 자리가 빠진 금액 */
 export function mistype(amount: number) {
+  if (amount === 0) return 1;
   const digits = String(amount);
   for (let i = 0; i < digits.length - 1; i++) {
     if (digits[i] === digits[i + 1] || (i === 0 && digits[1] === "0")) continue;

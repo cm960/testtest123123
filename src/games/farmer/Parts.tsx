@@ -53,8 +53,11 @@ export function TimeBar({ left, total }: { left: number; total: number }) {
 }
 
 /** 토마토 열매. r=익은 정도 0~1.2 */
+export const ORANGE_RIPENESS = 0.35;
+export const RED_RIPENESS = 0.6;
+
 export function Tomato({ r, size = 22 }: { r: number; size?: number }) {
-  const c = r < 0.35 ? "#8CC26B" : r < 0.6 ? "#F2B84B" : r < 0.88 ? "#E5473A" : r < 1 ? "#B4352C" : "#7A2A25";
+  const c = r < ORANGE_RIPENESS ? "#8CC26B" : r < RED_RIPENESS ? "#F2B84B" : r < 0.88 ? "#E5473A" : r < 1 ? "#B4352C" : "#7A2A25";
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
       <circle cx="12" cy="13.5" r="9.5" fill={c} stroke="#1B2559" strokeWidth="1.6" />

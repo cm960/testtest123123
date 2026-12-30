@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Callout, Result } from "../ui";
+import { cancelNativeTouchMove } from "../touch";
 import { Guide, TimeBar, todayOf, useFrame } from "./Parts";
 
 type Zone = "top" | "low" | "bin";
@@ -41,6 +42,11 @@ export default function Fridge({ change, note, done, mem }: StageProps) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [, draw] = useState(0);
   const g = useRef({ left: LIMIT, sx: 0, sy: 0, moved: false }).current;
+  const stage = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (stage.current) return cancelNativeTouchMove(stage.current, () => g.moved);
+  }, [g]);
 
   const wrong = foods.filter((f) => put[f.name] !== f.zone);
   const finish = () => {
@@ -102,6 +108,7 @@ export default function Fridge({ change, note, done, mem }: StageProps) {
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={() => {
+        g.moved = false;
         setDrag(null);
         setHeld(null);
       }}
@@ -125,7 +132,7 @@ export default function Fridge({ change, note, done, mem }: StageProps) {
 
   const left = foods.filter((f) => !put[f.name]);
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={stage} className="flex flex-col gap-4">
       <Guide mem={mem} goal="음식을 알맞은 칸에 넣고, 못 쓰는 건 버려요." />
       {phase === "ready" ? (
         <Btn tone="primary" className="self-end" onClick={() => setPhase("run")}>냉장고 열기</Btn>

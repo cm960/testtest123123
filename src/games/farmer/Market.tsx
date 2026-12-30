@@ -15,7 +15,7 @@ const BOXES: { id: Box; name: string; rule: string }[] = [
 /** 딴 열매를 하나씩 보고 상자에 나누기. 흠집은 크기와 상관없이 가공용. */
 export default function Market({ change, note, done, mem }: StageProps) {
   const day = todayOf(mem);
-  const total = Math.max(6, Math.min(12, Number(mem.harvest ?? 10)));
+  const total = Math.min(12, Number(mem.harvest ?? 10));
   const items = useMemo<Item[]>(
     () =>
       Array.from({ length: total }, () => {
@@ -37,14 +37,15 @@ export default function Market({ change, note, done, mem }: StageProps) {
     const right = l.filter(Boolean).length;
     const wrong = l.length - right;
     const unsorted = total - l.length;
-    change({ perf: right >= total - 1 ? 13 : wrong + unsorted <= 3 ? 4 : -6, hp: -3, stress: wrong + unsorted > 3 ? 5 : 1 });
-    if (right >= total - 1) note("good", "선별을 거의 틀리지 않았어요.");
+    const good = right >= Math.max(1, total - 1);
+    change({ perf: good ? 13 : right > 0 && wrong + unsorted <= 3 ? 4 : -6, hp: -3, stress: wrong + unsorted > 3 ? 5 : 1 });
+    if (good) note("good", "선별을 거의 틀리지 않았어요.");
     if (wrong >= 3) note("bad", `선별 ${wrong}개가 상자를 잘못 갔어요.`);
     if (unsorted >= 3) note("bad", `열매 ${unsorted}개를 시간 안에 못 담았어요.`);
     note("hard", "저녁까지 상자를 채워 경매장에 보냈어요.");
   };
 
-  useTick(phase === "run", 100, () => {
+  useTick(total > 0 && phase === "run", 100, () => {
     t.current += 0.1;
     if (t.current >= LIMIT) finish(log);
     draw((n) => n + 1);
@@ -60,12 +61,13 @@ export default function Market({ change, note, done, mem }: StageProps) {
     else setI(i + 1);
   };
 
-  if (phase === "end") {
+  if (total === 0 || phase === "end") {
     const right = log.filter(Boolean).length;
+    const tone = right >= Math.max(1, total - 1) ? "good" : right >= Math.max(1, total - 3) || total === 0 ? "info" : "bad";
     return (
       <div className="flex flex-col gap-4">
-        <Result tone={right >= total - 1 ? "good" : right >= total - 3 ? "info" : "bad"} title={`바르게 담음 ${right} / ${total}`} emoji="📦" />
-        <Callout title="실제로는">등급이 섞이면 상자 전체가 낮은 값을 받아요.</Callout>
+        <Result tone={tone} title={total === 0 ? "선별할 열매가 없어요" : `바르게 담음 ${right} / ${total}`} emoji="📦" />
+        {total > 0 && <Callout title="실제로는">등급이 섞이면 상자 전체가 낮은 값을 받아요.</Callout>}
         <Btn tone="primary" onClick={done} className="self-end">
           퇴근
         </Btn>

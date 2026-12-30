@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as PE } from "react";
+import { cancelNativeTouchMove } from "../touch";
 
 export type Method = "cover" | "hold" | "tap" | "turn";
 
@@ -52,7 +53,12 @@ function Cover({ target, onProgress, onDone }: { target: string; onProgress: (p:
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [drag, setDrag] = useState(false);
   const [covered, setCovered] = useState(false);
+  const dragRef = useRef(false);
   const doneRef = useRef(false);
+
+  useEffect(() => {
+    if (ref.current) return cancelNativeTouchMove(ref.current, () => dragRef.current);
+  }, []);
 
   const overPan = (x: number, y: number) => {
     const r = panRef.current?.getBoundingClientRect();
@@ -64,23 +70,29 @@ function Cover({ target, onProgress, onDone }: { target: string; onProgress: (p:
     setPos({ x: e.clientX - r.left, y: e.clientY - r.top });
     onProgress(overPan(e.clientX, e.clientY) ? 0.7 : 0.15);
   };
+  const cover = () => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    dragRef.current = false;
+    setDrag(false);
+    setCovered(true);
+    onProgress(1);
+    window.setTimeout(onDone, 500);
+  };
+  const cancel = () => {
+    if (!drag || doneRef.current) return;
+    dragRef.current = false;
+    setDrag(false);
+    setPos(null);
+    onProgress(0);
+  };
   const up = (e: PE) => {
     if (!drag) return;
-    setDrag(false);
-    if (overPan(e.clientX, e.clientY)) {
-      setCovered(true);
-      onProgress(1);
-      if (!doneRef.current) {
-        doneRef.current = true;
-        window.setTimeout(onDone, 500);
-      }
-    } else {
-      setPos(null);
-      onProgress(0);
-    }
+    if (overPan(e.clientX, e.clientY)) cover();
+    else cancel();
   };
   return (
-    <div ref={ref} className={`${box} h-56 touch-none`} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div ref={ref} className={`${box} h-56 touch-none`} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
       <p className={hint}>{covered ? "덮었어요! 공기가 막혔어요" : "담요를 끌어서 🍳 냄비 위에 놓아요"}</p>
       <div ref={panRef} className="absolute top-1/2 right-8 grid size-24 -translate-y-1/2 place-items-center rounded-full border-4 border-dashed border-[#1B2559]/30">
         {covered ? <Blanket size={84} /> : <span className="text-5xl" aria-hidden>{target}</span>}
@@ -88,10 +100,14 @@ function Cover({ target, onProgress, onDone }: { target: string; onProgress: (p:
       {!covered && (
         <button
           type="button"
-          aria-label="담요. 끌어서 냄비 위에 놓기"
+          aria-label="담요로 냄비 덮기"
           onPointerDown={(e) => {
             (e.currentTarget.parentElement as HTMLElement).setPointerCapture?.(e.pointerId);
+            dragRef.current = true;
             setDrag(true);
+          }}
+          onClick={(e) => {
+            if (e.detail === 0) cover();
           }}
           className={`absolute grid size-24 place-items-center rounded-2xl transition-transform ${drag ? "scale-110 cursor-grabbing" : "cursor-grab"}`}
           style={pos ? { left: pos.x - 48, top: pos.y - 48 } : { left: 16, top: "50%", translate: "0 -50%" }}
@@ -135,8 +151,15 @@ function Hold({ onProgress, onDone }: { onProgress: (p: number) => void; onDone:
           onPointerUp={() => setDown(false)}
           onPointerLeave={() => setDown(false)}
           onPointerCancel={() => setDown(false)}
-          onKeyDown={(e) => e.key === " " && setDown(true)}
-          onKeyUp={(e) => e.key === " " && setDown(false)}
+          onKeyDown={(e) => {
+            if (e.key !== " " && e.key !== "Enter") return;
+            e.preventDefault();
+            setDown(true);
+          }}
+          onKeyUp={(e) => {
+            if (e.key === " " || e.key === "Enter") setDown(false);
+          }}
+          onBlur={() => setDown(false)}
           className={`grid size-28 place-items-center rounded-full border-4 border-[#1B2559] bg-[#E0412E] text-6xl shadow-[5px_5px_0_#1B2559] transition-transform ${down ? "translate-y-1 scale-95 shadow-[1px_1px_0_#1B2559]" : ""}`}
         >
           🧯
@@ -206,6 +229,9 @@ function Turn({ onProgress, onDone }: { onProgress: (p: number) => void; onDone:
   const [total, setTotal] = useState(0);
   const lastRef = useRef<number | null>(null);
   const doneRef = useRef(false);
+  useEffect(() => {
+    if (ref.current) return cancelNativeTouchMove(ref.current, () => lastRef.current !== null);
+  }, []);
   const angleAt = (e: PE) => {
     const r = ref.current!.getBoundingClientRect();
     return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
@@ -227,7 +253,6 @@ function Turn({ onProgress, onDone }: { onProgress: (p: number) => void; onDone:
     onProgress(next / TURN_DEG);
     if (next >= TURN_DEG && !doneRef.current) {
       doneRef.current = true;
-      lastRef.current = null;
       window.setTimeout(onDone, 300);
     }
   };
@@ -247,6 +272,7 @@ function Turn({ onProgress, onDone }: { onProgress: (p: number) => void; onDone:
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key !== "ArrowRight" && e.key !== "ArrowUp") return;
+            e.preventDefault();
             const next = Math.min(TURN_DEG, total + 45);
             setTotal(next);
             onProgress(next / TURN_DEG);

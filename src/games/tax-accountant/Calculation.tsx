@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Panel } from "../ui";
 import { getTaxCase } from "./data";
-import { cancelNativeTouchMove } from "./touch";
+import { cancelNativeTouchMove } from "../touch";
 
 const fields = [
   { key: "add", label: "더할 항목", sign: "+" },
@@ -19,7 +19,7 @@ function slotAt(x: number, y: number) {
   return key === "add" || key === "subtract" ? key : null;
 }
 
-export default function Calculation({ mem, change, note, done }: StageProps) {
+export default function Calculation({ mem, onSubmit }: Pick<StageProps, "mem"> & { onSubmit: (correct: boolean) => void }) {
   const { channel } = getTaxCase(mem);
   const labels: Record<Item, string> = {
     outputVat: "매출세액",
@@ -83,11 +83,7 @@ export default function Calculation({ mem, change, note, done }: StageProps) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready) return;
-    const correct = placed.add === "outputVat" && placed.subtract === "inputVat";
-    change({ perf: correct ? 6 : -4, hp: -3, stress: correct ? -2 : 5 });
-    if (correct) note("good", "납부세액에 필요한 항목을 골랐어요.");
-    else note("bad", "납부세액 계산 항목을 잘못 골랐어요.");
-    done();
+    onSubmit(placed.add === "outputVat" && placed.subtract === "inputVat");
   }
 
   return (

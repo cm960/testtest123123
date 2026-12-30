@@ -39,43 +39,46 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
   const [right, setRight] = useState(0);
   const [carRight, setCarRight] = useState(0);
   const [carTotal, setCarTotal] = useState(0);
-  const unsent = useRef(0);
+  const [carLate, setCarLate] = useState(0);
   const [miss, setMiss] = useState<Call[]>([]);
+  const mapRef = useRef<HTMLDivElement>(null);
   const t = useRef(0);
   const [, draw] = useState(0);
 
-  const advance = (r: number, cr: number, ct: number, m: Call[]) => {
+  const advance = (r: number, cr: number, m: Call[], late = carLate) => {
     t.current = 0;
-    if (i + 1 >= calls.length) finish(r, cr, ct, m);
+    if (i + 1 >= calls.length) finish(r, cr, m, late);
     else {
       setI(i + 1);
       setPhase("code");
     }
   };
-  const finish = (r: number, cr: number, ct: number, m: Call[]) => {
+  const finish = (r: number, cr: number, m: Call[], late: number) => {
     setPhase("end");
-    const bad = calls.length - r + (ct - cr);
+    const bad = calls.length - r + carTotal - cr;
     change({ perf: bad === 0 ? 14 : bad <= 2 ? 5 : -6, hp: -4 - Math.round(day.hp / 2), stress: bad <= 1 ? 3 : 8 });
-    if (r === calls.length) note("good", "신고 6건을 모두 알맞게 나눴어요.");
-    else if (m.some((c) => c.code === "now")) note("bad", "급한 신고를 늦게 보냈어요.");
-    else if (m.length) note("bad", `신고 ${calls.length - r}건을 잘못 나눴어요.`);
-    if (unsent.current) note("bad", "급한 곳에 순찰차를 못 보냈어요.");
-    if (ct - cr > unsent.current) note("bad", "먼 순찰차를 보낸 적이 있어요.");
+    if (!bad) note("good", "신고를 모두 알맞게 처리했어요.");
+    if (r < calls.length) {
+      if (m.some((c) => c.code === "now")) note("bad", "급한 신고를 놓쳤어요.");
+      else note("bad", `신고 ${calls.length - r}건을 잘못 나눴어요.`);
+    }
+    if (late) note("bad", `신고 ${late}건에 순찰차를 못 보냈어요.`);
+    if (carTotal - cr > late) note("bad", "먼 순찰차를 보낸 적이 있어요.");
     note("hard", "전화가 끊기기 전에 판단해야 했어요.");
   };
 
   useTick(phase === "code" || phase === "car", 100, () => {
-    t.current += 0.1;
-    if (t.current >= PER && phase === "car") {
-      // 바로 출동을 골라 놓고 차를 안 보내면 급한 신고는 배차 실패로 센다
-      const urgent = calls[i].code === "now" ? 1 : 0;
-      unsent.current += urgent;
-      setCarTotal(carTotal + urgent);
-      advance(right, carRight, carTotal + urgent, miss);
-    } else if (t.current >= PER) {
-      const m = [...miss, calls[i]];
-      setMiss(m);
-      advance(right, carRight, carTotal, m);
+    t.current++;
+    if (t.current >= PER * 10) {
+      if (phase === "car") {
+        const late = carLate + 1;
+        setCarLate(late);
+        advance(right, carRight, miss, late);
+      } else {
+        const m = [...miss, calls[i]];
+        setMiss(m);
+        advance(right, carRight, m);
+      }
     }
     draw((n) => n + 1);
   });
@@ -87,24 +90,30 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
     const m = ok ? miss : [...miss, calls[i]];
     if (!ok) setMiss(m);
     if (c === "now") {
+      setCarTotal(carTotal + 1);
       setPhase("car");
       t.current = 0;
-    } else advance(r, carRight, carTotal, m);
+    } else advance(r, carRight, m);
   };
   const sendCar = (k: number) => {
+    const map = mapRef.current;
+    if (!map) return;
     const s = spots[i];
-    const dist = CARS.map((c) => Math.hypot(c.x - s.x, c.y - s.y));
+    const aspect = map.clientWidth / map.clientHeight;
+    const dist = CARS.map((c) => Math.hypot((c.x - s.x) * aspect, c.y - s.y));
     const ok = dist[k] <= Math.min(...dist) + 0.01;
     const cr = carRight + (ok ? 1 : 0);
     setCarRight(cr);
-    setCarTotal(carTotal + 1);
-    advance(right, cr, carTotal + 1, miss);
+    advance(right, cr, miss);
   };
 
-  if (phase === "end")
+  if (phase === "end") {
+    const bad = calls.length - right + carTotal - carRight;
     return (
       <div className="flex flex-col gap-4">
-        <Result tone={right === calls.length && carRight === carTotal ? "good" : calls.length - right + carTotal - carRight <= 2 ? "info" : "bad"} title={`알맞게 나눔 ${right} / ${calls.length} · 가까운 차 ${carRight} / ${carTotal}`} emoji="📟" />
+        <Result tone={!bad ? "good" : bad <= 2 ? "info" : "bad"} title={`알맞게 나눔 ${right} / ${calls.length} · 가까운 차 ${carRight} / ${carTotal}`} emoji="📟">
+          {carLate ? `순찰차를 못 보낸 신고 ${carLate}건` : null}
+        </Result>
         {miss.slice(0, 2).map((c) => (
           <Callout key={c.text} tone="bad" title={CODES.find((x) => x.id === c.code)!.name}>
             {c.text} {c.why}
@@ -116,12 +125,13 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
         </Btn>
       </div>
     );
+  }
 
   const s = spots[i];
   return (
     <div className="flex flex-col gap-3">
       <Guide mem={mem} goal={`신고 ${i + 1} / ${calls.length}`} />
-      <TimeBar left={PER - t.current} total={PER} />
+      <TimeBar left={PER - t.current / 10} total={PER} />
       <Panel>
         <p className="text-sm font-semibold text-[#1B2559]/60">112 신고</p>
         <p className="mt-1 text-lg leading-relaxed">{calls[i].text}</p>
@@ -138,7 +148,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
       ) : (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-[#1B2559]/70">가장 가까운 순찰차를 눌러요.</p>
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-[520px] overflow-hidden rounded-2xl border-2 border-[#1B2559] bg-[#EAF0E4] shadow-[3px_3px_0_#1B2559]">
+          <div ref={mapRef} className="relative mx-auto aspect-[4/3] w-full max-w-[520px] overflow-hidden rounded-2xl border-2 border-[#1B2559] bg-[#EAF0E4] shadow-[3px_3px_0_#1B2559]">
             <svg viewBox="0 0 100 75" className="absolute inset-0 h-full w-full" aria-hidden>
               <path d="M0 38 H100 M50 0 V75 M0 15 H100 M22 0 V75 M78 0 V75 M0 60 H100" stroke="#fff" strokeWidth="4" />
             </svg>

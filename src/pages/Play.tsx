@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
-import { jobById } from "../games/jobs";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
+import { jobById, type Job } from "../games/jobs";
 import { gradeOf, saveJournal, type Journal } from "../games/store";
 import { clamp, type Note, type NoteKind, type Stats } from "../games/types";
 import { stagesOf } from "../games/stages";
@@ -15,11 +15,35 @@ const statName = { hp: "체력", stress: "스트레스", perf: "" } as const;
 export default function Play() {
   const { id } = useParams();
   const job = jobById(id);
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  if (!job) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-[#DCEBFF] p-6 text-center text-[#1B2559]">
+        <div>
+          <p className="text-xl font-semibold">찾는 직업이 없어요.</p>
+          <Link to="/" className="mt-4 inline-block font-semibold text-[#3A7BFF] underline">
+            직업 고르러 가기
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   const devStage = params.get("stage");
-  const dev = devStage !== null;
+  if (devStage !== null && (!/^\d+$/.test(devStage) || Number(devStage) >= stagesOf[job.id].length)) {
+    return <Navigate to="/dev" replace />;
+  }
+
+  const previewIndex = devStage === null ? null : Number(devStage);
+  return <Shift key={`${job.id}-${previewIndex === null ? "play" : "preview"}`} job={job} previewIndex={previewIndex} />;
+}
+
+function Shift({ job, previewIndex }: { job: Job; previewIndex: number | null }) {
+  const [, setParams] = useSearchParams();
+  const dev = previewIndex !== null;
   const [phase, setPhase] = useState<Phase>(dev ? "brief" : "intro");
-  const [idx, setIdx] = useState(dev ? Math.max(0, Number(devStage) || 0) : 0);
+  const [normalIndex, setNormalIndex] = useState(0);
+  const idx = previewIndex ?? normalIndex;
   const [stats, setStats] = useState<Stats>(start);
   const [pops, setPops] = useState<Pop[]>([]);
   const [journal, setJournal] = useState<Journal | null>(null);
@@ -30,6 +54,7 @@ export default function Play() {
   const popId = useRef(0);
   const [run, setRun] = useState(0);
   const stageStart = useRef<Stats>(start);
+  const finishing = useRef(false);
 
   const pop = useCallback((text: string, good: boolean) => {
     const pid = ++popId.current;
@@ -43,7 +68,6 @@ export default function Play() {
 
   const change = useCallback(
     (d: Partial<Stats>) => {
-      if (!job) return;
       const cur = statsRef.current;
       const next = { ...cur };
       (Object.keys(d) as (keyof Stats)[]).forEach((k) => {
@@ -61,33 +85,28 @@ export default function Play() {
     [job, pop, note],
   );
 
-  if (!job) {
-    return (
-      <main className="grid min-h-dvh place-items-center bg-[#DCEBFF] p-6 text-center text-[#1B2559]">
-        <div>
-          <p className="text-xl font-semibold">찾는 직업이 없어요.</p>
-          <Link to="/" className="mt-4 inline-block font-semibold text-[#3A7BFF] underline">
-            직업 고르러 가기
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
   const stages = stagesOf[job.id];
   const stage = stages[idx];
+
+  const goToStage = (i: number) => {
+    if (dev) setParams({ stage: String(i) }, { replace: true });
+    else setNormalIndex(i);
+    setPhase("brief");
+    window.scrollTo({ top: 0 });
+  };
 
   const begin = () => {
     statsRef.current = start;
     setStats(start);
     notes.current = [];
     mem.current = {};
-    setIdx(0);
     setRun((r) => r + 1);
-    setPhase("brief");
+    goToStage(0);
   };
 
-  const finish = () => {
+  const finish = async () => {
+    if (finishing.current || phase === "end") return;
+    finishing.current = true;
     const s = statsRef.current;
     const { score, grade } = gradeOf(s);
     const skippedStageTimes = stages.filter((s) => s.skip?.(mem.current)).map((s) => s.time);
@@ -95,9 +114,10 @@ export default function Play() {
       jobId: job.id, date: new Date().toISOString(), stats: s, score, grade, notes: notes.current,
       ...(skippedStageTimes.length ? { skippedStageTimes } : {}),
     };
-    setIsBest(saveJournal(j));
+    setIsBest(!dev && await saveJournal(j));
     setJournal(j);
     setPhase("end");
+    finishing.current = false;
     window.scrollTo({ top: 0 });
   };
 
@@ -105,24 +125,17 @@ export default function Play() {
   while (stages[nextIdx]?.skip?.(mem.current)) nextIdx += 1;
 
   const nextStage = () => {
-    if (nextIdx >= stages.length) finish();
-    else {
-      setIdx(nextIdx);
-      setPhase("brief");
-      window.scrollTo({ top: 0 });
-    }
+    if (nextIdx >= stages.length) void finish();
+    else goToStage(nextIdx);
   };
 
   const working = phase === "brief" || phase === "work" || phase === "tip";
 
   /** 개발자 모드: 아무 단계로 바로 건너뛴다(게이지·메모는 그대로). */
   const jumpTo = (i: number) => {
-    setParams({ stage: String(i) }, { replace: true });
-    setIdx(i);
     setJournal(null);
     setRun((r) => r + 1);
-    setPhase("brief");
-    window.scrollTo({ top: 0 });
+    goToStage(i);
   };
 
   return (

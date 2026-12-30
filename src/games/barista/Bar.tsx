@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Btn, Panel } from "../ui";
 import type { Base, Build, Syrup, Ticket } from "./Rush";
 
-/** 직접 만드는 품질: 샷 타이밍, 넘침 */
-export type Quality = { badShots: number; spilled: boolean };
+/** 직접 만드는 품질: 샷 타이밍, 채운 양, 넘침 */
+type FillQuality = "low" | "target" | "high";
+export type Quality = { badShots: number; fill: FillQuality; spilled: boolean };
+type PourInput = number | " " | "Enter";
 
 const SHOT_PERIOD = 1400; // 커서가 한 번 왕복하는 시간(ms)
 const ZONE: [number, number] = [38, 62]; // 초록 구간(%)
@@ -12,6 +14,16 @@ const POUR_MS = 2200; // 꾹 눌러 0→100% 차는 시간
 
 const baseColor: Record<Base, string> = { water: "#BFE3FF", milk: "#FFF8EC", soy: "#F1E3C8" };
 const syrupColor: Record<Syrup, string> = { none: "transparent", vanilla: "#F4D27A", choco: "#5B3418", caramel: "#D98B2B" };
+
+function fillQuality(amount: number): FillQuality {
+  if (amount < FILL_BAND[0]) return "low";
+  if (amount > FILL_BAND[1]) return "high";
+  return "target";
+}
+
+function isPourKey(key: string): key is " " | "Enter" {
+  return key === " " || key === "Enter";
+}
 
 function cursorAt(t0: number) {
   const k = ((Date.now() - t0) % SHOT_PERIOD) / SHOT_PERIOD; // 0..1
@@ -24,16 +36,19 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
   const [shots, setShots] = useState<boolean[]>([]); // true=좋은 샷
   const [base, setBase] = useState<Base | null>(null);
   const [fill, setFill] = useState(0);
-  const [spilled, setSpilled] = useState(false);
   const [syrup, setSyrup] = useState<Syrup>("none");
   const [pumps, setPumps] = useState(0);
   const [cursor, setCursor] = useState(0);
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const t0 = useRef(Date.now());
-  const pouring = useRef<number | null>(null);
+  const pouring = useRef<{ input: PourInput; frame: number } | null>(null);
   const fillRef = useRef(0);
 
-  const shotActive = decaf !== null && shots.length < 2 && base === null;
+  const chooseBean = temp !== null && decaf === null;
+  const shotActive = temp !== null && decaf !== null && shots.length < 2 && base === null;
+  const spilled = fill >= 100;
+  const pourActive = shots.length > 0 && !spilled;
+  const canServe = temp !== null && decaf !== null && shots.length > 0 && base !== null && fill > 0;
 
   // 샷 커서: 샷 작업대가 열려 있을 때만 움직인다
   useEffect(() => {
@@ -48,16 +63,16 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
   }, [shotActive]);
 
   const pullShot = () => {
-    if (shots.length >= 2) return;
+    if (!shotActive) return;
     const c = cursorAt(t0.current);
     const ok = c >= ZONE[0] && c <= ZONE[1];
     setShots((s) => [...s, ok]);
     setFlash({ ok, text: ok ? "좋은 샷!" : c < ZONE[0] ? "덜 뽑혔어요 (신맛)" : "너무 뽑혔어요 (쓴맛)" });
   };
 
-  const startPour = (b: Base) => {
+  const startPour = (b: Base, input: PourInput) => {
+    if (!pourActive || pouring.current || fillRef.current >= 100) return;
     if (base !== null && base !== b) return; // 처음 고른 것으로 고정
-    if (spilled || fillRef.current >= 100) return;
     setBase(b);
     const from = fillRef.current;
     const start = Date.now();
@@ -66,24 +81,26 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
       fillRef.current = v;
       setFill(v);
       if (v >= 100) {
-        setSpilled(true);
-        setFlash({ ok: false, text: "앗, 넘쳤어요! 닦고 그대로 내요." });
         pouring.current = null;
+        setFlash({ ok: false, text: "음료가 넘쳤어요" });
         return;
       }
-      pouring.current = requestAnimationFrame(loop);
+      pouring.current = { input, frame: requestAnimationFrame(loop) };
     };
-    pouring.current = requestAnimationFrame(loop);
+    pouring.current = { input, frame: requestAnimationFrame(loop) };
   };
-  const stopPour = () => {
-    if (pouring.current !== null) cancelAnimationFrame(pouring.current);
+  const stopPour = (input: PourInput) => {
+    if (pouring.current?.input !== input) return;
+    cancelAnimationFrame(pouring.current.frame);
     pouring.current = null;
-    if (fillRef.current > 0 && !spilled) {
-      const ok = fillRef.current >= FILL_BAND[0] && fillRef.current <= FILL_BAND[1];
-      setFlash({ ok, text: ok ? "딱 맞게 채웠어요" : fillRef.current < FILL_BAND[0] ? "조금 모자라요. 더 따라도 돼요" : "조금 많아요" });
+    if (fillRef.current > 0) {
+      const quality = fillQuality(fillRef.current);
+      setFlash({ ok: quality === "target", text: quality === "target" ? "딱 맞게 채웠어요" : quality === "low" ? "조금 모자라요" : "조금 많아요" });
     }
   };
-  useEffect(() => () => stopPour(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => {
+    if (pouring.current) cancelAnimationFrame(pouring.current.frame);
+  }, []);
 
   const pump = (s: Syrup) => {
     if (syrup !== "none" && syrup !== s) return;
@@ -92,14 +109,16 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
   };
 
   const serve = () => {
+    const count = shots.length;
+    if (temp === null || decaf === null || base === null || !fillRef.current || (count !== 1 && count !== 2)) return;
     onServe(
-      { temp: temp ?? "hot", decaf: decaf ?? false, shots: shots.length >= 2 ? 2 : 1, base: base ?? "water", syrup, pumps },
-      { badShots: shots.filter((x) => !x).length, spilled },
+      { temp, decaf, shots: count, base, syrup, pumps },
+      { badShots: shots.filter((x) => !x).length, fill: fillQuality(fillRef.current), spilled: fillRef.current >= 100 },
     );
   };
 
   const espresso = Math.min(30, shots.length * 15);
-  const lock = (on: boolean) => (on ? "" : "pointer-events-none opacity-50");
+  const lock = (on: boolean) => (on ? "" : "opacity-50");
   const top = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (window.innerWidth < 640) top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -147,19 +166,19 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
         {/* 작업대 */}
         <div className="grid flex-1 gap-3">
           <Station n={1} label="컵" done={temp !== null} className={lock(temp === null)}>
-            <Btn tone={temp === "hot" ? "on" : "plain"} onClick={() => setTemp("hot")} className="px-3 py-2 text-sm">
+            <Btn tone={temp === "hot" ? "on" : "plain"} disabled={temp !== null} onClick={() => setTemp("hot")} className="px-3 py-2 text-sm">
               ☕ 뜨거운 컵
             </Btn>
-            <Btn tone={temp === "ice" ? "on" : "plain"} onClick={() => setTemp("ice")} className="px-3 py-2 text-sm">
+            <Btn tone={temp === "ice" ? "on" : "plain"} disabled={temp !== null} onClick={() => setTemp("ice")} className="px-3 py-2 text-sm">
               🧊 얼음 컵
             </Btn>
           </Station>
 
-          <Station n={2} label="원두" done={decaf !== null} className={lock(temp !== null && decaf === null)}>
-            <Btn tone={decaf === false ? "on" : "plain"} onClick={() => setDecaf(false)} className="px-3 py-2 text-sm">
+          <Station n={2} label="원두" done={decaf !== null} className={lock(chooseBean)}>
+            <Btn tone={decaf === false ? "on" : "plain"} disabled={!chooseBean} onClick={() => setDecaf(false)} className="px-3 py-2 text-sm">
               기본 원두
             </Btn>
-            <Btn tone={decaf === true ? "on" : "plain"} onClick={() => setDecaf(true)} className="px-3 py-2 text-sm">
+            <Btn tone={decaf === true ? "on" : "plain"} disabled={!chooseBean} onClick={() => setDecaf(true)} className="px-3 py-2 text-sm">
               디카페인 원두
             </Btn>
           </Station>
@@ -171,7 +190,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
                 <div className="absolute inset-y-0 w-1.5 -translate-x-1/2 rounded bg-[#1B2559]" style={{ left: `${cursor}%` }} />
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <Btn tone="primary" onClick={pullShot} className="px-4 py-2 text-sm">
+                <Btn tone="primary" disabled={!shotActive} onClick={pullShot} className="px-4 py-2 text-sm">
                   ⏱️ 초록일 때 샷 내리기
                 </Btn>
                 {shots.map((ok, i) => (
@@ -183,19 +202,34 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
             </div>
           </Station>
 
-          <Station n={4} label="채우기 (꾹 누르고 있으면 따라져요)" done={fill > 0} className={lock(shots.length > 0)}>
+          <Station n={4} label="채우기 · 버튼이나 Space 키 길게 누르기" done={fill > 0} className={lock(pourActive)}>
             {(["water", "milk", "soy"] as Base[]).map((bb) => (
               <button
                 key={bb}
                 type="button"
-                disabled={base !== null && base !== bb}
+                disabled={!pourActive || (base !== null && base !== bb)}
                 onPointerDown={(e) => {
+                  if (e.button !== 0) return;
                   e.currentTarget.setPointerCapture(e.pointerId);
-                  startPour(bb);
+                  startPour(bb, e.pointerId);
                 }}
-                onPointerUp={stopPour}
-                onPointerCancel={stopPour}
-                onPointerLeave={stopPour}
+                onPointerUp={(e) => stopPour(e.pointerId)}
+                onPointerCancel={(e) => stopPour(e.pointerId)}
+                onLostPointerCapture={(e) => stopPour(e.pointerId)}
+                onKeyDown={(e) => {
+                  if (!isPourKey(e.key)) return;
+                  e.preventDefault();
+                  if (!e.repeat) startPour(bb, e.key);
+                }}
+                onKeyUp={(e) => {
+                  if (!isPourKey(e.key)) return;
+                  e.preventDefault();
+                  stopPour(e.key);
+                }}
+                onBlur={() => {
+                  const input = pouring.current?.input;
+                  if (typeof input === "string") stopPour(input);
+                }}
                 onContextMenu={(e) => e.preventDefault()}
                 className={`select-none rounded-2xl border-2 border-[#1B2559] px-3 py-2 text-sm font-bold shadow-[2px_2px_0_#1B2559] active:translate-y-0.5 active:shadow-none disabled:opacity-30 ${base === bb ? "bg-[#3A7BFF] text-white" : "bg-white"}`}
                 style={{ touchAction: "none" }}
@@ -207,7 +241,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
 
           <Station n={5} label={`시럽·소스 펌프 (${pumps}번)`} done={pumps > 0} className={lock(fill > 0 || spilled)}>
             {(["vanilla", "choco", "caramel"] as Syrup[]).map((s) => (
-              <Btn key={s} tone={syrup === s ? "on" : "plain"} disabled={syrup !== "none" && syrup !== s} onClick={() => pump(s)} className="px-3 py-2 text-sm">
+              <Btn key={s} tone={syrup === s ? "on" : "plain"} disabled={fill <= 0 || (syrup !== "none" && syrup !== s)} onClick={() => pump(s)} className="px-3 py-2 text-sm">
                 {s === "vanilla" ? "바닐라" : s === "choco" ? "초코" : "카라멜"} 펌프
               </Btn>
             ))}
@@ -215,7 +249,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
         </div>
       </div>
 
-      <Btn tone="primary" onClick={serve} disabled={temp === null} className="mt-4 w-full">
+      <Btn tone="primary" onClick={serve} disabled={!canServe} className="mt-4 w-full">
         손님께 내보내기
       </Btn>
     </Panel>

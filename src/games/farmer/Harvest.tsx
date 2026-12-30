@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { shuffle, type StageProps } from "../types";
 import { Btn, Callout, Result } from "../ui";
-import { Guide, TimeBar, Tomato, todayOf, useTick } from "./Parts";
+import { Guide, ORANGE_RIPENESS, RED_RIPENESS, TimeBar, Tomato, todayOf, useTick } from "./Parts";
 
 const N = 16;
 const LIMIT = 40;
@@ -16,7 +16,7 @@ const HOLD = 8 / 1.3;
 export default function Harvest({ change, note, done, mem }: StageProps) {
   const day = todayOf(mem);
   const storm = day.name === "태풍 예보";
-  const lo = storm ? 0.45 : 0.6;
+  const lo = storm ? ORANGE_RIPENESS : RED_RIPENESS;
   const [phase, setPhase] = useState<"ready" | "run" | "end">("ready");
   const [, draw] = useState(0);
   const g = useRef({
@@ -34,7 +34,13 @@ export default function Harvest({ change, note, done, mem }: StageProps) {
     g.ripeAt.forEach((at, i) => {
       if (g.taken[i]) return;
       const turn = at - TURN;
-      g.r[i] = t >= at ? Math.min(1.2, lo + ((1 - lo) * (t - at)) / HOLD) : t >= turn ? 0.35 + ((lo - 0.35) * (t - turn)) / TURN : g.first[i] + ((0.35 - g.first[i]) * t) / turn;
+      if (t >= at) {
+        g.r[i] = Math.min(1.2, RED_RIPENESS + ((1 - RED_RIPENESS) * (t - at)) / HOLD);
+      } else if (t >= turn) {
+        g.r[i] = ORANGE_RIPENESS + ((RED_RIPENESS - ORANGE_RIPENESS) * (t - turn)) / TURN;
+      } else {
+        g.r[i] = g.first[i] + ((ORANGE_RIPENESS - g.first[i]) * t) / turn;
+      }
     });
   };
 

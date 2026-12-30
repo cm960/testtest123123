@@ -27,7 +27,7 @@ export default function Grading({ change, note, done, mem }: StageProps) {
   const [hint, setHint] = useState("");
   const [plan, setPlan] = useState<number | null>(null);
   const [phase, setPhase] = useState<"mark" | "plan">("mark");
-  const drawing = useRef(false);
+  const pointer = useRef<number | null>(null);
   const line = useRef<Pt[]>([]);
   const locked = useRef(false);
 
@@ -57,14 +57,20 @@ export default function Grading({ change, note, done, mem }: StageProps) {
     const r = e.currentTarget.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  const end = () => {
-    if (!drawing.current) return;
-    drawing.current = false;
+  const end = (e: PE) => {
+    if (pointer.current !== e.pointerId) return;
+    pointer.current = null;
     const v = readMark(line.current);
     if (v !== null) return mark(v);
     line.current = [];
     setInk([]);
     setHint("조금 더 크게 그어요.");
+  };
+  const cancel = (e: PE) => {
+    if (pointer.current !== e.pointerId) return;
+    pointer.current = null;
+    line.current = [];
+    setInk([]);
   };
 
   const choose = (k: number) => {
@@ -87,19 +93,20 @@ export default function Grading({ change, note, done, mem }: StageProps) {
           data-testid="paper"
           data-ok={p.ok}
           onPointerDown={(e) => {
-            if (locked.current) return;
+            if (locked.current || pointer.current !== null) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            drawing.current = true;
+            pointer.current = e.pointerId;
             line.current = [at(e)];
             setInk(line.current);
           }}
           onPointerMove={(e) => {
-            if (!drawing.current) return;
+            if (pointer.current !== e.pointerId) return;
             line.current = [...line.current, at(e)];
             setInk(line.current);
           }}
           onPointerUp={end}
-          onPointerCancel={end}
+          onPointerCancel={cancel}
+          onLostPointerCapture={cancel}
           className="slide-in relative h-64 cursor-crosshair touch-none select-none overflow-hidden rounded-lg border-2 border-[#1B2559] bg-white p-5 shadow-[4px_4px_0_#1B2559]"
         >
           <p className="border-b-2 border-[#1B2559]/20 pb-2 text-sm">4학년 2반 이름: <b>{names[i]}</b></p>

@@ -48,7 +48,8 @@ export default function Deal({ change, note, done, mem }: StageProps) {
       setTalk({ text: "좋아요. 이 조건으로 계약해요.", mood: 2 });
       const share = gain / best;
       change({ perf: gain <= 0 ? -9 : share >= 0.8 ? 14 : share >= 0.5 ? 7 : 2, stress: rush ? 9 : 3, hp: rush ? -9 : -4 });
-      if (gain <= 0) note("bad", "팔수록 손해 보는 계약을 했어요.");
+      if (gain < 0) note("bad", "팔수록 손해 보는 계약을 했어요.");
+      else if (gain === 0) note("bad", "이익이 없는 계약을 했어요.");
       else if (share >= 0.8) note("good", "서로 만족할 조건을 찾았어요.");
       if (rush) note("bad", "공장이 하기 힘든 날짜를 약속했어요.");
       note("hard", "상대 마음을 모른 채 값을 정해야 했어요.");
@@ -68,6 +69,7 @@ export default function Deal({ change, note, done, mem }: StageProps) {
   };
 
   const slider = "mt-2 h-11 w-full cursor-pointer accent-[#3A7BFF]";
+  const resultTitle = end === "no" ? "계약하지 못했어요" : gain < 0 ? `한 개에 ${won(-gain)} 손해예요` : gain === 0 ? "팔아도 남는 게 없어요" : `한 개에 ${won(gain)} 남겼어요`;
   return (
     <div className="flex flex-col gap-4">
       <Guide mem={mem} goal="5번 안에 회사에도 남는 조건으로 계약해요." />
@@ -112,7 +114,7 @@ export default function Deal({ change, note, done, mem }: StageProps) {
         </>
       ) : (
         <>
-          <Result tone={end === "no" || gain <= 0 ? "bad" : gain / best >= 0.8 && !rush ? "good" : "info"} title={end === "no" ? "계약하지 못했어요" : gain > 0 ? `한 개에 ${won(gain)} 남겼어요` : "팔아도 남는 게 없어요"}>
+          <Result tone={end === "no" || gain <= 0 ? "bad" : gain / best >= 0.8 && !rush ? "good" : "info"} title={resultTitle}>
             {end === "yes" && gain / best >= 0.8 ? "상대가 낼 수 있던 값에 가까워요" : `${bestDay}일 뒤에 보내면 ${won(most(bestDay))}까지 낼 수 있었어요`}
           </Result>
           <Callout title="실제로는 이래요">상대에게 무엇이 급한지 알면 값과 날짜를 맞바꿀 수 있어요.</Callout>
