@@ -30,7 +30,7 @@ export default function DialIn({ change, note, done, mem }: StageProps) {
   // 오늘 원두 상태: 날마다 다른 원두·날씨라 맞는 분쇄도가 달라진다
   const today = useRef<Today>((mem.dialToday as Today) ?? (mem.dialToday = pick(TODAYS))).current;
   const offset = today.offset;
-  const [grind, setGrind] = useState(3);
+  const [grind, setGrind] = useState(1);
   const [running, setRunning] = useState(false);
   const [sec, setSec] = useState(0);
   const [gram, setGram] = useState(0);
@@ -38,7 +38,8 @@ export default function DialIn({ change, note, done, mem }: StageProps) {
   const t0 = useRef(0);
   const finished = tries.some((t) => t.ok) || tries.length >= MAX_TRY;
 
-  const shotTime = 4 + grind * 3.5 + offset * 2; // 36g 나오는 데 걸리는 시간
+  // 36g 나오는 데 걸리는 시간. 보통 날은 5(중간), 갓 볶은 날은 3(굵게), 오래된 날은 7(곱게)이 27초
+  const shotTime = 9.5 + (grind + offset) * 3.5;
   const rate = 36 / shotTime;
 
   useEffect(() => {

@@ -127,12 +127,16 @@ export default function Check({ change, note, done, mem }: StageProps) {
     if (Object.keys(next).length === spots.length) setPhase("found");
   };
   const finish = (gap: number) => {
+    const extra = wrong.filter((s) => said[s.id]).length;
+    const found = missed.length ? -4 * missed.length : 7;
+    const check = Math.min(found, Math.max(-10, found - 2 * extra));
     const okay = Math.abs(gap) <= 0.35;
     setTankOk(okay ? 0 : gap);
     setPhase("end");
-    change({ perf: (missed.length ? -4 * missed.length : 7) + (okay ? 4 : gap < 0 ? -5 : -2), hp: -3 - Math.round(day.hp / 2), stress: 3 + missed.length * 2 });
+    change({ perf: check + (okay ? 4 : gap < 0 ? -5 : -2), hp: -3 - Math.round(day.hp / 2), stress: 3 + missed.length * 2 });
     if (missed.length) note("bad", `고장 난 곳 ${missed.length}군데를 놓쳤어요.`);
     else note("good", "고장 난 곳을 모두 찾아냈어요.");
+    if (extra) note("bad", `멀쩡한 곳 ${extra}군데를 고치게 했어요.`);
     if (okay) note("good", "비상용 연료까지 알맞게 실었어요.");
     else if (gap < 0) note("bad", "연료를 모자라게 실으려 했어요.");
     note("hard", "승객이 오기 전 혼자 구석구석 살폈어요.");

@@ -39,6 +39,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
   const [right, setRight] = useState(0);
   const [carRight, setCarRight] = useState(0);
   const [carTotal, setCarTotal] = useState(0);
+  const unsent = useRef(0);
   const [miss, setMiss] = useState<Call[]>([]);
   const t = useRef(0);
   const [, draw] = useState(0);
@@ -57,14 +58,21 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
     change({ perf: bad === 0 ? 14 : bad <= 2 ? 5 : -6, hp: -4 - Math.round(day.hp / 2), stress: bad <= 1 ? 3 : 8 });
     if (r === calls.length) note("good", "신고 6건을 모두 알맞게 나눴어요.");
     else if (m.some((c) => c.code === "now")) note("bad", "급한 신고를 늦게 보냈어요.");
-    else note("bad", `신고 ${calls.length - r}건을 잘못 나눴어요.`);
-    if (ct > 0 && cr < ct) note("bad", "먼 순찰차를 보낸 적이 있어요.");
+    else if (m.length) note("bad", `신고 ${calls.length - r}건을 잘못 나눴어요.`);
+    if (unsent.current) note("bad", "급한 곳에 순찰차를 못 보냈어요.");
+    if (ct - cr > unsent.current) note("bad", "먼 순찰차를 보낸 적이 있어요.");
     note("hard", "전화가 끊기기 전에 판단해야 했어요.");
   };
 
   useTick(phase === "code" || phase === "car", 100, () => {
     t.current += 0.1;
-    if (t.current >= PER) {
+    if (t.current >= PER && phase === "car") {
+      // 바로 출동을 골라 놓고 차를 안 보내면 급한 신고는 배차 실패로 센다
+      const urgent = calls[i].code === "now" ? 1 : 0;
+      unsent.current += urgent;
+      setCarTotal(carTotal + urgent);
+      advance(right, carRight, carTotal + urgent, miss);
+    } else if (t.current >= PER) {
       const m = [...miss, calls[i]];
       setMiss(m);
       advance(right, carRight, carTotal, m);
@@ -96,7 +104,7 @@ export default function Dispatch({ change, note, done, mem }: StageProps) {
   if (phase === "end")
     return (
       <div className="flex flex-col gap-4">
-        <Result tone={right === calls.length && carRight === carTotal ? "good" : right >= calls.length - 2 ? "info" : "bad"} title={`알맞게 나눔 ${right} / ${calls.length} · 가까운 차 ${carRight} / ${carTotal}`} emoji="📟" />
+        <Result tone={right === calls.length && carRight === carTotal ? "good" : calls.length - right + carTotal - carRight <= 2 ? "info" : "bad"} title={`알맞게 나눔 ${right} / ${calls.length} · 가까운 차 ${carRight} / ${carTotal}`} emoji="📟" />
         {miss.slice(0, 2).map((c) => (
           <Callout key={c.text} tone="bad" title={CODES.find((x) => x.id === c.code)!.name}>
             {c.text} {c.why}

@@ -22,7 +22,7 @@ export const lawyerStages: Stage[] = [
     Comp: Investigation,
   },
   {
-    time: "13:30",
+    time: "재판 전날",
     title: "변론 준비",
     brief: "재판을 앞두고 모은 자료를 책상 위에 펼쳤어요.",
     goals: ["시간 순서, 누수 원인, 실제 지출을 각각 뒷받침할 자료 고르기"],
@@ -30,7 +30,7 @@ export const lawyerStages: Stage[] = [
     Comp: Preparation,
   },
   {
-    time: "16:00",
+    time: "재판 날",
     title: "법정 변론",
     brief: "합의가 이루어지지 않아 민사 법정에 나왔어요.",
     goals: ["재판장의 질문에 확보한 자료를 근거로 답하기"],

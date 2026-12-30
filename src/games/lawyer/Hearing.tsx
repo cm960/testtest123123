@@ -25,12 +25,22 @@ export default function Hearing({ mem, change, note, done }: StageProps) {
 
   if (!issue) {
     const supported = replies.filter((answer) => answer.tone === "good").length;
+    const proved = (id: string) => replies[issues.findIndex((i) => i.id === id)].tone === "good";
+    const verdict = !proved("cause")
+      ? "공사 때문에 물이 샜다는 근거가 부족해 복구비를 돌려받지 못했어요."
+      : proved("damage")
+        ? "위층 공사 책임이 인정돼 복구비 280만 원을 돌려받게 됐어요."
+        : "위층 공사 책임은 인정됐지만, 복구비는 일부만 돌려받게 됐어요.";
     const tone = supported === issues.length ? "good" : replies.some((answer) => answer.tone !== "bad") ? "info" : "bad";
     return (
       <div className="flex flex-col gap-4">
         <Result tone={tone} title="변론을 마쳤어요" emoji="⚖️">
           쟁점 {supported} / {issues.length}개를 맞는 자료로 뒷받침했어요.
         </Result>
+        <Panel>
+          <h3 className="font-display text-xl">몇 주 뒤, 판결</h3>
+          <p className="mt-2 text-lg font-semibold">{verdict}</p>
+        </Panel>
         <Panel>
           <h3 className="font-display text-xl">내가 법정에서 한 말</h3>
           <ul className="mt-3 grid gap-3">

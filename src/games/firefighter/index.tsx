@@ -39,7 +39,7 @@ export const firefighterStages: Stage[] = [
     Comp: Shift,
   },
   {
-    time: "17:30",
+    time: "다음 날 08:00",
     title: "복귀: 장비 점검",
     brief: "소방서로 돌아와 다음 출동을 위해 장비를 챙겨요.",
     goals: ["해야 할 일만 골라 누르기", "하면 안 되는 일은 건너뛰기"],
