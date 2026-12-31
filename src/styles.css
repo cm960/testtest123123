@@ -335,7 +335,7 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
   50% { transform: translate(0, -12px); }
 }
 .landing-sticker {
-  z-index: 1;
+  z-index: 2;
   animation: landing-bob 3.2s ease-in-out infinite;
 }
 .landing-sticker:nth-child(even) { animation-duration: 3.9s; }
@@ -347,3 +347,10 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
   50% { scale: 1.04; }
 }
 .landing-sun { animation: landing-breathe 7s ease-in-out infinite; }
+.landing-face { opacity: 0; }
+.landing-sun:hover .landing-face, .landing-sun.landing-wink .landing-face { opacity: 1; }
+@keyframes landing-wink-tilt {
+  0%, 100% { rotate: 0deg; }
+  40% { rotate: -6deg; }
+}
+.landing-sun.landing-wink { animation: landing-breathe 7s ease-in-out infinite, landing-wink-tilt 0.7s ease-in-out; }
