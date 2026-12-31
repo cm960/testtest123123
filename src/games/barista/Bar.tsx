@@ -30,11 +30,14 @@ function cursorAt(t0: number) {
   return k < 0.5 ? k * 200 : (1 - k) * 200; // 0→100→0 왕복
 }
 
-export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: Build, q: Quality) => void }) {
+export default function Bar({ ticket, onServe, onDirty, onDiscard }: { ticket: Ticket; onServe: (b: Build, q: Quality) => void; onDirty: (dirty: boolean) => void; onDiscard: () => void }) {
   const [temp, setTemp] = useState<"hot" | "ice" | null>(null);
   const [decaf, setDecaf] = useState<boolean | null>(null);
   const [shots, setShots] = useState<boolean[]>([]); // true=좋은 샷
   const [base, setBase] = useState<Base | null>(null);
+  const [liquid, setLiquid] = useState<Base | null>(null); // 붓기 전에 고른 것
+  const [armed, setArmed] = useState(false); // 샷 커서가 움직이는 중
+  const [isPouring, setIsPouring] = useState(false);
   const [fill, setFill] = useState(0);
   const [syrup, setSyrup] = useState<Syrup>("none");
   const [pumps, setPumps] = useState(0);
@@ -50,9 +53,15 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
   const pourActive = shots.length > 0 && !spilled;
   const canServe = temp !== null && decaf !== null && shots.length > 0 && base !== null && fill > 0;
 
-  // 샷 커서: 샷 작업대가 열려 있을 때만 움직인다
+  // 만들기 시작한 컵은 버리기 전까지 다른 주문을 못 받는다
   useEffect(() => {
-    if (!shotActive) return;
+    onDirty(temp !== null);
+    return () => onDirty(false);
+  }, [temp]);
+
+  // 샷 커서: 샷 버튼을 누른 뒤에만 움직인다
+  useEffect(() => {
+    if (!shotActive || !armed) return;
     let raf = 0;
     const tick = () => {
       setCursor(cursorAt(t0.current));
@@ -60,20 +69,30 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [shotActive]);
+  }, [shotActive, armed]);
 
   const pullShot = () => {
     if (!shotActive) return;
+    if (!armed) {
+      t0.current = Date.now();
+      setCursor(0);
+      setArmed(true);
+      return;
+    }
+    setArmed(false);
     const c = cursorAt(t0.current);
+    setCursor(c);
     const ok = c >= ZONE[0] && c <= ZONE[1];
     setShots((s) => [...s, ok]);
-    setFlash({ ok, text: ok ? "좋은 샷!" : c < ZONE[0] ? "덜 뽑혔어요 (신맛)" : "너무 뽑혔어요 (쓴맛)" });
+    setFlash({ ok, text: ok ? "좋은 샷" : c < ZONE[0] ? "덜 뽑혔어요 (신맛)" : "너무 뽑혔어요 (쓴맛)" });
   };
 
   const startPour = (b: Base, input: PourInput) => {
     if (!pourActive || pouring.current || fillRef.current >= 100) return;
     if (base !== null && base !== b) return; // 처음 고른 것으로 고정
     setBase(b);
+    setArmed(false);
+    setIsPouring(true);
     const from = fillRef.current;
     const start = Date.now();
     const loop = () => {
@@ -82,6 +101,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
       setFill(v);
       if (v >= 100) {
         pouring.current = null;
+        setIsPouring(false);
         setFlash({ ok: false, text: "음료가 넘쳤어요" });
         return;
       }
@@ -93,6 +113,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
     if (pouring.current?.input !== input) return;
     cancelAnimationFrame(pouring.current.frame);
     pouring.current = null;
+    setIsPouring(false);
     if (fillRef.current > 0) {
       const quality = fillQuality(fillRef.current);
       setFlash({ ok: quality === "target", text: quality === "target" ? "딱 맞게 채웠어요" : quality === "low" ? "조금 모자라요" : "조금 많아요" });
@@ -127,8 +148,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
   return (
     <Panel>
       <p ref={top} className="scroll-mt-3 font-bold">
-        만드는 중: {ticket.temp === "ice" ? "아이스" : "따뜻한"} {ticket.drink}
-        {ticket.ask.length > 0 && <span className="font-normal text-[#1B2559]/70"> · {ticket.ask.join(" · ")}</span>}
+        주문 {ticket.id}번 만드는 중
       </p>
 
       <div className="mt-3 flex flex-col gap-4 sm:flex-row">
@@ -155,9 +175,10 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
             )}
             {spilled && <div className="absolute inset-x-0 top-0 h-3 bg-[#E0412E]/60" />}
           </div>
-          <p className="mt-1 text-xs text-[#1B2559]/60">파란 선 사이까지</p>
-          {flash && (
-            <p key={flash.text + shots.length + Math.round(fill)} className={`slide-in mt-1 rounded-full px-3 py-0.5 text-center text-xs font-bold text-white ${flash.ok ? "bg-[#1E8E55]" : "bg-[#E0412E]"}`}>
+          <p className={`mt-1 font-display text-xl tabular-nums ${fill >= FILL_BAND[0] && fill <= FILL_BAND[1] ? "text-[#1E8E55]" : fill > FILL_BAND[1] ? "text-[#E0412E]" : ""}`}>{Math.round(fill)}%</p>
+          <p className="text-xs text-[#1B2559]/60">알맞은 양 {FILL_BAND[0]}~{FILL_BAND[1]}%</p>
+          {flash && !isPouring && (
+            <p key={flash.text + shots.length} className={`slide-in mt-1 rounded-full px-3 py-0.5 text-center text-xs font-bold text-white ${flash.ok ? "bg-[#1E8E55]" : "bg-[#E0412E]"}`}>
               {flash.text}
             </p>
           )}
@@ -183,7 +204,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
             </Btn>
           </Station>
 
-          <Station n={3} label={`에스프레소 샷 (${shots.length}샷)`} done={shots.length > 0} className={lock(shotActive)}>
+          <Station n={3} label={`에스프레소 샷 (${shots.length}샷) · 커서가 초록에 올 때 멈추기`} done={shots.length > 0} className={lock(shotActive)}>
             <div className="w-full">
               <div className="relative h-5 w-full overflow-hidden rounded-full border-2 border-[#1B2559] bg-white">
                 <div className="absolute inset-y-0 bg-[#1E8E55]/80" style={{ left: `${ZONE[0]}%`, width: `${ZONE[1] - ZONE[0]}%` }} />
@@ -191,7 +212,7 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
               </div>
               <div className="mt-2 flex items-center gap-2">
                 <Btn tone="primary" disabled={!shotActive} onClick={pullShot} className="px-4 py-2 text-sm">
-                  ⏱️ 초록일 때 샷 내리기
+                  {armed ? "지금 멈추기" : shots.length ? "샷 추가하기" : "샷 내리기"}
                 </Btn>
                 {shots.map((ok, i) => (
                   <span key={i} className={`rounded-full px-2 py-0.5 text-xs font-bold text-white ${ok ? "bg-[#1E8E55]" : "bg-[#E0412E]"}`}>
@@ -202,41 +223,46 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
             </div>
           </Station>
 
-          <Station n={4} label="채우기 · 버튼이나 Space 키 길게 누르기" done={fill > 0} className={lock(pourActive)}>
+          <Station n={4} label="채우기 · 고른 뒤 붓기를 길게 누르기" done={fill > 0} className={lock(pourActive)}>
             {(["water", "milk", "soy"] as Base[]).map((bb) => (
-              <button
-                key={bb}
-                type="button"
-                disabled={!pourActive || (base !== null && base !== bb)}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  startPour(bb, e.pointerId);
-                }}
-                onPointerUp={(e) => stopPour(e.pointerId)}
-                onPointerCancel={(e) => stopPour(e.pointerId)}
-                onLostPointerCapture={(e) => stopPour(e.pointerId)}
-                onKeyDown={(e) => {
-                  if (!isPourKey(e.key)) return;
-                  e.preventDefault();
-                  if (!e.repeat) startPour(bb, e.key);
-                }}
-                onKeyUp={(e) => {
-                  if (!isPourKey(e.key)) return;
-                  e.preventDefault();
-                  stopPour(e.key);
-                }}
-                onBlur={() => {
-                  const input = pouring.current?.input;
-                  if (typeof input === "string") stopPour(input);
-                }}
-                onContextMenu={(e) => e.preventDefault()}
-                className={`select-none rounded-2xl border-2 border-[#1B2559] px-3 py-2 text-sm font-bold shadow-[2px_2px_0_#1B2559] active:translate-y-0.5 active:shadow-none disabled:opacity-30 ${base === bb ? "bg-[#3A7BFF] text-white" : "bg-white"}`}
-                style={{ touchAction: "none" }}
-              >
+              <Btn key={bb} tone={(base ?? liquid) === bb ? "on" : "plain"} disabled={!pourActive || base !== null} onClick={() => setLiquid(bb)} className="px-3 py-2 text-sm">
                 {bb === "water" ? "💧 물" : bb === "milk" ? "🥛 우유" : "🫘 두유"}
-              </button>
+              </Btn>
             ))}
+            <button
+              type="button"
+              data-act="pour"
+              disabled={!pourActive || !(base ?? liquid)}
+              onPointerDown={(e) => {
+                const bb = base ?? liquid;
+                if (e.button !== 0 || !bb) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                startPour(bb, e.pointerId);
+              }}
+              onPointerUp={(e) => stopPour(e.pointerId)}
+              onPointerCancel={(e) => stopPour(e.pointerId)}
+              onLostPointerCapture={(e) => stopPour(e.pointerId)}
+              onKeyDown={(e) => {
+                const bb = base ?? liquid;
+                if (!isPourKey(e.key) || !bb) return;
+                e.preventDefault();
+                if (!e.repeat) startPour(bb, e.key);
+              }}
+              onKeyUp={(e) => {
+                if (!isPourKey(e.key)) return;
+                e.preventDefault();
+                stopPour(e.key);
+              }}
+              onBlur={() => {
+                const input = pouring.current?.input;
+                if (typeof input === "string") stopPour(input);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              className="w-full select-none rounded-2xl border-2 border-[#1B2559] bg-[#3A7BFF] px-3 py-2.5 text-sm font-bold text-white shadow-[2px_2px_0_#1B2559] active:translate-y-0.5 active:shadow-none disabled:bg-white disabled:text-[#1B2559]/40"
+              style={{ touchAction: "none" }}
+            >
+              붓기
+            </button>
           </Station>
 
           <Station n={5} label={`시럽·소스 펌프 (${pumps}번)`} done={pumps > 0} className={lock(fill > 0 || spilled)}>
@@ -249,9 +275,14 @@ export default function Bar({ ticket, onServe }: { ticket: Ticket; onServe: (b: 
         </div>
       </div>
 
-      <Btn tone="primary" onClick={serve} disabled={!canServe} className="mt-4 w-full">
-        손님께 내보내기
-      </Btn>
+      <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
+        <Btn tone="plain" data-act="discard" onClick={onDiscard} disabled={temp === null}>
+          버리기
+        </Btn>
+        <Btn tone="primary" onClick={serve} disabled={!canServe}>
+          손님께 내보내기
+        </Btn>
+      </div>
     </Panel>
   );
 }
