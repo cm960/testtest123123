@@ -54,7 +54,7 @@ export default function Landing() {
           놀이터
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-[#1B2559]/85 sm:text-xl">
-          바리스타, 소방관, 의사, 조종사… 출근부터 퇴근까지 하루를 직접 살아 보고, 퇴근 일지로 나와 맞는지 알아봐요.
+          원하는 직업을 선택하여 출근부터 퇴근까지 하루를 직접 경험해 보고, 퇴근 일지를 통해 나와 맞는지 알아봐요.
         </p>
 
         <Link
