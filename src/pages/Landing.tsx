@@ -63,7 +63,7 @@ export default function Landing() {
         </Link>
 
         <p className="mt-6 text-sm font-semibold text-[#1B2559]/70">
-          그냥 간단한 미니게임으로 직업 알아보기
+          간단한 미니게임으로 직업 알아보기
         </p>
 
         {/* 휴대폰에선 스티커 대신 아래에 한 줄 */}
