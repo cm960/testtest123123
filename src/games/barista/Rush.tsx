@@ -139,7 +139,6 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   const [sel, setSel] = useState<number | null>(null);
   const [served, setServed] = useState(0);
   const [manual, setManual] = useState(false);
-  const [open, setOpen] = useState<number[]>([]); // 상세히 보기를 누른 주문
   const [dirty, setDirty] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [warn, setWarn] = useState(false);
@@ -247,7 +246,7 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
   return (
     <div className="flex flex-col gap-4">
       <Guide
-        goal="주문을 확인하고 만들어요. 막대가 다 줄어든 손님은 떠나요."
+        goal={sel === null ? "주문서를 누르면 아래에 작업대가 열려요. 막대가 다 줄어든 손님은 떠나요." : "손님 8명의 음료를 주문서대로 만들기. 막대가 다 줄어든 손님은 떠나요."}
         action={
           <Btn tone="plain" onClick={() => setManual(true)} className="px-3 py-1.5 text-sm">
             📖 메뉴얼
@@ -261,39 +260,35 @@ export default function Rush({ change, note, done, mem, stats }: StageProps) {
       <div className="grid gap-3 sm:grid-cols-2">
         {queue.map((t) => {
           const left = Math.max(0, 1 - (now - t.at) / patience);
-          const shown = open.includes(t.id);
           return (
-            <div key={t.id} data-ticket={t.id} className={`rounded-2xl border-2 bg-[#FFFDF2] p-3 ${sel === t.id ? "border-[#3A7BFF] ring-4 ring-[#3A7BFF]/30" : "border-[#1B2559]"}`}>
+            <button
+              key={t.id}
+              data-ticket={t.id}
+              onClick={() => choose(t.id)}
+              aria-pressed={sel === t.id}
+              className={`rounded-2xl border-2 bg-[#FFFDF2] p-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${
+                sel === t.id ? "border-[#3A7BFF] ring-4 ring-[#3A7BFF]/30" : "border-[#1B2559]"
+              }`}
+            >
               <div className="flex items-center gap-2">
                 <span className="text-2xl" aria-hidden>{t.guest}</span>
-                <span className="flex-1 font-bold">주문 {t.id}번</span>
-                <Btn tone="plain" data-act="detail" aria-expanded={shown} onClick={() => setOpen((o) => (shown ? o.filter((x) => x !== t.id) : [...o, t.id]))} className="px-2.5 py-1 text-sm">
-                  {shown ? "접기" : "상세히 보기"}
-                </Btn>
-                <Btn tone={sel === t.id ? "on" : "primary"} data-act="make" disabled={sel === t.id} onClick={() => choose(t.id)} className="px-2.5 py-1 text-sm">
-                  {sel === t.id ? "만드는 중" : "만들기"}
-                </Btn>
+                <span className="font-bold">
+                  {t.temp === "ice" ? "아이스" : "따뜻한"} {t.drink}
+                </span>
               </div>
-              {shown && (
-                <div className="mt-2 rounded-xl border-2 border-dashed border-[#1B2559]/30 bg-white px-3 py-1.5">
-                  <p className="font-bold">
-                    {t.temp === "ice" ? "아이스" : "따뜻한"} {t.drink}
-                  </p>
-                  {t.ask.length > 0 && (
-                    <ul className="text-sm">
-                      {t.ask.map((a) => (
-                        <li key={a} className={a.includes("알레르기") ? "font-bold text-[#E0412E]" : ""}>
-                          · {a}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+              {t.ask.length > 0 && (
+                <ul className="mt-1 text-sm">
+                  {t.ask.map((a) => (
+                    <li key={a} className={a.includes("알레르기") ? "font-bold text-[#E0412E]" : ""}>
+                      · {a}
+                    </li>
+                  ))}
+                </ul>
               )}
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#1B2559]/10">
                 <div className="h-full" style={{ width: `${left * 100}%`, background: left < 0.3 ? "#E0412E" : "#2BB673" }} />
               </div>
-            </div>
+            </button>
           );
         })}
       </div>

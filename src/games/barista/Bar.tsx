@@ -148,7 +148,8 @@ export default function Bar({ ticket, onServe, onDirty, onDiscard }: { ticket: T
   return (
     <Panel>
       <p ref={top} className="scroll-mt-3 font-bold">
-        주문 {ticket.id}번 만드는 중
+        만드는 중: {ticket.temp === "ice" ? "아이스" : "따뜻한"} {ticket.drink}
+        {ticket.ask.length > 0 && <span className="font-normal text-[#1B2559]/70"> · {ticket.ask.join(" · ")}</span>}
       </p>
 
       <div className="mt-3 flex flex-col gap-4 sm:flex-row">
