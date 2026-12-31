@@ -81,10 +81,10 @@ export default function Landing() {
       drag.el.classList.remove("landing-dragging");
       const still = e.timeStamp - drag.pt > 80;
       if (!still) {
-        const cap = 220;
+        const cap = 110;
         const v = Math.hypot(drag.vx, drag.vy);
         const k = v > cap ? cap / v : 1;
-        slide(drag.el, drag.vx * k, drag.vy * k);
+        slide(drag.el, drag.vx * k * 0.5, drag.vy * k * 0.5);
       }
       drag = null;
     };
