@@ -13,16 +13,14 @@ const N = "#1B2559";
 /** 대사관(오른쪽 끝)과 현지 구조대(강가) */
 const HOME = 2 * C + 6;
 const BASE = 4 * C;
-const LIMIT = 55;
+const LIMIT = 50;
 /** 물이 차기 전에 깜빡이는 시간(초) */
 const WARN = 3;
 /** 한 칸 가는 데 걸리는 시간(초) */
 const CAR = 0.32;
 const CREW = 0.5;
-/** 연락 없는 팀에 먼저 걸 때 신호 가는 시간(초) */
-const DIAL = 2.2;
 /** 1초에 들리는 글자 수 */
-const CPS = 11;
+const CPS = 16;
 const xy = (n: number) => [PAD + (n % C) * S + S / 2, PAD + Math.floor(n / C) * S + S / 2] as const;
 const near = (n: number) => [n % C > 0 ? n - 1 : -1, n % C < C - 1 ? n + 1 : -1, n - C, n + C].filter((m) => m >= 0 && m < C * R);
 
@@ -44,8 +42,9 @@ const marks = ["시계탑", "분수", "극장", "시장"];
 const who = ["가족 여행객", "유학생 둘", "할머니와 손자", "신혼부부", "출장 회사원", "배낭여행객"];
 const steps: [number, number][] = [[-1, 0], [-2, 0], [1, 0], [2, 0], [0, -1], [0, 1], [0, -2], [0, 2], [-1, -1], [-1, 1], [1, -1], [1, 1], [-2, -1], [-2, 1]];
 const count = (n: number) => (Math.abs(n) === 1 ? "한 칸" : "두 칸");
-type Team = { id: number; name: string; at: number; clue: string; ringAt: number; dial: number; got: number; pin: number | null; miss: number[]; state: "wait" | "sent" | "in" | "safe" };
-type Van = { kind: "car" | "crew"; home: number; at: number; to: number; k: number; step: number; path: number[]; goal: number | null; job: number | null; load: number | null; side: number };
+/** quiet=아직 전화 전, ring=울림, talk=통화 중, sent=데리러 가는 중, in=태움, safe=도착 */
+type Team = { id: number; name: string; at: number; clue: string; got: number; pin: number | null; state: "quiet" | "ring" | "talk" | "sent" | "in" | "safe" };
+type Van = { kind: "car" | "crew"; home: number; at: number; to: number; k: number; step: number; path: number[]; jobs: number[]; goal: number | null; job: number | null; load: number | null; side: number };
 
 function build(flood: number) {
   for (;;) {
@@ -69,9 +68,10 @@ function build(flood: number) {
       got.push(o);
     }
     if (got.length < 6 || !got.some((o) => o.hard) || got.filter((o) => o.at % C <= 2).length < 2 || got.filter((o) => o.at % C >= 4).length < 2) continue;
-    const rings = shuffle([0.5, 3, 7, 12, 18, Infinity]);
+    // 쉬운 말부터 전화가 온다
+    got.sort((a, b) => Number(a.hard) - Number(b.hard));
     const names = shuffle(who);
-    const teams = got.map((o, i): Team => ({ id: i, name: names[i], at: o.at, clue: o.clue, ringAt: rings[i], dial: 0, got: 0, pin: null, miss: [], state: "wait" }));
+    const teams = got.map((o, i): Team => ({ id: i, name: names[i], at: o.at, clue: o.clue, got: 0, pin: null, state: "quiet" }));
     // 강에서 먼 줄일수록 늦게 잠긴다. 대사관 쪽 두 줄은 잠기지 않는다.
     const gap = flood * 3.6;
     const floodAt = Array.from({ length: C * R }, (_, n) => (n % C === 0 ? -1 : n % C > 4 ? Infinity : 7 + ((n % C) - 1) * gap + Math.random() * gap * 0.7));
@@ -88,18 +88,21 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     t: 0,
     teams: set.teams,
     vans: [
-      { kind: "car", home: HOME, at: HOME, to: HOME, k: 0, step: CAR, path: [], goal: null, job: null, load: null, side: -1 },
-      { kind: "crew", home: BASE, at: BASE, to: BASE, k: 0, step: CREW, path: [], goal: null, job: null, load: null, side: 1 },
+      { kind: "car", home: HOME, at: HOME, to: HOME, k: 0, step: CAR, path: [], jobs: [], goal: null, job: null, load: null, side: -1 },
+      { kind: "crew", home: BASE, at: BASE, to: BASE, k: 0, step: CREW, path: [], jobs: [], goal: null, job: null, load: null, side: 1 },
     ] as Van[],
-    sel: null as number | null,
-    hold: null as number | null,
+    /** 걸려 올 전화 순서, 지금 전화, 다음 전화가 울릴 때 */
+    line: set.teams.map((t) => t.id),
     cur: null as number | null,
-    tut: 0,
-    hinted: false,
+    nextAt: 0.4,
+    miss: [] as number[],
+    cursor: null as number | null,
+    taught: false,
     over: false,
-    msg: "울리는 전화를 꾹 눌러 들어요",
+    msg: "",
     bad: false,
   }).current;
+  const [car, crew] = g.vans;
   const wet = (n: number) => g.t >= set.floodAt[n];
   const idle = (v: Van) => v.at === v.home && v.at === v.to && !v.path.length;
   const say = (text: string, bad = false) => {
@@ -107,49 +110,51 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     g.bad = bad;
   };
   const saved = () => g.teams.filter((t) => t.state === "in" || t.state === "safe").length;
+  const now = g.cur === null ? null : g.teams[g.cur];
 
-  const pinAt = (n: number) => {
-    const t = g.sel === null ? null : g.teams[g.sel];
-    if (n % C === 0 || n === HOME) return;
-    if (!t || t.state !== "wait") return;
-    if (!t.got) return say("먼저 전화를 들어요", true);
-    t.pin = n;
-    if (g.tut < 2) {
-      g.tut = 2;
-      say("차나 구조대를 보내요");
-    }
+  const answer = () => {
+    if (now?.state !== "ring") return;
+    now.state = "talk";
+    if (!g.taught) say("들은 곳을 지도에서 눌러요");
   };
-  const send = (v: Van) => {
-    const t = g.sel === null ? null : g.teams[g.sel];
-    if (!t || t.state !== "wait" || t.pin === null || !idle(v)) return;
-    const path = v.kind === "car" ? (wet(t.pin) ? null : route(v.home, t.pin, (n) => !wet(n))) : route(v.home, t.pin, () => true);
-    if (!path) return say("물에 잠긴 곳은 차가 못 가요", true);
-    v.path = path;
-    v.goal = t.pin;
-    v.job = t.id;
-    t.state = "sent";
-    say(v.kind === "car" ? "대사관 차가 출발했어요" : "구조대가 출발했어요");
+  const pinAt = (n: number) => {
+    if (n % C === 0 || n === HOME || g.miss.includes(n)) return;
+    if (!now) return;
+    if (now.state === "ring") return say("전화를 먼저 받아요", true);
+    g.taught = true;
+    now.pin = n;
+    now.state = "sent";
+    (wet(n) ? crew : car).jobs.push(now.id);
+    say(wet(n) ? "잠긴 곳이라 구조대가 가요" : "대사관 차가 가요");
+    g.cur = null;
+    g.nextAt = g.t + 0.5;
+  };
+  /** 다시 전화가 오게 줄 맨 앞에 세운다 */
+  const again = (t: Team) => {
+    t.pin = null;
+    t.state = "quiet";
+    g.line.unshift(t.id);
   };
   const turn = (v: Van) => {
-    const asked = v.job === null ? null : g.teams[v.job];
-    if (asked?.state === "sent") asked.state = "wait";
     v.goal = v.job = null;
     v.path = route(v.at, v.home, () => true) ?? [];
-    return asked;
   };
   const reach = (v: Van) => {
     const here = v.at;
-    const found = g.teams.find((q) => q.at === here && (q.state === "wait" || q.state === "sent"));
-    const asked = turn(v);
+    const asked = g.teams[v.job!];
+    const found = g.teams.find((q) => q.at === here && q.state !== "in" && q.state !== "safe");
+    turn(v);
     if (found) {
+      if (found.id === g.cur) g.cur = null;
+      g.line = g.line.filter((id) => id !== found.id);
       found.state = "in";
       v.load = found.id;
       say(found === asked ? `${found.name}, 태웠어요` : `거기엔 ${josa(found.name, "이", "가")} 있었어요`);
-    } else say("거기엔 아무도 없었어요", true);
-    if (asked && asked !== found && asked.state === "wait") {
-      asked.pin = null;
-      asked.miss.push(here);
+    } else {
+      g.miss.push(here);
+      say("거기엔 아무도 없었어요", true);
     }
+    if (asked !== found && asked.state === "sent" && asked.pin === here) again(asked);
   };
   const end = () => {
     const n = saved();
@@ -164,27 +169,32 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
   useFrame(phase === "run", (dt) => {
     if (g.over) return;
     g.t += dt;
-    const h = g.hold === null ? null : g.teams[g.hold];
-    if (h && h.state === "wait" && h.got < h.clue.length) {
-      if (g.t < h.ringAt && h.dial < DIAL) h.dial += dt;
-      else {
-        h.got = Math.min(h.clue.length, h.got + dt * CPS);
-        if (h.got >= h.clue.length && g.tut < 1) {
-          g.tut = 1;
-          say("지도에서 그 자리를 눌러요");
-        }
-      }
+    if (g.cur === null && g.line.length && g.t >= g.nextAt) {
+      g.cur = g.line.shift()!;
+      g.teams[g.cur].state = "ring";
     }
-    if (!g.hinted && g.t > 22 && g.teams.some((t) => t.ringAt === Infinity && !t.dial)) {
-      g.hinted = true;
-      say("명단에 연락 없는 팀이 있어요. 꾹 눌러 전화해요");
-    }
+    const talk = g.cur === null ? null : g.teams[g.cur];
+    if (talk?.state === "talk") talk.got = Math.min(talk.clue.length, talk.got + dt * CPS);
     for (const v of g.vans) {
+      if (idle(v) && v.jobs.length) {
+        const t = g.teams[v.jobs.shift()!];
+        if (t.state !== "sent" || t.pin === null) continue;
+        const path = v.kind === "crew" ? route(v.home, t.pin, () => true) : wet(t.pin) ? null : route(v.home, t.pin, (n) => !wet(n));
+        if (!path) {
+          crew.jobs.push(t.id);
+          say("길이 잠겨 구조대가 대신 가요", true);
+          continue;
+        }
+        v.path = path;
+        v.goal = t.pin;
+        v.job = t.id;
+      }
       if (v.at === v.to && v.path.length) {
         const n = v.path[0];
         if (v.kind === "car" && v.goal !== null && wet(n)) {
+          crew.jobs.push(v.job!);
           turn(v);
-          say("길이 잠겨 차가 돌아와요", true);
+          say("길이 잠겨 구조대가 대신 가요", true);
         } else {
           v.path.shift();
           v.to = n;
@@ -200,10 +210,8 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
           v.k = 0;
           if (v.at === v.goal) reach(v);
           else if (v.at === v.home && v.load !== null) {
-            const t = g.teams[v.load];
-            t.state = "safe";
+            g.teams[v.load].state = "safe";
             v.load = null;
-            say(`${t.name}, 안전해요`);
           }
         }
       }
@@ -215,32 +223,43 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
     draw((n) => n + 1);
   });
 
-  const sel = g.sel === null ? null : g.teams[g.sel];
-  const label = (t: Team) =>
-    t.state === "safe" ? "안전" : t.state === "in" ? "오는 중" : t.state === "sent" ? "가는 중" : t.pin !== null ? "위치 찍음" : t.got >= t.clue.length ? "들음" : t.got ? "듣다 끊김" : t.dial ? "신호 가는 중" : g.t >= t.ringAt ? "전화 옴" : "연락 없음";
-  const heard = (t: Team) => (t.got ? `“${t.clue.slice(0, Math.floor(t.got))}${t.got < t.clue.length ? "…" : ""}”` : t.dial ? "신호 가는 중" : g.t >= t.ringAt ? "전화가 울려요" : "아직 연락이 없어요");
-  const [car, crew] = g.vans;
-  const can = (v: Van) => !!sel && sel.state === "wait" && sel.pin !== null && idle(v);
   const n = saved();
+  const ringing = now?.state === "ring";
 
   return (
     <div className="flex flex-col gap-4">
-      <Guide mem={mem} goal="물이 차오르기 전에 여섯 팀을 찾아 데려와요." />
+      <Guide mem={mem} goal="전화로 들은 곳을 지도에서 찾아 여섯 팀을 데려와요." />
       {phase === "ready" && (
         <>
-          <Callout title="밤 11시, 강이 넘쳤어요">대사관 차는 물에 잠긴 곳에 못 가요.</Callout>
+          <Callout title="밤 11시, 강이 넘쳤어요">물에 잠긴 곳은 구조대가 가서 오래 걸려요.</Callout>
           <Btn tone="primary" className="self-end" onClick={() => setPhase("run")}>상황실 열기</Btn>
         </>
       )}
       {phase === "run" && (
         <Board>
           <TimeBar left={LIMIT - g.t} total={LIMIT} />
+          <div
+            className={`flex min-h-[5.5rem] items-center gap-3 rounded-2xl border-2 border-[#1B2559] px-4 py-2.5 shadow-[3px_3px_0_#1B2559] ${ringing ? "bg-[#FFC93C]" : "bg-white"}`}
+            style={ringing ? { transform: `translateX(${Math.sin(g.t * 38) * 2}px)` } : undefined}
+          >
+            {now ? (
+              <>
+                <div className="min-w-0 flex-1 leading-snug">
+                  <p className="text-sm font-semibold opacity-80">{now.name}</p>
+                  <p className="text-lg font-semibold">{ringing ? "전화가 왔어요" : `“${now.clue.slice(0, Math.floor(now.got))}”`}</p>
+                </div>
+                {ringing && <Btn tone="primary" data-answer className="shrink-0" onClick={answer}>전화 받기</Btn>}
+              </>
+            ) : (
+              <p className="flex-1 text-center font-semibold text-[#5A6486]">{g.line.length ? "다음 전화 연결 중" : "차가 돌아오고 있어요"}</p>
+            )}
+          </div>
           <svg
             viewBox={`0 0 ${W} ${H}`}
             tabIndex={0}
             role="application"
-            aria-label="물이 차오르는 도시 지도. 눌러서 고른 팀의 위치를 찍어요"
-            data-sim={JSON.stringify({ t: g.t, sel: g.sel, car: idle(car), crew: idle(crew), wet: set.floodAt.map((_, i) => i).filter(wet), teams: g.teams.map((t) => ({ id: t.id, at: t.at, state: t.state, got: t.got, len: t.clue.length, pin: t.pin, ring: g.t >= t.ringAt })) })}
+            aria-label="물이 차오르는 도시 지도. 전화로 들은 칸을 눌러요"
+            data-sim={JSON.stringify({ t: g.t, state: now?.state ?? null, at: now?.at ?? null, saved: n, wet: set.floodAt.map((_, i) => i).filter(wet) })}
             className="w-full cursor-pointer touch-none select-none rounded-3xl border-2 border-[#1B2559] bg-[#33406B] focus-visible:outline-3 focus-visible:outline-[#3A7BFF]"
             onPointerDown={(e) => {
               const b = e.currentTarget.getBoundingClientRect();
@@ -250,7 +269,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
             }}
             onKeyDown={(e) => {
               const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [0, 0];
-              const at = g.cur ?? HOME - 1;
+              const at = g.cursor ?? HOME - 1;
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 return pinAt(at);
@@ -259,7 +278,7 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
               e.preventDefault();
               const c = (at % C) + dx;
               const r = Math.floor(at / C) + dy;
-              if (c >= 1 && c < C && r >= 0 && r < R) g.cur = r * C + c;
+              if (c >= 1 && c < C && r >= 0 && r < R) g.cursor = r * C + c;
             }}
           >
             <Town />
@@ -271,25 +290,22 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
             {set.signs.map((s) => <Sign key={s.name} name={s.name} at={s.at} />)}
             <Embassy />
             <Station />
-            {g.teams.flatMap((t) =>
-              t.state === "wait"
-                ? t.miss.map((m) => {
-                    const [x, y] = xy(m);
-                    return <path key={`${t.id}-${m}`} d={`M${x - 6} ${y - 6} l12 12 m0 -12 l-12 12`} stroke="#FFB4A8" strokeWidth={3} strokeLinecap="round" />;
-                  })
-                : [],
-            )}
+            {g.miss.map((m) => {
+              const [x, y] = xy(m);
+              return <path key={m} d={`M${x - 7} ${y - 7} l14 14 m0 -14 l-14 14`} stroke="#FF8A7A" strokeWidth={3.4} strokeLinecap="round" />;
+            })}
             {g.teams.map((t) => {
-              if (t.pin === null || (t.state !== "wait" && t.state !== "sent")) return null;
+              if (t.pin === null || t.state !== "sent") return null;
               const [x, y] = xy(t.pin);
               return (
-                <g key={t.id} transform={`translate(${x} ${y})`}>
-                  <circle r={14} fill={t.id === g.sel ? "#FFC93C" : "#fff"} stroke={N} strokeWidth={2} />
-                  <text y={6} textAnchor="middle" fontSize={16} fontWeight={800} fill={N}>{t.id + 1}</text>
+                <g key={t.id} transform={`translate(${x} ${y})`} stroke={N} strokeWidth={2}>
+                  <circle r={14} fill="#fff" />
+                  <path d="M-7 8 q0 -9 7 -9 q7 0 7 9 z" fill="#D79BEA" />
+                  <circle cy={-4} r={4.5} fill="#F6CDA8" />
                 </g>
               );
             })}
-            {g.cur !== null && <rect x={xy(g.cur)[0] - S / 2 + 2} y={xy(g.cur)[1] - S / 2 + 2} width={S - 4} height={S - 4} rx={6} fill="none" stroke="#FFC93C" strokeWidth={3} />}
+            {g.cursor !== null && <rect x={xy(g.cursor)[0] - S / 2 + 2} y={xy(g.cursor)[1] - S / 2 + 2} width={S - 4} height={S - 4} rx={6} fill="none" stroke="#FFC93C" strokeWidth={3} />}
             {g.vans.map((v) => {
               const [ax, ay] = xy(v.at);
               const [bx, by] = xy(v.to);
@@ -305,55 +321,9 @@ export default function Rescue({ change, note, done, mem }: StageProps) {
               );
             })}
           </svg>
-          <p aria-live="polite" className={`min-h-6 text-center font-semibold ${g.bad ? "text-[#C22F1D]" : ""}`}>{g.msg}</p>
-          <p className="min-h-[3.6rem] rounded-2xl border-2 border-[#1B2559] bg-white px-4 py-1.5 leading-snug">
-            {sel ? <><b>{sel.id + 1} · {sel.name}</b><br />{heard(sel)}</> : <span className="text-[#5A6486]">전화 내용이 여기 적혀요</span>}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {g.teams.map((t) => {
-              const ringing = t.state === "wait" && !t.got && !t.dial && g.t >= t.ringAt;
-              const over = t.state === "in" || t.state === "safe";
-              const press = () => {
-                g.sel = t.id;
-                g.hold = t.id;
-              };
-              const lift = () => {
-                if (g.hold === t.id) g.hold = null;
-              };
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  data-team={t.id}
-                  onPointerDown={(e) => {
-                    try {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                    } catch {
-                      // 붙잡지 못해도 누르기는 그대로 받는다
-                    }
-                    press();
-                  }}
-                  onPointerUp={lift}
-                  onPointerCancel={lift}
-                  onContextMenu={(e) => e.preventDefault()}
-                  onKeyDown={(e) => (e.key === " " || e.key === "Enter") && press()}
-                  onKeyUp={lift}
-                  onBlur={lift}
-                  style={ringing ? { transform: `translateX(${Math.sin(g.t * 38) * 2}px)` } : undefined}
-                  className={`flex touch-none select-none items-center gap-2 rounded-2xl border-2 border-[#1B2559] px-2.5 py-1.5 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF] ${t.id === g.sel ? "shadow-[0_0_0_3px_#FFC93C]" : ""} ${over ? "bg-[#1E8E55] text-white" : ringing ? "bg-[#FFC93C]" : "bg-white"}`}
-                >
-                  <span className={`grid size-7 shrink-0 place-items-center rounded-full border-2 border-[#1B2559] font-bold ${over ? "bg-white text-[#1B2559]" : "bg-[#F5E6FA]"}`}>{t.id + 1}</span>
-                  <span className="min-w-0 leading-tight">
-                    <span className="block truncate font-semibold">{t.name}</span>
-                    <span className="block text-sm opacity-80">{label(t)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Btn tone="primary" data-send="car" disabled={!can(car)} onClick={() => send(car)}>{idle(car) ? "대사관 차 보내기" : "차 · 나가 있음"}</Btn>
-            <Btn tone="primary" data-send="crew" disabled={!can(crew)} onClick={() => send(crew)}>{idle(crew) ? "구조대 부탁하기" : "구조대 · 나가 있음"}</Btn>
+          <div className="flex items-center justify-between gap-3 font-semibold">
+            <p aria-live="polite" className={`min-h-6 ${g.bad ? "text-[#C22F1D]" : ""}`}>{g.msg}</p>
+            <span className="shrink-0 tabular-nums">구조 {n}/6</span>
           </div>
         </Board>
       )}
@@ -386,6 +356,10 @@ const Town = memo(function Town() {
       <g transform={`translate(${PAD + S / 2} ${PAD + 22})`} stroke={N} strokeLinejoin="round">
         <path d="M0 -14 L7 0 H-7 Z" fill="#fff" strokeWidth={2} />
         <text y={15} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" strokeWidth={3} paintOrder="stroke">북</text>
+      </g>
+      <g transform={`translate(${PAD + S / 2} ${PAD + S * 3 + 20})`} stroke={N} strokeLinejoin="round">
+        <text y={-6} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff" strokeWidth={3} paintOrder="stroke">남</text>
+        <path d="M0 14 L7 0 H-7 Z" fill="#fff" strokeWidth={2} />
       </g>
     </g>
   );
