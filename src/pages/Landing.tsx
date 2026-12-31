@@ -46,7 +46,7 @@ export default function Landing() {
 
       <div className="relative mx-auto flex min-h-dvh max-w-3xl flex-col items-center justify-center px-6 py-16 text-center">
         <p className="rounded-full border-2 border-[#1B2559] bg-white px-4 py-1.5 text-sm font-bold shadow-[2px_2px_0_#1B2559]">
-          직업 {jobs.length}개의 하루
+          여러 직업의 하루
         </p>
         <h1 className="mt-6 font-display text-[clamp(3rem,10vw,6.5rem)] leading-[1.02] tracking-[-0.02em] drop-shadow-[0_4px_0_rgba(255,255,255,.6)]">
           직업 체험
@@ -66,7 +66,7 @@ export default function Landing() {
         </Link>
 
         <p className="mt-6 text-sm font-semibold text-[#1B2559]/70">
-          {done === 0 ? "한 직업에 10분쯤 걸려요" : `지금까지 ${done}개 직업을 체험했어요`}
+          {done === 0 ? "직업마다 손으로 하는 미니게임 5판" : `지금까지 ${done}개 직업을 체험했어요`}
         </p>
 
         {/* 휴대폰에선 스티커 대신 아래에 한 줄 */}
