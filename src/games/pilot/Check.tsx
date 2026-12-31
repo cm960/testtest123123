@@ -4,14 +4,16 @@ import { Btn, Callout, Result } from "../ui";
 import { Board, Guide, Hold, TimeBar, todayOf, useFrame } from "./Parts";
 
 const LIMIT = 60;
+/** 멀쩡한 곳을 고치게 하거나 고장을 놓칠 때마다 깎는 점수. 모두 고치기만 눌러서는 뒤에서 다 해내도 만점이 안 되는 크기다. */
+const MISTAKE = 7;
 const R = "#E0412E";
 const N = "#1B2559";
-/** x, y: 비행기 그림(400×200) 위의 자리. draw(bad): 가까이서 본 그림 */
-type Spot = { id: string; name: string; x: number; y: number; ok: string; bad: string; draw: (bad: boolean) => ReactNode };
+/** x, y: 비행기 그림(400×200) 위의 자리. draw(bad, clean): 가까이서 본 그림. clean은 물기나 흙도 없는 정상 견본 */
+type Spot = { id: string; name: string; x: number; y: number; ok: string; bad: string; draw: (bad: boolean, clean?: boolean) => ReactNode };
 
 const spots: Spot[] = [
   {
-    id: "pitot", name: "속도 재는 관", x: 30, y: 128, ok: "구멍이 뚫려 있어요", bad: "덮개를 벗기지 않았어요",
+    id: "pitot", name: "속도 재는 관", x: 30, y: 128, ok: "구멍이 뚫려 있어요", bad: "빨간 덮개가 씌워져 있어요",
     draw: (bad) => (
       <>
         <path d="M0 0 H70 Q92 60 70 120 H0 Z" fill="#fff" />
@@ -22,13 +24,13 @@ const spots: Spot[] = [
     ),
   },
   {
-    id: "window", name: "조종실 창문", x: 68, y: 74, ok: "물방울만 맺혀 있어요", bad: "유리에 금이 갔어요",
-    draw: (bad) => (
+    id: "window", name: "조종실 창문", x: 68, y: 74, ok: "빗방울이 맺혀 있어요", bad: "유리에 금이 갔어요",
+    draw: (bad, clean) => (
       <>
         <rect width={200} height={120} fill="#fff" />
         <path d="M34 98 L58 24 H160 L172 98 Z" fill="#8FD3F4" />
         <path d="M112 24 V98" />
-        {bad ? <path d="M74 88 L88 66 L80 54 L98 40 M88 66 L104 72 M80 54 L66 50" fill="none" stroke={N} strokeWidth={2} /> : <path d="M76 50 q-5 8 0 10 q5 -2 0 -10 M94 70 q-5 8 0 10 q5 -2 0 -10 M136 46 q-5 8 0 10 q5 -2 0 -10" fill="#fff" strokeWidth={1.4} />}
+        {bad ? <path d="M62 90 L80 68 L70 52 L92 32 M80 68 L104 78 M70 52 L54 48 M80 68 L98 54" fill="none" stroke={R} strokeWidth={4} /> : !clean && <path d="M76 50 q-5 8 0 10 q5 -2 0 -10 M94 70 q-5 8 0 10 q5 -2 0 -10 M136 46 q-5 8 0 10 q5 -2 0 -10" fill="#fff" strokeWidth={1.4} />}
       </>
     ),
   },
@@ -44,14 +46,14 @@ const spots: Spot[] = [
     ),
   },
   {
-    id: "wheel", name: "앞바퀴", x: 84, y: 178, ok: "흙이 묻었지만 멀쩡해요", bad: "고무가 찢어졌어요",
-    draw: (bad) => (
+    id: "wheel", name: "앞바퀴", x: 84, y: 178, ok: "흙이 조금 묻었어요", bad: "고무가 찢어졌어요",
+    draw: (bad, clean) => (
       <>
         <path d="M94 0 h12 v50 h-12 z" fill="#B9C2D2" />
         <circle cx={100} cy={68} r={44} fill="#4A5270" />
         <circle cx={100} cy={68} r={19} fill="#E6ECF5" />
         <circle cx={100} cy={68} r={5} fill={N} />
-        {bad ? <path d="M124 32 l-10 16 l14 2 l-8 14 l24 -12 q-6 -14 -20 -20" fill="#F6CDA8" strokeWidth={2} /> : <path d="M62 80 q6 14 18 20 M70 100 q10 8 20 8" fill="none" stroke="#B98A5E" strokeWidth={6} />}
+        {bad ? <path d="M124 32 l-10 16 l14 2 l-8 14 l24 -12 q-6 -14 -20 -20" fill="#F6CDA8" strokeWidth={2} /> : !clean && <path d="M62 80 q6 14 18 20 M70 100 q10 8 20 8" fill="none" stroke="#B98A5E" strokeWidth={6} />}
       </>
     ),
   },
@@ -80,12 +82,12 @@ const spots: Spot[] = [
     ),
   },
   {
-    id: "belly", name: "비행기 배", x: 290, y: 150, ok: "바닥에 빗물만 고였어요", bad: "기름이 새고 있어요",
-    draw: (bad) => (
+    id: "belly", name: "비행기 배", x: 290, y: 150, ok: "바닥에 빗물이 고였어요", bad: "기름이 새고 있어요",
+    draw: (bad, clean) => (
       <>
         <path d="M0 0 H200 V40 Q100 66 0 40 Z" fill="#fff" />
         <rect y={96} width={200} height={24} fill="#9AA5B8" />
-        {bad ? <path d="M94 54 q-4 10 0 16 q8 -2 8 -8 z M98 76 q-5 8 0 12 q6 -4 0 -12 M54 104 q42 -14 92 0 q-40 14 -92 0" fill="#7A4B12" /> : <path d="M40 104 q36 -10 78 0 q-36 10 -78 0" fill="#BFE6F8" />}
+        {bad ? <path d="M94 54 q-4 10 0 16 q8 -2 8 -8 z M98 76 q-5 8 0 12 q6 -4 0 -12 M54 104 q42 -14 92 0 q-40 14 -92 0" fill="#7A4B12" /> : !clean && <path d="M40 104 q36 -10 78 0 q-36 10 -78 0" fill="#BFE6F8" />}
       </>
     ),
   },
@@ -107,6 +109,7 @@ export default function Check({ change, note, done, mem }: StageProps) {
   const [phase, setPhase] = useState<"ready" | "run" | "found" | "fuel" | "end">("ready");
   const [at, setAt] = useState<string | null>(null);
   const [said, setSaid] = useState<Record<string, boolean>>({});
+  const [last, setLast] = useState<Spot | null>(null);
   const [tankOk, setTankOk] = useState(0);
   const [, draw] = useState(0);
   const g = useRef({ left: LIMIT }).current;
@@ -119,17 +122,22 @@ export default function Check({ change, note, done, mem }: StageProps) {
     if (g.left <= 0) return setPhase("found");
     draw((n) => n + 1);
   });
+  const right = (s: Spot) => said[s.id] === broken.includes(s.id);
   const spot = spots.find((s) => s.id === at);
   const answer = (fix: boolean) => {
     const next = { ...said, [at!]: fix };
     setSaid(next);
+    setLast(spot!);
     setAt(null);
+    if (fix !== broken.includes(at!)) change({ perf: -MISTAKE });
     if (Object.keys(next).length === spots.length) setPhase("found");
   };
   const finish = (gap: number) => {
     const extra = wrong.filter((s) => said[s.id]).length;
-    const found = missed.length ? -4 * missed.length : 7;
-    const check = Math.min(found, Math.max(-10, found - 2 * extra));
+    // 답한 곳은 그 자리에서 깎았고, 시간이 모자라 못 본 고장만 여기서 깎는다
+    const late = missed.filter((m) => said[m.id] === undefined).length;
+    const slips = missed.length + extra;
+    const check = (slips === 0 ? 7 : slips === 1 ? 3 : 0) - MISTAKE * late;
     const okay = Math.abs(gap) <= 0.5;
     setTankOk(okay ? 0 : gap);
     setPhase("end");
@@ -144,51 +152,66 @@ export default function Check({ change, note, done, mem }: StageProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Guide mem={mem} goal={phase === "fuel" ? "필요한 만큼을 모두 더해 연료를 채워요." : "비행기를 한 바퀴 돌며 고장 난 곳을 찾아요."} />
+      <Guide mem={mem} goal={phase === "fuel" ? "필요한 만큼을 모두 더해 연료를 채워요." : "정상 그림과 다른 곳만 고쳐요."} />
+      {phase === "ready" && <p className="font-semibold">빗물과 흙은 고장이 아니에요. 멀쩡한 곳을 고치면 점수가 깎여요.</p>}
       {phase === "ready" && <Btn tone="primary" className="self-end" onClick={() => setPhase("run")}>점검 시작하기</Btn>}
       {phase === "run" && (
         <Board>
           <TimeBar left={g.left} total={LIMIT} />
-          <div className="relative mx-auto w-full max-w-lg overflow-hidden rounded-3xl border-2 border-[#1B2559] bg-[#CDEBFF]">
-            <Plane />
-            {spots.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                data-spot={s.id}
-                data-bad={broken.includes(s.id)}
-                aria-label={`${s.name} 살펴보기`}
-                disabled={said[s.id] !== undefined}
-                onClick={() => setAt(s.id)}
-                className={`absolute grid size-11 -translate-1/2 place-items-center rounded-full border-2 border-[#1B2559] font-bold focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${said[s.id] !== undefined ? "bg-[#1B2559] text-white" : at === s.id ? "bg-[#FFC93C]" : "bg-white/90"}`}
-                style={{ left: `${s.x / 4}%`, top: `${s.y / 2}%` }}
-              >
-                {said[s.id] === undefined ? "?" : said[s.id] ? "!" : "✓"}
-              </button>
-            ))}
-          </div>
-          <div className="mx-auto grid min-h-44 w-full max-w-lg grid-cols-[1.2fr_1fr] items-center gap-3 rounded-3xl border-2 border-[#1B2559] bg-white p-3">
-            {spot ? (
-              <>
-                <svg viewBox="0 0 200 120" className="w-full rounded-2xl border-2 border-[#1B2559] bg-[#CDEBFF]" stroke={N} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" role="img" aria-label={broken.includes(spot.id) ? spot.bad : spot.ok}>
-                  {spot.draw(broken.includes(spot.id))}
-                </svg>
-                <div className="grid gap-2">
-                  <b className="text-center">{spot.name}</b>
-                  <Btn data-act="fix" className="!px-2 !py-2.5" onClick={() => answer(true)}>고쳐야 해요</Btn>
-                  <Btn data-act="fine" className="!px-2 !py-2.5" onClick={() => answer(false)}>이상 없어요</Btn>
-                </div>
-              </>
-            ) : (
-              <p className="col-span-2 text-center font-semibold">물음표를 눌러 가까이서 봐요 · {unseen}곳 남음</p>
-            )}
-          </div>
+          {spot ? (
+            <div className="slide-in mx-auto flex w-full max-w-lg flex-col gap-2 rounded-3xl border-2 border-[#1B2559] bg-white p-3">
+              <p className="text-center leading-snug">
+                <b>{spot.name}</b> · {broken.includes(spot.id) ? spot.bad : spot.ok}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {[true, false].map((sample) => (
+                  <figure key={String(sample)}>
+                    <figcaption className={`mb-1 rounded-full text-center text-sm font-bold ${sample ? "bg-[#DDF5E6]" : "bg-[#FFC93C]"}`}>{sample ? "정상" : "지금 모습"}</figcaption>
+                    <svg viewBox="0 0 200 120" className="w-full rounded-2xl border-2 border-[#1B2559] bg-[#CDEBFF]" stroke={N} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+                      {sample ? spot.draw(false, true) : spot.draw(broken.includes(spot.id))}
+                    </svg>
+                  </figure>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Btn data-act="fix" className="!px-2 !py-2.5" onClick={() => answer(true)}>고쳐야 해요</Btn>
+                <Btn data-act="fine" className="!px-2 !py-2.5" onClick={() => answer(false)}>이상 없어요</Btn>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="relative mx-auto w-full max-w-lg overflow-hidden rounded-3xl border-2 border-[#1B2559] bg-[#CDEBFF]">
+                <Plane />
+                {spots.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    data-spot={s.id}
+                    data-bad={broken.includes(s.id)}
+                    aria-label={`${s.name} 살펴보기`}
+                    disabled={said[s.id] !== undefined}
+                    onClick={() => setAt(s.id)}
+                    className={`absolute grid size-11 -translate-1/2 place-items-center rounded-full border-2 border-[#1B2559] font-bold focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${said[s.id] !== undefined ? (right(s) ? "bg-[#1E8E55] text-white" : "bg-[#E0412E] text-white") : "bg-white/90"}`}
+                    style={{ left: `${s.x / 4}%`, top: `${s.y / 2}%` }}
+                  >
+                    {said[s.id] === undefined ? "?" : right(s) ? "✓" : "✕"}
+                  </button>
+                ))}
+              </div>
+              {last && (
+                <p role="status" className={`rounded-2xl px-3 py-2 text-center font-bold ${right(last) ? "bg-[#DDF5E6]" : "bg-[#FFE0DB]"}`}>
+                  {last.name}: {right(last) ? (said[last.id] ? "고장을 찾았어요" : "멀쩡해요") : `${said[last.id] ? "멀쩡한 곳이었어요" : "고장을 놓쳤어요"} · 점수 -${MISTAKE}`}
+                </p>
+              )}
+              <p className="text-center font-semibold">물음표를 눌러 가까이서 봐요 · {unseen}곳 남음</p>
+            </>
+          )}
         </Board>
       )}
       {phase === "found" && (
         <>
-          <Result tone={missed.length ? "bad" : wrong.length ? "info" : "good"} title={missed.length ? `고장 ${missed.length}곳을 놓쳤어요` : `고장 ${broken.length}곳을 모두 찾았어요`}>
-            {missed.length ? `정비사가 다시 찾았어요: ${missed.map((s) => `${s.name}(${s.bad})`).join(", ")}` : wrong.length ? `멀쩡한 곳도 고쳐 달라고 했어요: ${wrong.map((s) => s.name).join(", ")}` : "정비사가 바로 고쳤어요"}
+          <Result tone={missed.length || wrong.length > 1 ? "bad" : wrong.length ? "info" : "good"} title={missed.length ? `고장 ${missed.length}곳을 놓쳤어요` : wrong.length ? `멀쩡한 ${wrong.length}곳을 고치게 했어요` : `고장 ${broken.length}곳을 모두 찾았어요`}>
+            {missed.length ? `정비사가 다시 찾았어요: ${missed.map((s) => `${s.name}(${s.bad})`).join(", ")}` : wrong.length ? `출발이 늦어졌어요: ${wrong.map((s) => s.name).join(", ")}` : "정비사가 바로 고쳤어요"}
           </Result>
           <Btn tone="primary" className="self-end" onClick={() => setPhase("fuel")}>연료 넣으러 가기</Btn>
         </>
