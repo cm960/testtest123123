@@ -18,7 +18,7 @@ export default function Home() {
       {/* 하늘: 위는 밝고 아래로 갈수록 바탕색으로 */}
       <div className="bg-[linear-gradient(180deg,#F3F8FF_0%,#DCEBFF_60%)]">
         <div className="mx-auto max-w-6xl px-5 pt-10 sm:pt-14">
-          <header className="grid items-end gap-8 lg:grid-cols-[1fr_auto]">
+          <header className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
             <div>
               <Link
                 to="/"

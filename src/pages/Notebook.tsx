@@ -8,6 +8,7 @@ import { useJournals } from "../games/store";
 export default function Notebook() {
   const all = useJournals();
   const [open, setOpen] = useState(false);
+  const openedAt = useRef(0);
   const [sel, setSel] = useState<string | null>(null);
   const cover = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -67,7 +68,7 @@ export default function Notebook() {
           aria-expanded={on}
           aria-controls={on ? detailId : undefined}
           onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") setSel(j.id);
+            if (event.pointerType === "mouse" && performance.now() - openedAt.current > 900) setSel(j.id);
           }}
           onFocus={() => setSel(j.id)}
           onClick={() => setSel(j.id)}
@@ -106,6 +107,7 @@ export default function Notebook() {
     },
   };
   const half = Math.ceil(jobs.length / 2);
+  const FLIP = "transform 800ms cubic-bezier(.4,0,.2,1)";
   const ruled = { backgroundImage: "repeating-linear-gradient(transparent 0 27px, #E6DFC8 27px 28px)" };
 
   return (
@@ -115,17 +117,17 @@ export default function Notebook() {
         {/* 펼친 두 쪽 */}
         <div
           ref={paper}
-          className={`absolute inset-0 grid grid-cols-2 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`absolute inset-0 grid grid-cols-2 ${open ? "" : "pointer-events-none"}`}
           inert={!open}
         >
-          <div className="relative rounded-l-2xl border-2 border-r-0 border-[#1B2559] bg-[#FFFDF5] px-3 py-3 shadow-[0_4px_0_#1B2559]" style={ruled}>
+          <div className={`relative rounded-l-2xl transition-opacity ${open ? "opacity-100 duration-200 delay-600" : "opacity-0 duration-150"} border-2 border-r-0 border-[#1B2559] bg-[#FFFDF5] px-3 py-3 shadow-[0_4px_0_#1B2559]`} style={ruled}>
             <p className="text-sm font-semibold">직업 배지 {stamped} / {jobs.length}</p>
             <ul className="mt-3 flex flex-wrap gap-2" {...listProps}>
               {jobs.slice(0, half).map(badge)}
             </ul>
             <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-[linear-gradient(90deg,transparent,rgba(27,37,89,.14))]" />
           </div>
-          <div className="relative rounded-r-2xl border-2 border-[#1B2559] bg-[#FFFDF5] px-3 py-3 shadow-[4px_4px_0_#1B2559]" style={ruled}>
+          <div className={`relative rounded-r-2xl transition-opacity ${open ? "opacity-100 duration-200" : "opacity-0 duration-300 delay-300"} border-2 border-[#1B2559] bg-[#FFFDF5] px-3 py-3 shadow-[4px_4px_0_#1B2559]`} style={ruled}>
             <div className="flex justify-end">
               <button ref={close} type="button" onClick={closeNotebook} className="rounded-full border-2 border-[#1B2559] bg-white px-2.5 py-0.5 text-xs font-semibold shadow-[2px_2px_0_#1B2559]">
                 덮기
@@ -138,16 +140,17 @@ export default function Notebook() {
           </div>
         </div>
 
-        {/* 표지: 오른쪽 절반 크기, 왼쪽 가장자리(책등)를 축으로 넘어간다 */}
+        {/* 표지: 오른쪽 절반 크기, 왼쪽 가장자리(책등)를 축으로 넘어간다. 앞면은 파란 표지, 뒷면은 속지 */}
+        {/* 앞면: 오른쪽 절반에서 책등(왼쪽 가장자리)을 축으로 넘어간다 */}
         <button
           ref={cover}
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={() => { openedAt.current = performance.now(); setOpen(true); }}
           aria-expanded={open}
           aria-label="내 직업 수첩 펼치기"
           inert={open}
-          className={`absolute inset-y-0 right-0 flex w-1/2 flex-col justify-between rounded-2xl border-2 border-[#1B2559] bg-[#3A7BFF] p-4 text-left text-white shadow-[4px_4px_0_#1B2559] transition-transform duration-700 ease-in-out focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1B2559] ${open ? "pointer-events-none" : "hover:-translate-y-0.5"}`}
-          style={{ transformOrigin: "left center", transform: open ? "rotateY(-180deg)" : "rotateY(0deg)", backfaceVisibility: "hidden" }}
+          className={`absolute inset-y-0 right-0 flex w-1/2 flex-col justify-between rounded-2xl border-2 border-[#1B2559] bg-[#3A7BFF] p-4 text-left text-white shadow-[4px_4px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1B2559] ${open ? "pointer-events-none" : ""}`}
+          style={{ transformOrigin: "left center", transform: open ? "rotateY(-180deg)" : "rotateY(0deg)", transition: FLIP, backfaceVisibility: "hidden" }}
         >
           <span className="absolute inset-y-3 left-2.5 w-1.5 rounded-full bg-white/30" aria-hidden />
           <span className="absolute right-3 top-3 rounded-full border-2 border-white/60 px-2 py-0.5 text-xs font-semibold">{stamped} / {jobs.length}</span>
@@ -157,6 +160,19 @@ export default function Notebook() {
           </span>
           <span className="pl-3 text-sm font-semibold text-white/85">눌러서 펼치기 →</span>
         </button>
+        {/* 뒷면: 왼쪽 절반 자리에서 같은 축으로 함께 돌아 내려앉은 뒤 사라진다 */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-l-2xl border-2 border-r-0 border-[#1B2559] bg-[#FFFDF5]"
+          style={{
+            ...ruled,
+            transformOrigin: "right center",
+            transform: open ? "rotateY(0deg)" : "rotateY(180deg)",
+            opacity: open ? 0 : 1,
+            transition: open ? `${FLIP}, opacity 200ms linear 650ms` : `${FLIP}, opacity 1ms linear`,
+            backfaceVisibility: "hidden",
+          }}
+        />
       </div>
     </div>
   );
