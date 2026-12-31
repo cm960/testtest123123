@@ -67,7 +67,7 @@ export default function Home() {
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           <h2 className="font-display text-xl leading-tight tracking-[-0.01em] min-[380px]:text-2xl sm:text-4xl">어떤 일로 출근할까요?</h2>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <label className="flex h-11 w-26 cursor-text items-center gap-1.5 rounded-full border-2 border-[#1B2559] bg-white px-2.5 shadow-[2px_2px_0_#1B2559] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#3A7BFF] sm:w-48 sm:gap-2 sm:px-3">
+            <label className="flex h-11 w-26 cursor-text items-center gap-1.5 rounded-full border-2 border-[#1B2559] bg-white px-2.5 shadow-[2px_2px_0_#1B2559] sm:w-48 sm:gap-2 sm:px-3">
               <img src={searchIcon} alt="" className="size-[18px] shrink-0" />
               <input
                 type="search"
