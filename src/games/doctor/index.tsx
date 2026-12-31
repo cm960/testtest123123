@@ -1,17 +1,17 @@
 import type { Stage } from "../types";
+import { ClinicChoices, HandoffChoices } from "./Choices";
 import { Imaging } from "./Imaging";
-import { ClinicQuiz, HandoffQuiz } from "./Quiz";
+import { Stethoscope } from "./Stethoscope";
 import { Suture } from "./Suture";
-import { Timeline } from "./Timeline";
 
 export const doctorStages: Stage[] = [
   {
     time: "09:00",
-    title: "증상 시간표 만들기",
+    title: "청진기로 심박수 재기",
     brief: "첫 환자가 의자에 앉아요.",
-    goals: ["환자 이야기를 듣고 증상이 나타난 순서대로 기록하기"],
-    tip: "증상이 언제 시작되고 어떻게 바뀌었는지 기록하면 경과를 살피기 쉬워요.",
-    Comp: Timeline,
+    goals: ["박동을 세어 분당 심박수 기록하기"],
+    tip: "15초 동안 센 박동수에 4를 곱하면 1분 심박수를 구할 수 있어요.",
+    Comp: Stethoscope,
   },
   {
     time: "10:30",
@@ -31,18 +31,18 @@ export const doctorStages: Stage[] = [
   },
   {
     time: "18:00",
-    title: "진료실 상황 퀴즈",
-    brief: "저녁 진료가 끝났어요.",
-    goals: ["진료실에서 생긴 세 가지 상황에 알맞은 대응 고르기"],
-    tip: "환자가 이해한 내용을 자기 말로 설명하면 놓친 부분을 확인할 수 있어요.",
-    Comp: ClinicQuiz,
+    title: "검사 뒤 상담",
+    brief: "진료실 밖에 환자가 기다리고 있어요.",
+    goals: ["환자와 검사 결과를 확인할 방법 정하기"],
+    tip: "결과가 나오는 때와 연락 방법을 함께 정하면 환자가 결과를 확인하기 쉬워요.",
+    Comp: ClinicChoices,
   },
   {
     time: "22:00",
-    title: "당직 인수인계 퀴즈",
+    title: "밤 당직 인수인계",
     brief: "다음 당직 의사가 도착했어요.",
-    goals: ["기록에서 다음 의료진에게 전할 내용 고르기"],
-    tip: "담당자가 바뀔 때는 환자 상태의 변화와 남은 일을 함께 전해요.",
-    Comp: HandoffQuiz,
+    goals: ["교대 뒤 남은 일을 다음 의사에게 넘기기"],
+    tip: "누가 언제 확인할지 짚어 두면 교대 뒤에도 남은 일을 이어갈 수 있어요.",
+    Comp: HandoffChoices,
   },
 ];
