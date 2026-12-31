@@ -3,14 +3,6 @@ import { jobs } from "../games/jobs";
 import { useJournals } from "../games/store";
 import Notebook from "./Notebook";
 
-const DAY = [
-  { t: "출근", e: "🌅", d: "오늘의 사정 확인" },
-  { t: "오전", e: "☀️", d: "손으로 하는 일" },
-  { t: "점심", e: "🍱", d: "몰려드는 순간" },
-  { t: "오후", e: "⚡", d: "돌발 상황 카드" },
-  { t: "퇴근", e: "🌙", d: "일지와 등급" },
-];
-
 const GRADE_STYLE: Record<string, string> = {
   "전설의 프로": "bg-[#FFC93C] text-[#1B2559]",
   "믿음직한 베테랑": "bg-[#3A7BFF] text-white",
@@ -20,7 +12,6 @@ const GRADE_STYLE: Record<string, string> = {
 
 export default function Home() {
   const all = useJournals();
-  const done = jobs.filter((j) => all[j.id]).length;
 
   return (
     <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
@@ -47,33 +38,6 @@ export default function Home() {
             <Notebook />
           </header>
 
-          {/* 하루의 흐름 띠 */}
-          <section aria-label="하루 진행 순서" className="relative mt-10 sm:mt-14">
-            <div className="overflow-hidden rounded-[28px] border-2 border-[#1B2559] shadow-[6px_6px_0_#1B2559]">
-              <div className="bg-[linear-gradient(90deg,#FFD08A_0%,#FFE9B0_18%,#9CCBFF_42%,#6FA8FF_62%,#5D5BD6_84%,#1B2559_100%)] px-4 py-4 sm:px-6">
-                <ol className="grid grid-cols-5 gap-1 sm:gap-3">
-                  {DAY.map((s, i) => (
-                    <li key={s.t} className="flex flex-col items-center text-center">
-                      <span
-                        aria-hidden
-                        className="grid size-11 place-items-center rounded-full border-2 border-[#1B2559] bg-white text-xl shadow-[2px_2px_0_#1B2559] sm:size-14 sm:text-2xl"
-                      >
-                        {s.e}
-                      </span>
-                      <span className={`mt-2 font-display text-base sm:text-xl ${i >= 3 ? "text-white" : "text-[#1B2559]"}`}>{s.t}</span>
-                      <span className={`hidden text-xs sm:block ${i >= 3 ? "text-white/80" : "text-[#1B2559]/70"}`}>{s.d}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#1B2559] bg-white px-5 py-3 text-sm">
-                <span className="font-semibold">직업 하나에 10분쯤 걸려요. 할 때마다 조금씩 달라져요.</span>
-                <span className="rounded-full bg-[#1B2559]/5 px-3 py-1">
-                  {done === 0 ? `${jobs.length}개 직업이 기다려요` : `${jobs.length}개 중 ${done}개 체험했어요`}
-                </span>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
 
