@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { pick } from "../types";
 
 /** rush: 창구 손님이 기다리는 시간 배율, flood: 길이 잠기는 간격(초), hp: 더 드는 체력 */
@@ -116,10 +117,12 @@ export function useCarry(onDrop: (item: string, place: string) => void) {
 /** 끌고 있는 물건이 손끝을 따라온다 */
 export function Ghost({ at, children }: { at: { x: number; y: number } | null; children: ReactNode }) {
   if (!at) return null;
-  return (
+  // 단계 화면의 등장 효과(transform)가 남아 있으면 fixed가 그 상자 기준이 되므로 body에 직접 그린다.
+  return createPortal(
     <div className="pointer-events-none fixed z-50 -translate-1/2" style={{ left: at.x, top: at.y }}>
       {children}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
