@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { pick, type StageProps } from "../types";
 import { Btn, Result } from "../ui";
 import { Guide } from "./Guide";
@@ -11,7 +12,7 @@ export type Ticket = Build & { id: number; drink: string; guest: string; ask: st
 type ServeResult = { tone: "good" | "info" | "bad"; title: string; text: string };
 
 const TOTAL = 8;
-const PATIENCE = 62_000;
+const PATIENCE = 87_000;
 const drinks: { name: string; base: Base; syrup: Syrup; pumps: number }[] = [
   { name: "아메리카노", base: "water", syrup: "none", pumps: 0 },
   { name: "카페 라떼", base: "milk", syrup: "none", pumps: 0 },
@@ -31,54 +32,68 @@ const DAYS = [
 let day = DAYS[0];
 /** 레시피 메뉴얼: 음료마다 뭘 넣는지 */
 function Manual({ onClose }: { onClose: () => void }) {
-  const syrupName: Record<Syrup, string> = { none: "없음", vanilla: "바닐라 시럽", choco: "초코 소스", caramel: "카라멜 시럽" };
+  const syrupName: Record<Syrup, string> = { none: "", vanilla: "바닐라 시럽", choco: "초코 소스", caramel: "카라멜 시럽" };
   const baseName: Record<Base, string> = { water: "💧 물", milk: "🥛 우유", soy: "🫘 두유" };
-  return (
+  const baseTone: Record<Base, string> = { water: "bg-[#DCEBFF]", milk: "bg-white", soy: "bg-[#F3E7C9]" };
+  const steps = ["컵", "원두", "샷", "채우기", "펌프"];
+  const asks: [string, string][] = [
+    ["아이스", "🧊 얼음 컵"],
+    ["샷 추가", "2샷"],
+    ["디카페인", "디카페인 원두"],
+    ["두유로", "🫘 두유"],
+  ];
+  const head = "mt-4 mb-1.5 text-sm font-bold text-[#1B2559]/60";
+  const chip = "rounded-full border-2 border-[#1B2559] px-2.5 py-0.5 text-sm font-semibold";
+  // 단계 화면의 등장 효과(transform)가 남아 fixed가 그 상자에 갇히므로 body에 직접 그린다.
+  return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center bg-[#1B2559]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="manual-title" onClick={onClose}>
-      <div className="slide-in w-full max-w-md rounded-3xl border-2 border-[#1B2559] bg-[#FFFBEA] p-5 shadow-[6px_6px_0_#1B2559]" onClick={(e) => e.stopPropagation()}>
+      <div className="slide-in max-h-full w-full max-w-md overflow-y-auto rounded-3xl border-2 border-[#1B2559] bg-[#FFFBEA] p-5 shadow-[6px_6px_0_#1B2559]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 id="manual-title" className="font-display text-2xl">📖 레시피 메뉴얼</h3>
           <Btn tone="plain" onClick={onClose} className="px-3 py-1.5 text-sm">
             닫기
           </Btn>
         </div>
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr className="border-b-2 border-[#1B2559] text-left">
-              <th className="py-1.5">음료</th>
-              <th className="py-1.5">채우기</th>
-              <th className="py-1.5">시럽·소스</th>
-              <th className="py-1.5">펌프</th>
-            </tr>
-          </thead>
-          <tbody>
-            {drinks.map((d) => (
-              <tr key={d.name} className="border-b border-dashed border-[#1B2559]/30">
-                <td className="py-1.5 font-semibold">{d.name}</td>
-                <td className="py-1.5">{baseName[d.base]}</td>
-                <td className="py-1.5">{syrupName[d.syrup]}</td>
-                <td className="py-1.5 tabular-nums">{d.pumps ? `${d.pumps}번` : "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="mt-4 font-bold">만드는 순서</p>
-        <ul className="mt-1 grid gap-1 text-sm">
-          <li>· 컵 → 원두 → 샷(커서가 <b className="text-[#1E8E55]">초록</b>일 때 내리기) → 채우기(꾹 눌러 파란 선 사이까지) → 펌프</li>
+        <p className={head}>음료</p>
+        <ul className="grid gap-1.5">
+          {drinks.map((d) => (
+            <li key={d.name} className="flex items-center gap-2 rounded-xl border-2 border-[#1B2559] bg-white px-3 py-1.5">
+              <b className="flex-1 text-base">{d.name}</b>
+              <span className={`${chip} ${baseTone[d.base]}`}>{baseName[d.base]}</span>
+              {d.pumps > 0 && (
+                <span className={`${chip} bg-[#FFC93C]`}>
+                  {syrupName[d.syrup]} <b className="tabular-nums">{d.pumps}번</b>
+                </span>
+              )}
+            </li>
+          ))}
         </ul>
-        <p className="mt-3 font-bold">손님 요청은 이렇게</p>
-        <ul className="mt-1 grid gap-1 text-sm">
-          <li>· 기본은 <b>뜨거운 컵, 기본 원두, 1샷</b></li>
-          <li>· "아이스" → 🧊 얼음 컵</li>
-          <li>· "샷 추가" → 2샷</li>
-          <li>· "디카페인" → 디카페인 원두</li>
-          <li>
-            · "두유로 바꿔 주세요" → 🫘 두유. <span className="font-bold text-[#E0412E]">알레르기는 절대 틀리면 안 돼요</span>
-          </li>
+        <p className={head}>손님 요청 (기본은 뜨거운 컵 · 기본 원두 · 1샷)</p>
+        <ul className="grid grid-cols-2 gap-1.5">
+          {asks.map(([say, act]) => (
+            <li key={say} className="rounded-xl border-2 border-[#1B2559] bg-white px-3 py-1.5 text-sm">
+              <span className="text-[#1B2559]/60">“{say}”</span>
+              <b className="block text-base">{act}</b>
+            </li>
+          ))}
         </ul>
+        <p className="mt-1.5 rounded-xl bg-[#E0412E] px-3 py-1.5 text-center text-sm font-bold text-white">알레르기 손님에게 우유는 절대 안 돼요</p>
+        <p className={head}>만드는 순서</p>
+        <ol className="flex flex-wrap items-center gap-1 text-sm font-semibold">
+          {steps.map((t, i) => (
+            <li key={t} className="flex items-center gap-1">
+              {i > 0 && <span aria-hidden>›</span>}
+              <span className="rounded-lg bg-[#1B2559] px-2 py-0.5 text-white">{t}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-1.5 text-sm">
+          샷은 커서가 <b className="text-[#1E8E55]">초록</b>일 때, 채우기는 꾹 눌러 <b className="text-[#3A7BFF]">파란 선</b> 사이까지
+        </p>
         <p className="mt-3 text-xs text-[#1B2559]/60">메뉴얼을 보는 동안에도 손님은 기다려요.</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
