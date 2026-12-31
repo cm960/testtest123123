@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { jobs } from "../games/jobs";
+import { jobs, type JobId } from "../games/jobs";
 import { useJournals } from "../games/store";
 import Notebook from "./Notebook";
+import searchIcon from "./icons/search.svg";
+import sortAscendingIcon from "./icons/sort-ascending.svg";
+import sortDescendingIcon from "./icons/sort-descending.svg";
 
 const GRADE_STYLE: Record<string, string> = {
   "전설의 프로": "bg-[#FFC93C] text-[#1B2559]",
@@ -10,8 +14,26 @@ const GRADE_STYLE: Record<string, string> = {
   견습생: "bg-[#1B2559]/10 text-[#1B2559]",
 };
 
+const koreanNames: Partial<Record<JobId, string>> = { ceo: "최고경영자" };
+const koreanCollator = new Intl.Collator("ko-KR");
+const sortedJobs = [...jobs].sort((a, b) => koreanCollator.compare(
+  koreanNames[a.id] ?? a.name,
+  koreanNames[b.id] ?? b.name,
+));
+
+function searchKey(name: string) {
+  return name.normalize("NFC").toLowerCase().replace(/\s+/g, "");
+}
+
 export default function Home() {
   const all = useJournals();
+  const [search, setSearch] = useState("");
+  const [descending, setDescending] = useState(false);
+  const query = searchKey(search);
+  const visibleJobs = sortedJobs.filter(({ id, name }) =>
+    searchKey(name).includes(query) || searchKey(koreanNames[id] ?? "").includes(query),
+  );
+  if (descending) visibleJobs.reverse();
 
   return (
     <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
@@ -42,13 +64,36 @@ export default function Home() {
       </div>
 
       <div className="mx-auto max-w-6xl px-5 pb-24 pt-12 sm:pt-16">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl tracking-[-0.01em] sm:text-4xl">어떤 일로 출근할까요?</h2>
-          <p className="hidden text-sm text-[#1B2559]/60 sm:block">카드를 누르면 바로 출근해요</p>
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <h2 className="font-display text-xl leading-tight tracking-[-0.01em] min-[380px]:text-2xl sm:text-4xl">어떤 일로 출근할까요?</h2>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <label className="flex h-11 w-26 cursor-text items-center gap-1.5 rounded-full border-2 border-[#1B2559] bg-white px-2.5 shadow-[2px_2px_0_#1B2559] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#3A7BFF] sm:w-48 sm:gap-2 sm:px-3">
+              <img src={searchIcon} alt="" className="size-[18px] shrink-0" />
+              <input
+                type="search"
+                aria-label="직업 검색"
+                placeholder="검색"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="min-h-0! min-w-0 flex-1 self-stretch border-0! bg-transparent! text-base placeholder:text-[#626B7A] focus-visible:outline-none!"
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="직업 역순 정렬"
+              aria-pressed={descending}
+              onClick={() => setDescending((current) => !current)}
+              className="grid size-11 cursor-pointer place-items-center rounded-full border-2 border-[#1B2559] bg-white shadow-[2px_2px_0_#1B2559] hover:bg-[#F3F8FF] active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
+            >
+              <img src={descending ? sortDescendingIcon : sortAscendingIcon} alt="" className="size-7" />
+            </button>
+          </div>
         </div>
 
+        {visibleJobs.length === 0 && <p className="mt-6" role="status">검색 결과가 없어요.</p>}
+
         <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {jobs.map((j) => {
+          {visibleJobs.map((j) => {
             const s = all[j.id];
             const grade = s?.best.grade;
             return (
