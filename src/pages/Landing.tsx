@@ -14,36 +14,43 @@ const SPOTS: [number, number, number][] = [
 export default function Landing() {
   const listRef = useRef<HTMLUListElement>(null);
 
-  // 스티커마다 제 방향으로 천천히 떠가고, 화면 밖으로 나가면 반대편에서 다시 들어온다.
+  // 배지를 끌어 옮기기. 끄는 동안은 그 배지만 따라오고, 놓으면 그 자리에 둥실 떠 있는다.
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const els = Array.from(list.children) as HTMLElement[];
-    const bodies = els.map((el, i) => {
-      const [x, y] = SPOTS[i % SPOTS.length];
-      const a = (i * 137.5 * Math.PI) / 180;
-      const v = 0.9 + (i % 3) * 0.35; // %/초
-      return { el, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 };
-    });
-    let last = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      for (const b of bodies) {
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        if (b.x > 106) b.x = -6;
-        if (b.x < -6) b.x = 106;
-        if (b.y > 108) b.y = -8;
-        if (b.y < -8) b.y = 108;
-        b.el.style.left = `${b.x}%`;
-        b.el.style.top = `${b.y}%`;
-      }
-      raf = requestAnimationFrame(tick);
+    let drag: { el: HTMLElement; id: number; ox: number; oy: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("li[data-sticker]");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      drag = { el, id: e.pointerId, ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2) };
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("landing-dragging");
+      e.preventDefault();
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const onMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const box = list.getBoundingClientRect();
+      const x = ((e.clientX - drag.ox - box.left) / box.width) * 100;
+      const y = ((e.clientY - drag.oy - box.top) / box.height) * 100;
+      drag.el.style.left = `${Math.max(2, Math.min(98, x))}%`;
+      drag.el.style.top = `${Math.max(2, Math.min(98, y))}%`;
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.el.classList.remove("landing-dragging");
+      drag = null;
+    };
+    list.addEventListener("pointerdown", onDown);
+    list.addEventListener("pointermove", onMove);
+    list.addEventListener("pointerup", onUp);
+    list.addEventListener("pointercancel", onUp);
+    return () => {
+      list.removeEventListener("pointerdown", onDown);
+      list.removeEventListener("pointermove", onMove);
+      list.removeEventListener("pointerup", onUp);
+      list.removeEventListener("pointercancel", onUp);
+    };
   }, []);
 
   return (
@@ -60,16 +67,22 @@ export default function Landing() {
       <div aria-hidden className="absolute -bottom-12 -right-12 size-44 rounded-full bg-[#F3F6FF] shadow-[0_0_0_22px_rgba(255,255,255,.12)] sm:size-56" />
 
       {/* 직업 스티커 */}
-      <ul ref={listRef} aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
+      <ul ref={listRef} aria-hidden className="absolute inset-0 hidden sm:block">
         {jobs.map((j, i) => {
           const [x, y, r] = SPOTS[i % SPOTS.length];
           return (
             <li
               key={j.id}
-              className="absolute grid will-change-[left,top] size-16 place-items-center rounded-full border-2 border-[#1B2559] text-3xl shadow-[3px_3px_0_#1B2559] lg:size-20 lg:text-4xl"
-              style={{ left: `${x}%`, top: `${y}%`, background: j.color, rotate: `${r}deg`, translate: "-50% -50%" }}
+              data-sticker
+              className="landing-sticker absolute size-16 cursor-grab touch-none select-none lg:size-20"
+              style={{ left: `${x}%`, top: `${y}%`, translate: "-50% -50%", animationDelay: `-${(i % 7) * 0.7}s` }}
             >
-              {j.emoji}
+              <span
+                className="grid size-full place-items-center rounded-full border-2 border-[#1B2559] text-3xl shadow-[3px_3px_0_#1B2559] lg:text-4xl"
+                style={{ background: j.color, rotate: `${r}deg` }}
+              >
+                {j.emoji}
+              </span>
             </li>
           );
         })}

@@ -329,7 +329,19 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
 .reveal { opacity: 0; transform: translateY(28px); transition: opacity 1.6s ease-out, transform 1.6s cubic-bezier(.2,.8,.3,1); }
 .reveal-on { opacity: 1; transform: none; }
 
-/* 대문: 해가 천천히 숨쉰다(스티커 이동은 Landing.tsx에서 직접 움직임) */
+/* 대문: 직업 스티커가 제자리에서 둥실 떠 있고(끌어 옮길 수 있음), 해가 천천히 숨쉰다 */
+@keyframes landing-bob {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(0, -12px); }
+}
+.landing-sticker {
+  z-index: 1;
+  animation: landing-bob 3.2s ease-in-out infinite;
+}
+.landing-sticker:nth-child(even) { animation-duration: 3.9s; }
+.landing-sticker:nth-child(3n) { animation-duration: 4.5s; }
+.landing-sticker.landing-dragging { animation-play-state: paused; cursor: grabbing; z-index: 5; }
+.landing-sticker.landing-dragging > span { scale: 1.08; }
 @keyframes landing-breathe {
   0%, 100% { scale: 1; }
   50% { scale: 1.04; }
