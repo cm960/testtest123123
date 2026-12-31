@@ -20,7 +20,17 @@ export default function Landing() {
     setWink(true);
     winkTimer.current = window.setTimeout(() => setWink(false), 700);
   };
-  useEffect(() => () => window.clearTimeout(winkTimer.current), []);
+  const [awake, setAwake] = useState(false);
+  const awakeTimer = useRef(0);
+  const wakeUp = () => {
+    window.clearTimeout(awakeTimer.current);
+    setAwake(true);
+    awakeTimer.current = window.setTimeout(() => setAwake(false), 1400);
+  };
+  useEffect(() => () => {
+    window.clearTimeout(winkTimer.current);
+    window.clearTimeout(awakeTimer.current);
+  }, []);
 
   // 배지를 끌어 옮기기. 놓는 순간의 속도만큼 미끄러지다 서서히 멈추고, 가장자리에선 살짝 튕긴다.
   useEffect(() => {
@@ -139,8 +149,34 @@ export default function Landing() {
           <path d={wink ? "M58 70 q10 12 20 0" : "M60 69 q8 8 16 0"} fill="none" stroke="#1B2559" strokeWidth="4" strokeLinecap="round" />
         </svg>
       </div>
-      {/* 달 */}
-      <div aria-hidden className="absolute -bottom-12 -right-12 size-44 rounded-full bg-[#F3F6FF] shadow-[0_0_0_22px_rgba(255,255,255,.12)] sm:size-56" />
+      {/* 달: 마우스를 올리면 자는 얼굴, 누르면 깨어남 */}
+      <div
+        aria-hidden
+        onPointerDown={wakeUp}
+        className={`landing-moon absolute z-[1] -bottom-12 -right-12 size-44 cursor-pointer select-none rounded-full bg-[#F3F6FF] shadow-[0_0_0_22px_rgba(255,255,255,.12)] sm:size-56 ${awake ? "landing-awake" : ""}`}
+      >
+        <svg viewBox="0 0 100 100" className="landing-face absolute inset-0 size-full transition-opacity duration-200">
+          {awake ? (
+            <>
+              <circle cx="30" cy="36" r="5" fill="#1B2559" />
+              <circle cx="52" cy="36" r="5" fill="#1B2559" />
+              <circle cx="31.5" cy="34.5" r="1.6" fill="#fff" />
+              <circle cx="53.5" cy="34.5" r="1.6" fill="#fff" />
+              <ellipse cx="41" cy="52" rx="5" ry="6.5" fill="#1B2559" />
+            </>
+          ) : (
+            <>
+              <path d="M24 37 q6 5 12 0" fill="none" stroke="#1B2559" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M46 37 q6 5 12 0" fill="none" stroke="#1B2559" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M37 50 q4 3 8 0" fill="none" stroke="#1B2559" strokeWidth="3" strokeLinecap="round" />
+              <text x="62" y="26" fontSize="11" fontWeight="800" fill="#1B2559" className="landing-zz" style={{ animationDelay: "0s" }}>z</text>
+              <text x="72" y="16" fontSize="14" fontWeight="800" fill="#1B2559" className="landing-zz" style={{ animationDelay: "0.6s" }}>z</text>
+            </>
+          )}
+          <circle cx="22" cy="48" r="3.5" fill="#FFB1C8" opacity=".6" />
+          <circle cx="60" cy="48" r="3.5" fill="#FFB1C8" opacity=".6" />
+        </svg>
+      </div>
 
       {/* 직업 스티커 */}
       <ul ref={listRef} aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
