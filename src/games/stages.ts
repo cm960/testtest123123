@@ -14,7 +14,6 @@ import { ceoStages } from "./ceo";
 import { pilotStages } from "./pilot";
 import { diplomatStages } from "./diplomat";
 import { farmerStages } from "./farmer";
-import { policeStages } from "./police";
 import { taxAccountantStages } from "./tax-accountant";
 
 
@@ -34,6 +33,5 @@ export const stagesOf: Record<JobId, Stage[]> = {
   pilot: pilotStages,
   diplomat: diplomatStages,
   farmer: farmerStages,
-  police: policeStages,
   "tax-accountant": taxAccountantStages,
 };
