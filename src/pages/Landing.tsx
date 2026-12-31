@@ -33,7 +33,7 @@ export default function Landing() {
             <li
               key={j.id}
               className="landing-sticker absolute grid size-16 place-items-center rounded-full border-2 border-[#1B2559] text-3xl shadow-[3px_3px_0_#1B2559] lg:size-20 lg:text-4xl"
-              style={{ left: `${x}%`, top: `${y}%`, background: j.color, rotate: `${r}deg`, animationDelay: `${(i % 5) * 0.4}s`, translate: "-50% -50%" }}
+              style={{ left: `${x}%`, top: `${y}%`, background: j.color, rotate: `${r}deg`, translate: "-50% -50%", animationDelay: `-${(i % 7) * 0.9}s` }}
             >
               {j.emoji}
             </li>
