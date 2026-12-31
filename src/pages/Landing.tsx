@@ -14,16 +14,47 @@ const SPOTS: [number, number, number][] = [
 export default function Landing() {
   const listRef = useRef<HTMLUListElement>(null);
 
-  // 배지를 끌어 옮기기. 끄는 동안은 그 배지만 따라오고, 놓으면 그 자리에 둥실 떠 있는다.
+  // 배지를 끌어 옮기기. 놓는 순간의 속도만큼 미끄러지다 서서히 멈추고, 가장자리에선 살짝 튕긴다.
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    let drag: { el: HTMLElement; id: number; ox: number; oy: number } | null = null;
+    type Drag = { el: HTMLElement; id: number; ox: number; oy: number; px: number; py: number; pt: number; vx: number; vy: number };
+    let drag: Drag | null = null;
+    const sliding = new Map<HTMLElement, number>();
+    const pos = (el: HTMLElement) => [parseFloat(el.style.left), parseFloat(el.style.top)] as const;
+    const put = (el: HTMLElement, x: number, y: number) => {
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+    };
+    const slide = (el: HTMLElement, vx: number, vy: number) => {
+      cancelAnimationFrame(sliding.get(el) ?? 0);
+      let [x, y] = pos(el);
+      let last = performance.now();
+      const step = (now: number) => {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        x += vx * dt;
+        y += vy * dt;
+        if (x < 2) { x = 2; vx = -vx * 0.55; }
+        if (x > 98) { x = 98; vx = -vx * 0.55; }
+        if (y < 2) { y = 2; vy = -vy * 0.55; }
+        if (y > 98) { y = 98; vy = -vy * 0.55; }
+        const k = Math.exp(-2.2 * dt);
+        vx *= k;
+        vy *= k;
+        put(el, x, y);
+        if (Math.hypot(vx, vy) > 0.6) sliding.set(el, requestAnimationFrame(step));
+        else sliding.delete(el);
+      };
+      sliding.set(el, requestAnimationFrame(step));
+    };
     const onDown = (e: PointerEvent) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>("li[data-sticker]");
       if (!el) return;
+      cancelAnimationFrame(sliding.get(el) ?? 0);
+      sliding.delete(el);
       const r = el.getBoundingClientRect();
-      drag = { el, id: e.pointerId, ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2) };
+      drag = { el, id: e.pointerId, ox: e.clientX - (r.left + r.width / 2), oy: e.clientY - (r.top + r.height / 2), px: e.clientX, py: e.clientY, pt: e.timeStamp, vx: 0, vy: 0 };
       el.setPointerCapture(e.pointerId);
       el.classList.add("landing-dragging");
       e.preventDefault();
@@ -33,12 +64,28 @@ export default function Landing() {
       const box = list.getBoundingClientRect();
       const x = ((e.clientX - drag.ox - box.left) / box.width) * 100;
       const y = ((e.clientY - drag.oy - box.top) / box.height) * 100;
-      drag.el.style.left = `${Math.max(2, Math.min(98, x))}%`;
-      drag.el.style.top = `${Math.max(2, Math.min(98, y))}%`;
+      put(drag.el, Math.max(2, Math.min(98, x)), Math.max(2, Math.min(98, y)));
+      const dt = (e.timeStamp - drag.pt) / 1000;
+      if (dt > 0) {
+        const vx = ((e.clientX - drag.px) / box.width) * 100 / dt;
+        const vy = ((e.clientY - drag.py) / box.height) * 100 / dt;
+        drag.vx = drag.vx * 0.4 + vx * 0.6;
+        drag.vy = drag.vy * 0.4 + vy * 0.6;
+      }
+      drag.px = e.clientX;
+      drag.py = e.clientY;
+      drag.pt = e.timeStamp;
     };
     const onUp = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
       drag.el.classList.remove("landing-dragging");
+      const still = e.timeStamp - drag.pt > 80;
+      if (!still) {
+        const cap = 220;
+        const v = Math.hypot(drag.vx, drag.vy);
+        const k = v > cap ? cap / v : 1;
+        slide(drag.el, drag.vx * k, drag.vy * k);
+      }
       drag = null;
     };
     list.addEventListener("pointerdown", onDown);
@@ -50,6 +97,7 @@ export default function Landing() {
       list.removeEventListener("pointermove", onMove);
       list.removeEventListener("pointerup", onUp);
       list.removeEventListener("pointercancel", onUp);
+      sliding.forEach((id) => cancelAnimationFrame(id));
     };
   }, []);
 
