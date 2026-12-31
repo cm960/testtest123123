@@ -29,9 +29,12 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-5 pt-10 sm:pt-14">
           <header className="grid items-end gap-8 lg:grid-cols-[1fr_auto]">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border-2 border-[#1B2559] bg-white px-3 py-1 text-sm font-bold shadow-[2px_2px_0_#1B2559]">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 rounded-full border-2 border-[#1B2559] bg-white px-3 py-1 text-sm font-bold shadow-[2px_2px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
+              >
                 <span aria-hidden>🪪</span>직업 체험 놀이터
-              </p>
+              </Link>
               <h1 className="mt-5 font-display text-[clamp(2.7rem,7vw,5.4rem)] leading-[1.02] tracking-[-0.02em]">
                 오늘 하루,
                 <br />

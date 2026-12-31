@@ -15,7 +15,7 @@ export default function JournalPage() {
     <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
       <div className="mx-auto max-w-3xl px-4 pb-10 pt-4">
         <nav>
-          <Link to="/" className="rounded-full px-3 py-2 font-semibold hover:bg-white/60 focus-visible:outline-3 focus-visible:outline-[#3A7BFF]">
+          <Link to="/jobs" className="rounded-full px-3 py-2 font-semibold hover:bg-white/60 focus-visible:outline-3 focus-visible:outline-[#3A7BFF]">
             ‹ 직업 고르기
           </Link>
         </nav>

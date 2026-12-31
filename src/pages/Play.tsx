@@ -21,7 +21,7 @@ export default function Play() {
       <main className="grid min-h-dvh place-items-center bg-[#DCEBFF] p-6 text-center text-[#1B2559]">
         <div>
           <p className="text-xl font-semibold">찾는 직업이 없어요.</p>
-          <Link to="/" className="mt-4 inline-block font-semibold text-[#3A7BFF] underline">
+          <Link to="/jobs" className="mt-4 inline-block font-semibold text-[#3A7BFF] underline">
             직업 고르러 가기
           </Link>
         </div>
@@ -150,7 +150,7 @@ function Shift({ job, previewIndex }: { job: Job; previewIndex: number | null })
     <main className="min-h-dvh bg-[#DCEBFF] text-[#1B2559]" style={{ wordBreak: "keep-all" }}>
       <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-10 pt-4">
         <nav className="flex items-center justify-between gap-3">
-          <Link to="/" className="rounded-full px-3 py-2 font-semibold hover:bg-white/60 focus-visible:outline-3 focus-visible:outline-[#3A7BFF]">
+          <Link to="/jobs" className="rounded-full px-3 py-2 font-semibold hover:bg-white/60 focus-visible:outline-3 focus-visible:outline-[#3A7BFF]">
             ‹ 직업 고르기
           </Link>
           <span className="flex items-center gap-2 font-display text-xl">

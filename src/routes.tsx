@@ -3,6 +3,7 @@ import App from "./App";
 import Admin from "./pages/Admin";
 import Dev from "./pages/Dev";
 import Home from "./pages/Home";
+import Landing from "./pages/Landing";
 import Play from "./pages/Play";
 import JournalPage from "./pages/JournalPage";
 
@@ -17,7 +18,8 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/admin", element: <Admin />, handle: { owner: true } },
       { path: "/dev", element: <Dev />, handle: { owner: true } },
-      { index: true, element: <Home /> },
+      { index: true, element: <Landing /> },
+      { path: "/jobs", element: <Home /> },
       { path: "/play/:id", element: <Play /> },
       { path: "/journal/:id", element: <JournalPage /> },
       { path: "*", element: <Home /> },

@@ -282,7 +282,7 @@ export default function JournalView({
             </Btn>
           )}
           <Link
-            to="/"
+            to="/jobs"
             className="rounded-full border-2 border-[#1B2559] bg-white px-8 py-3 font-semibold shadow-[3px_3px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
           >
             다른 직업 체험하기
