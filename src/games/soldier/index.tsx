@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { EventStage } from "../EventStage";
 import { shuffle, type EventCard, type Stage } from "../types";
-import Levee from "./Levee";
-import March from "./March";
+import Inventory from "./Inventory";
 import Mines from "./Mines";
 import Night from "./Night";
+import Relief from "./Relief";
 
 const afternoon: EventCard[] = [
   {
@@ -24,9 +24,9 @@ const afternoon: EventCard[] = [
     title: "손전등 한 개가 모자라요",
     text: "돌아갈 차가 기다리는데 장비 수가 안 맞아요.",
     options: [
-      { label: "출발을 멈추고 보고한 뒤 함께 찾기", d: { perf: 6, hp: -4, stress: 3 }, kind: "good", result: "둑 아래에서 찾았어요. 20분 늦었어요.", log: "모자란 장비를 끝까지 찾았어요." },
+      { label: "출발을 멈추고 보고한 뒤 함께 찾기", d: { perf: 6, hp: -4, stress: 3 }, kind: "good", result: "대피소 앞에서 찾았어요 · 20분 지연", log: "모자란 장비를 끝까지 찾았어요." },
       { label: "수가 맞는 것으로 적고 떠나기", d: { perf: -10, stress: 8 }, kind: "bad", result: "저녁 점검에서 거짓 기록이 드러났어요.", log: "장비 수를 거짓으로 적었어요." },
-      { label: "막내 병사만 남겨 찾게 하기", d: { perf: -8, stress: 4 }, kind: "bad", result: "혼자 물가를 뒤지다 미끄러질 뻔했어요.", log: "병사 혼자 물가에 남겼어요." },
+      { label: "막내 병사만 남겨 찾게 하기", d: { perf: -8, stress: 4 }, kind: "bad", result: "혼자 골목을 뒤지다 넘어질 뻔했어요.", log: "병사를 골목에 혼자 남겼어요." },
     ],
     real: "장비는 쓰기 전과 후에 수를 세고 기록해요.",
     hard: "작은 장비 하나로 모두가 멈췄어요.",
@@ -34,7 +34,7 @@ const afternoon: EventCard[] = [
   {
     emoji: "🥵",
     title: "병사가 비틀거려요",
-    text: "모래를 나르던 병사가 어지럽고 속이 울렁거린대요.",
+    text: "대피 안내를 돕던 병사가 어지럽고 속이 울렁거린대요.",
     options: [
       { label: "그늘로 옮겨 몸을 식히고 의무병 부르기", d: { perf: 7, hp: -2 }, kind: "good", result: "의무병이 와서 바로 치료했어요.", log: "더위에 지친 병사를 바로 쉬게 했어요." },
       { label: "조금만 더 하고 쉬게 하기", d: { perf: -10, stress: 8 }, kind: "bad", result: "병사가 주저앉아 병원에 실려 갔어요.", log: "아픈 병사에게 일을 더 시켰어요." },
@@ -46,7 +46,7 @@ const afternoon: EventCard[] = [
   {
     emoji: "🗯️",
     title: "선임이 후임에게 욕을 해요",
-    text: "삽을 늦게 가져왔다는 까닭이에요.",
+    text: "안내 표지판을 늦게 가져왔대요.",
     options: [
       { label: "바로 멈추게 하고 따로 이야기를 들은 뒤 보고하기", d: { perf: 7, stress: 4 }, kind: "good", result: "처음이 아니었다는 걸 알게 됐어요.", log: "거친 말을 바로 멈추게 했어요." },
       { label: "일이 급하니 못 본 척하기", d: { perf: -10, stress: 5 }, kind: "bad", result: "욕이 점점 더 심해졌어요.", log: "후임이 욕먹는 걸 못 본 척했어요." },
@@ -94,11 +94,11 @@ const afternoon: EventCard[] = [
   {
     emoji: "📋",
     title: "오늘 안에 끝내라는 지시",
-    text: "병사들은 지쳤고 일은 아직 절반이 남았어요.",
+    text: "병사들은 지쳤고 다른 구역에도 대피를 기다리는 주민이 있어요.",
     options: [
       { label: "병사들 상태를 보고하고 쉬는 시간과 인원 요청하기", d: { perf: 7, stress: 4 }, kind: "good", result: "다른 분대가 와서 함께 끝냈어요.", log: "분대 상태를 알리고 도움을 받았어요." },
       { label: "지시니까 쉬지 않고 밀어붙이기", d: { perf: -8, hp: -8, stress: 7 }, kind: "bad", result: "병사 한 명이 허리를 다쳤어요.", log: "지친 분대를 쉬지 않고 일하게 했어요." },
-      { label: "다 끝냈다고 보고하기", d: { perf: -10, stress: 7 }, kind: "bad", result: "밤에 안 쌓은 쪽으로 물이 샜어요.", log: "안 끝난 일을 끝났다고 보고했어요." },
+      { label: "다 끝냈다고 보고하기", d: { perf: -10, stress: 7 }, kind: "bad", result: "대피 안내를 못 받은 주민들이 남았어요.", log: "안 끝난 일을 끝났다고 보고했어요." },
     ],
     real: "현장 상태를 정확히 알려야 지휘관도 바르게 결정해요.",
     hard: "지시와 병사들 사이에 끼었어요.",
@@ -108,11 +108,11 @@ const afternoon: EventCard[] = [
 export const soldierStages: Stage[] = [
   {
     time: "06:40",
-    title: "분대, 앞으로 가",
-    brief: "밤새 강이 넘쳐 마을에서 도움을 청했어요.",
-    goals: ["장비와 물 챙기기", "진흙과 트럭 피하기"],
-    tip: "분대장은 앞사람만이 아니라 맨 뒤 사람까지 살펴요.",
-    Comp: March,
+    title: "훈련 장비 점검",
+    brief: "새벽에 장비 창고가 열렸어요.",
+    goals: ["모형 무기와 모의 탄약 상자의 표식과 수량 대조하기", "장부와 다른 칸 표시하기"],
+    tip: "분대장은 장비 기록을 확인해 빠진 물자가 없는지 살펴요.",
+    Comp: Inventory,
   },
   {
     time: "09:00",
@@ -124,11 +124,11 @@ export const soldierStages: Stage[] = [
   },
   {
     time: "11:00",
-    title: "강둑을 지켜라",
-    brief: "강물이 다시 불어나고 있어요.",
-    goals: ["낮은 곳부터 모래주머니 쌓기"],
-    tip: "모래주머니는 한 줄로 서서 손에서 손으로 넘기면 덜 지쳐요.",
-    Comp: Levee,
+    title: "주민 대피 지원",
+    brief: "마을에 대피 안내가 나왔어요.",
+    goals: ["막힌 길을 피해 대피로 연결하기", "주민 세 팀을 대피소로 안내하기"],
+    tip: "군인은 재해가 나면 주민 구조와 피해 복구를 도와요.",
+    Comp: Relief,
   },
   {
     time: "14:00",

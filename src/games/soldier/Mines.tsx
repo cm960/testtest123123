@@ -234,7 +234,7 @@ export default function Mines({ change, note, done, mem }: StageProps) {
             {wrong ? `엉뚱한 곳에 꽂은 깃발 ${wrong}개` : "잘못 꽂은 깃발은 없어요"}
           </Result>
           <Callout title="실제로는 이래요">지뢰처럼 보이는 물건은 만지지 말고 군부대나 경찰에 신고해요.</Callout>
-          <Btn tone="primary" className="self-end" onClick={done}>강둑으로 가기</Btn>
+          <Btn tone="primary" className="self-end" onClick={done}>대피 지원하러 가기</Btn>
         </>
       )}
     </div>

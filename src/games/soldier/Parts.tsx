@@ -1,14 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { pick } from "../types";
 
-/** rain이 클수록 강물이 빨리 불고, light가 작을수록 밤에 불빛이 좁다. */
-export type Day = { emoji: string; name: string; rain: number; light: number; hp: number };
+/** light가 작을수록 밤에 불빛이 좁다. */
+export type Day = { emoji: string; name: string; light: number; hp: number };
 const days: Day[] = [
-  { emoji: "🌧️", name: "장맛비", rain: 1.12, light: 11, hp: 3 },
-  { emoji: "🥵", name: "폭염", rain: 0.95, light: 13, hp: 6 },
-  { emoji: "🌫️", name: "짙은 안개", rain: 1, light: 9.5, hp: 3 },
-  { emoji: "🌀", name: "태풍이 지난 뒤", rain: 1.18, light: 12, hp: 4 },
-  { emoji: "⛅", name: "비 갠 날", rain: 1, light: 13, hp: 2 },
+  { emoji: "🌧️", name: "장맛비", light: 11, hp: 3 },
+  { emoji: "🥵", name: "폭염", light: 13, hp: 6 },
+  { emoji: "🌫️", name: "짙은 안개", light: 9.5, hp: 3 },
+  { emoji: "🌀", name: "태풍이 지난 뒤", light: 12, hp: 4 },
+  { emoji: "⛅", name: "비 갠 날", light: 13, hp: 2 },
 ];
 export const todayOf = (mem: Record<string, unknown>) => (mem.day ??= pick(days)) as Day;
 

@@ -5,7 +5,7 @@ export const soldierJob: Job = {
   name: "군인",
   emoji: "🪖",
   color: "#D2B97A",
-  pitch: "분대를 이끌고 큰비가 지나간 마을에 가서 떠내려온 지뢰를 찾고, 둑을 쌓고, 밤에는 경계를 서요.",
+  pitch: "장비를 점검하고 수해 마을의 주민을 대피소로 안내한 뒤 밤에는 경계를 서요.",
   perfLabel: "부대 신뢰",
   place: "강가 마을 옆 육군 부대, 육군 부사관",
   career: {
