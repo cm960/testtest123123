@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { jobs } from "../games/jobs";
 
@@ -11,6 +12,39 @@ const SPOTS: [number, number, number][] = [
 ];
 
 export default function Landing() {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // 스티커마다 제 방향으로 천천히 떠가고, 화면 밖으로 나가면 반대편에서 다시 들어온다.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const els = Array.from(list.children) as HTMLElement[];
+    const bodies = els.map((el, i) => {
+      const [x, y] = SPOTS[i % SPOTS.length];
+      const a = (i * 137.5 * Math.PI) / 180;
+      const v = 0.9 + (i % 3) * 0.35; // %/초
+      return { el, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 };
+    });
+    let last = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      for (const b of bodies) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.x > 106) b.x = -6;
+        if (b.x < -6) b.x = 106;
+        if (b.y > 108) b.y = -8;
+        if (b.y < -8) b.y = 108;
+        b.el.style.left = `${b.x}%`;
+        b.el.style.top = `${b.y}%`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   return (
     <main
@@ -26,14 +60,14 @@ export default function Landing() {
       <div aria-hidden className="absolute -bottom-12 -right-12 size-44 rounded-full bg-[#F3F6FF] shadow-[0_0_0_22px_rgba(255,255,255,.12)] sm:size-56" />
 
       {/* 직업 스티커 */}
-      <ul aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
+      <ul ref={listRef} aria-hidden className="pointer-events-none absolute inset-0 hidden sm:block">
         {jobs.map((j, i) => {
           const [x, y, r] = SPOTS[i % SPOTS.length];
           return (
             <li
               key={j.id}
-              className="landing-sticker absolute grid size-16 place-items-center rounded-full border-2 border-[#1B2559] text-3xl shadow-[3px_3px_0_#1B2559] lg:size-20 lg:text-4xl"
-              style={{ left: `${x}%`, top: `${y}%`, background: j.color, rotate: `${r}deg`, translate: "-50% -50%", animationDelay: `-${(i % 7) * 0.9}s` }}
+              className="absolute grid will-change-[left,top] size-16 place-items-center rounded-full border-2 border-[#1B2559] text-3xl shadow-[3px_3px_0_#1B2559] lg:size-20 lg:text-4xl"
+              style={{ left: `${x}%`, top: `${y}%`, background: j.color, rotate: `${r}deg`, translate: "-50% -50%" }}
             >
               {j.emoji}
             </li>
@@ -76,12 +110,6 @@ export default function Landing() {
         </ul>
       </div>
 
-      <style>{`
-        @keyframes landing-float { from { margin-top: 0; } to { margin-top: -10px; } }
-        .landing-sticker { animation: landing-float 2.6s ease-in-out infinite alternate; }
-        @keyframes landing-sun { from { transform: scale(1); } to { transform: scale(1.04); } }
-        .landing-sun { animation: landing-sun 4s ease-in-out infinite alternate; }
-      `}</style>
     </main>
   );
 }

@@ -329,19 +329,7 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
 .reveal { opacity: 0; transform: translateY(28px); transition: opacity 1.6s ease-out, transform 1.6s cubic-bezier(.2,.8,.3,1); }
 .reveal-on { opacity: 1; transform: none; }
 
-/* 대문: 직업 스티커가 둥실 떠다니고 해가 천천히 숨쉰다 */
-@keyframes landing-float {
-  0% { translate: -50% -50%; }
-  25% { translate: calc(-50% + 6px) calc(-50% - 10px); }
-  50% { translate: calc(-50% - 4px) calc(-50% - 16px); }
-  75% { translate: calc(-50% - 8px) calc(-50% - 6px); }
-  100% { translate: -50% -50%; }
-}
-.landing-sticker {
-  animation: landing-float 4.6s ease-in-out infinite;
-}
-.landing-sticker:nth-child(even) { animation-duration: 5.4s; animation-direction: reverse; }
-.landing-sticker:nth-child(3n) { animation-duration: 6.2s; }
+/* 대문: 해가 천천히 숨쉰다(스티커 이동은 Landing.tsx에서 직접 움직임) */
 @keyframes landing-breathe {
   0%, 100% { scale: 1; }
   50% { scale: 1.04; }
