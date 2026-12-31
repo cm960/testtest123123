@@ -5,6 +5,25 @@ import type { Journal } from "./store";
 import { josa, type Stage } from "./types";
 import { Btn, Callout, Meter, Panel } from "./ui";
 
+/** 커리어넷 직업백과 상세 페이지 번호와 그곳의 직업 이름 (2026-12-31 확인) */
+const careernet: Record<string, [number, string]> = {
+  barista: [180, "바리스타"],
+  firefighter: [385, "소방관"],
+  doctor: [1440, "일반의사"],
+  courier: [371, "택배원"],
+  teacher: [410, "초등학교교사"],
+  lawyer: [375, "변호사"],
+  nurse: [354, "간호사"],
+  pharmacist: [23, "약사 및 한약사"],
+  soldier: [407, "직업군인"],
+  chef: [173, "조리사 및 주방장"],
+  ceo: [238, "기업고위임원"],
+  pilot: [150, "비행기조종사"],
+  diplomat: [233, "외교관"],
+  farmer: [1154, "채소 및 특용작물재배자"],
+  "tax-accountant": [224, "세무사"],
+};
+
 /** 스크롤해서 보이면 투명 → 불투명으로 올라오며 나타난다 */
 function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -237,6 +256,20 @@ export default function JournalView({
           <div className="mt-2">
             <List items={job.career.path} empty="" />
           </div>
+          {careernet[job.id] && (
+            <a
+              href={`https://www.career.go.kr/cloud/w/job/view?seq=${careernet[job.id][0]}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1B2559] bg-white px-4 py-3 font-bold shadow-[3px_3px_0_#1B2559] hover:bg-[#EAF2FF] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
+            >
+              <span>
+                커리어넷에서 더 알아보기
+                <span className="block text-sm font-normal text-[#1B2559]/60">직업백과 ‘{careernet[job.id][1]}’ · 새 창으로 열려요</span>
+              </span>
+              <span aria-hidden>↗</span>
+            </a>
+          )}
           <p className="mt-5 text-sm text-[#1B2559]/60">출처: {job.career.source}. 자세한 조건은 바뀔 수 있으니 커리어넷에서 다시 확인해 보세요.</p>
         </Panel>
       </Reveal>

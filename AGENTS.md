@@ -65,6 +65,7 @@
 - 총괄 세션(2026-12-30 사용자 지정): 택배 기사를 맡았던 세션이 총괄이에요. 공용 파일(Play.tsx, ui.tsx, styles.css, JournalView.tsx, jobs.ts, Home.tsx, 이 메모의 맨 위 규칙)과 직업 추가·삭제, 게시(배포), 전체 글 정리, 깃허브 페이지 설정은 총괄 세션이 해요. 직업 세션이 공용 파일을 고쳐야 하면 고치지 말고 사용자에게 "총괄 세션에 요청해 주세요"라고 말해요. 총괄 세션은 모든 직업 폴더를 검토·수정할 수 있어요(규칙 위반 글, 오류, 일관성).
 - 글쓰기 규칙: 맨 위 '모든 세션 필수' 참고. 2026-12-27 사용자 지시로 기존 직업 글도 전부 이 규칙으로 정리함.
 - 깃허브: cm960/testtest123123 (2026-12-27 확인: 공개, main). 인터넷 주소로 게시하지 않음(2026-12-27 사용자 결정: 깃허브 main 반영만, README에 체험 링크 넣지 않기. goodjob.baze.cloud는 다른 앱의 주소).
+- 커리어넷 링크(2026-12-31 사용자 요청): 퇴근 일지의 직업 정보 아래에 "커리어넷에서 더 알아보기" 버튼이 있고 새 창으로 직업백과 상세(https://www.career.go.kr/cloud/w/job/view?seq=번호)를 엶. 번호와 그쪽 직업 이름은 src/games/JournalView.tsx의 careernet 표에 있고 15개 모두 커리어넷 응답으로 확인함. 새 직업을 넣으면 이 표에도 추가. 커리어넷 내용은 베끼지 않고 링크만 검.
 - 수첩 기록은 브라우저의 IndexedDB에 저장하고, 기존 localStorage 기록도 읽어요. 서버 저장·공유·랭킹 없음.
 - 2026-12-30 총괄: 기기마다 이모지 모양이 달라 보인다는 사용자 요청으로 Fluent Emoji 글꼴을 직접 만들어 실음(microsoft/fluentui-emoji의 Color SVG 1,595개 → nanoemoji로 COLRv1 1.5MB + OT-SVG, 도구와 중간 파일은 /tmp에만). 같은 날 prefers-reduced-motion 분기 전부 삭제(styles.css, 직업 css 4개, JournalView·Mines·Drive·Sort·Expenses·reveal.ts). 글꼴에 없는 🧑‍🤝‍🧑는 농부 돌발 카드에서 👥로 바꿈. 소방관 슬라이더 손잡이의 🔧는 data URL 대신 src/games/firefighter/wrench.svg(같은 Fluent 그림).
 - 구조: 직업 정보 src/games/jobs.ts, 하루 진행 src/pages/Play.tsx, 직업별 단계 src/games/<직업>/. 디자인: 하늘색 바탕, 남색 테두리+그림자, 제목 글꼴 Bagel Fat One.
