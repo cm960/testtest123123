@@ -25,6 +25,7 @@ import {
 
 type Dir = keyof typeof DIRS;
 const STEP_MS = 190;
+const AUTO_MS = 130;
 const ICE_EXTRA = 6; // 신선식품: 곧장 가는 시간 + 이만큼(분) 안에
 const ROT: Record<Dir, number> = { right: 0, down: 90, left: 180, up: 270 };
 
@@ -57,7 +58,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
     shake: 0,
     bubble: null as { p: P; text: string; bad: boolean } | null,
   }).current;
-  const timers = useRef<{ hold?: number; bubble?: number }>({});
+  const timers = useRef<{ auto?: number; bubble?: number }>({});
   const atOf = (p: P) => stops.find((s) => s.x === p.x && s.y === p.y);
   const freshDone = g.doneIds.includes(fresh.id);
   const iceLeft = Math.max(0, 1 - g.min / iceBudget);
@@ -73,10 +74,10 @@ export default function Route({ change, note, done, mem }: StageProps) {
     }, 1400);
   };
 
-  const step = (d: Dir): boolean => {
+  const step = (d: Dir, auto = false): boolean => {
     if (g.ended) return false;
     const now = performance.now();
-    if (now - g.lastStep < STEP_MS) return false;
+    if (!auto && (timers.current.auto || now - g.lastStep < STEP_MS)) return false;
     g.lastStep = now;
     g.moved = true;
     g.dir = d;
@@ -128,19 +129,32 @@ export default function Route({ change, note, done, mem }: StageProps) {
     }
   };
 
-  // 버튼 꾹 누르면 계속 가기
-  const holdStart = (d: Dir) => (e: RPointerEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    holdStop();
-    if (!step(d)) return;
-    timers.current.hold = window.setInterval(() => {
-      if (!step(d)) holdStop();
-    }, STEP_MS + 30);
-  };
-  const holdStop = () => {
-    window.clearInterval(timers.current.hold);
-    timers.current.hold = undefined;
+  // 집을 누르면 가장 빠른 길로 알아서 간다
+  const goTo = (s: Spot) => {
+    if (g.ended || timers.current.auto || g.doneIds.includes(s.id)) return;
+    if (s.kind === "late" && stops.length - g.doneIds.length > 1) {
+      g.bubble = { p: { x: s.x, y: s.y }, text: "마지막에 가요", bad: true };
+      window.clearTimeout(timers.current.bubble);
+      timers.current.bubble = window.setTimeout(() => {
+        g.bubble = null;
+        draw((n) => n + 1);
+      }, 1400);
+      draw((n) => n + 1);
+      return;
+    }
+    const dirs = pathTo(roads, g.pos, s);
+    if (!dirs.length) return;
+    let i = 0;
+    const stop = () => {
+      window.clearInterval(timers.current.auto);
+      timers.current.auto = undefined;
+    };
+    step(dirs[i++], true);
+    if (i >= dirs.length) return;
+    timers.current.auto = window.setInterval(() => {
+      step(dirs[i++], true);
+      if (i >= dirs.length || g.ended) stop();
+    }, AUTO_MS);
   };
 
   // 지도를 끌면 그 방향으로 간다
@@ -187,7 +201,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
     const t = timers.current;
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.clearInterval(t.hold);
+      window.clearInterval(t.auto);
       window.clearTimeout(t.bubble);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -291,6 +305,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
                 s={s}
                 n={g.doneIds.indexOf(s.id)}
                 locked={s === late && left > 1}
+                onGo={phase === "run" ? () => goTo(s) : undefined}
                 melting={
                   s === fresh && !freshDone
                     ? melted
@@ -362,23 +377,7 @@ export default function Route({ change, note, done, mem }: StageProps) {
 
         {phase === "run" ? (
           <div className="flex flex-col items-center gap-1 sm:col-start-2 sm:row-start-2 sm:pt-2">
-            {!g.moved && (
-              <p className="text-sm font-semibold">
-                화살표를 누르거나 지도를 끌어서 몰아요
-              </p>
-            )}
-            <div
-              className="grid grid-cols-3 gap-1"
-              role="group"
-              aria-label="운전"
-            >
-              <span />
-              <Pad d="up" on={holdStart("up")} off={holdStop} label="↑" />
-              <span />
-              <Pad d="left" on={holdStart("left")} off={holdStop} label="←" />
-              <Pad d="down" on={holdStart("down")} off={holdStop} label="↓" />
-              <Pad d="right" on={holdStart("right")} off={holdStop} label="→" />
-            </div>
+            {!g.moved && <p className="text-sm font-semibold">갈 집을 눌러요</p>}
           </div>
         ) : (
           <div className="flex flex-col gap-3 sm:col-start-2 sm:row-start-2">
@@ -431,33 +430,33 @@ function Hud({
   );
 }
 
-function Pad({
-  d,
-  on,
-  off,
-  label,
-}: {
-  d: Dir;
-  on: (e: RPointerEvent<HTMLButtonElement>) => void;
-  off: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={
-        { up: "위로", down: "아래로", left: "왼쪽으로", right: "오른쪽으로" }[d]
-      }
-      onPointerDown={on}
-      onPointerUp={off}
-      onPointerCancel={off}
-      onPointerLeave={off}
-      onContextMenu={(e) => e.preventDefault()}
-      className="h-11 w-16 touch-none select-none rounded-2xl border-2 border-[#1B2559] bg-white text-2xl font-bold shadow-[3px_3px_0_#1B2559] active:translate-y-0.5 active:shadow-[1px_1px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-[#3A7BFF]"
-    >
-      {label}
-    </button>
-  );
+/** 지금 자리에서 그 집까지 가장 빠른 길(방향 목록) */
+function pathTo(r: Roads, from: P, to: P): Dir[] {
+  const key = (p: P) => p.y * COLS + p.x;
+  const cost = new Map<number, number>([[key(from), 0]]);
+  const prev = new Map<number, { p: P; d: Dir }>();
+  const todo: P[] = [from];
+  while (todo.length) {
+    const a = todo.shift()!;
+    for (const d of Object.keys(DIRS) as Dir[]) {
+      const b = { x: a.x + DIRS[d].x, y: a.y + DIRS[d].y };
+      const m = tryMove(r, a, b);
+      if (!m.ok) continue;
+      const c = cost.get(key(a))! + m.min;
+      if (c >= (cost.get(key(b)) ?? Infinity)) continue;
+      cost.set(key(b), c);
+      prev.set(key(b), { p: a, d });
+      todo.push(b);
+    }
+  }
+  const out: Dir[] = [];
+  for (let cur = to; key(cur) !== key(from); ) {
+    const back = prev.get(key(cur));
+    if (!back) return [];
+    out.push(back.d);
+    cur = back.p;
+  }
+  return out.reverse();
 }
 
 function Streets({ roads }: { roads: Roads }) {
@@ -545,17 +544,28 @@ function House({
   n,
   locked,
   melting,
+  onGo,
 }: {
   s: Spot;
   n: number;
   locked: boolean;
   melting?: "ice" | "bad";
+  onGo?: () => void;
 }) {
   const cx = s.x + 0.42;
   const cy = s.y - 0.42;
   const isDone = n > -1;
   return (
-    <g style={{ pointerEvents: "none" }} opacity={isDone ? 0.8 : 1}>
+    <g
+      data-house={s.id}
+      style={{ pointerEvents: onGo && !isDone ? "auto" : "none", cursor: "pointer" }}
+      opacity={isDone ? 0.8 : 1}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        onGo?.();
+      }}
+    >
+      <circle cx={cx - 0.15} cy={cy + 0.15} r={0.6} fill="transparent" />
       <line
         x1={s.x}
         y1={s.y}
