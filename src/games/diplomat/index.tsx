@@ -110,7 +110,7 @@ export const diplomatStages: Stage[] = [
     time: "09:00",
     title: "대사관 창구 열기",
     brief: "문을 열기도 전에 우리 국민이 줄을 섰어요.",
-    goals: ["도울 일과 못 할 일 가리기", "급한 여권 만들기"],
+    goals: ["손님에게 알맞은 안내 건네기", "급한 여권 만들기"],
     tip: "안 되는 일도 다른 방법을 함께 찾아 주려고 해요.",
     Comp: Desk,
   },
