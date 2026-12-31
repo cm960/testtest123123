@@ -368,3 +368,17 @@ a, button, [role="button"], summary { transition: color 0.18s, background-color 
   40% { rotate: -6deg; }
 }
 .landing-sun.landing-wink { animation: landing-breathe 7s ease-in-out infinite, landing-wink-tilt 0.7s ease-in-out; }
+
+/* 퇴근 일지 인쇄: 화면은 숨기고 A4 한 장짜리 일지만 찍는다 */
+.journal-sheet { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  html:has(.journal-sheet), body:has(> .journal-sheet) { background: #fff; }
+  body:has(> .journal-sheet) > :not(.journal-sheet) { display: none !important; }
+  .journal-sheet {
+    display: flex; flex-direction: column; gap: 2.5mm;
+    min-height: 275mm; color: #1B2559;
+    font-size: 9pt; line-height: 1.45; word-break: keep-all;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+}

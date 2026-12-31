@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import JournalSheet from "./JournalSheet";
 import type { Job } from "./jobs";
 import type { Journal } from "./store";
 import { josa, type Stage } from "./types";
@@ -72,28 +73,29 @@ function ink(hex: string) {
 /** 고무도장: 바깥 굵은 테두리, 점선 띠, 위아래 둥근 글씨, 별, 가운데 등급 */
 function Stamp({ job, grade, dateText }: { job: Job; grade: string; dateText: string }) {
   const c = ink(job.color);
+  const uid = useId();
   return (
     <svg viewBox="0 0 200 200" className="size-full" role="img" aria-label={`${grade} 도장`} style={{ color: c, mixBlendMode: "multiply" }}>
       <defs>
-        <filter id="ink-grain" x="-5%" y="-5%" width="110%" height="110%">
+        <filter id={`${uid}ink-grain`} x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="n" />
           <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" />
         </filter>
-        <path id="arc-top" d="M30,100 A70,70 0 0,1 170,100" />
-        <path id="arc-bottom" d="M20,100 A80,80 0 0,0 180,100" />
+        <path id={`${uid}arc-top`} d="M30,100 A70,70 0 0,1 170,100" />
+        <path id={`${uid}arc-bottom`} d="M20,100 A80,80 0 0,0 180,100" />
       </defs>
       <g>
-        <g fill="none" stroke="currentColor" filter="url(#ink-grain)">
+        <g fill="none" stroke="currentColor" filter={`url(#${uid}ink-grain)`}>
           <circle cx="100" cy="100" r="96" strokeWidth="7" />
           <circle cx="100" cy="100" r="87" strokeWidth="2" strokeDasharray="2 4" />
           <circle cx="100" cy="100" r="60" strokeWidth="3" />
         </g>
         <g fill="currentColor" fontWeight="800" textAnchor="middle">
           <text fontSize="14">
-            <textPath href="#arc-top" startOffset="50%">★ 직업 체험 놀이터 ★</textPath>
+            <textPath href={`#${uid}arc-top`} startOffset="50%">★ 직업 체험 놀이터 ★</textPath>
           </text>
           <text fontSize="13.5">
-            <textPath href="#arc-bottom" startOffset="50%">★ 하루 근무 완료 ★</textPath>
+            <textPath href={`#${uid}arc-bottom`} startOffset="50%">★ 하루 근무 완료 ★</textPath>
           </text>
                     <text x="100" y="92" fontSize="42">{job.emoji}</text>
           <text x="100" y="124" fontSize="25" fontWeight="900" className="font-display" letterSpacing="1">{grade}</text>
@@ -189,8 +191,24 @@ export default function JournalView({
   const d = new Date(journal.date);
   const dateText = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 
+  // 인쇄 창에서 PDF로 저장할 때 파일 이름이 된다
+  const print = () => {
+    const title = document.title;
+    document.title = `${job.name} 퇴근 일지 ${dateText}`;
+    window.addEventListener("afterprint", () => (document.title = title), { once: true });
+    window.print();
+  };
+
   return (
     <section className="mt-6 flex flex-col gap-5">
+      <JournalSheet
+        job={job}
+        journal={journal}
+        stages={completed}
+        fit={fit}
+        dateText={dateText}
+        stamp={<Stamp job={job} grade={journal.grade} dateText={dateText} />}
+      />
       <JournalCard job={job} journal={journal} stages={completed} isBest={isBest} dateText={dateText} />
 
       <Reveal>
@@ -315,6 +333,9 @@ export default function JournalView({
               하루 다시 해보기
             </Btn>
           )}
+          <Btn onClick={print} className="rounded-full px-8">
+            일지 인쇄·PDF 저장
+          </Btn>
           <Link
             to="/jobs"
             className="rounded-full border-2 border-[#1B2559] bg-white px-8 py-3 font-semibold shadow-[3px_3px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
