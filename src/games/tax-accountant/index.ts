@@ -34,6 +34,7 @@ export const taxAccountantStages: Stage[] = [
     time: "15:00",
     title: "전화가 쉬지 않는 오후",
     brief: "신고 마감이 다가오자 전화가 이어져요.",
+    goals: ["신고 중 생기는 돌발 상황에 대응하기"],
     tip: "세무사는 의뢰인의 비밀을 지키고, 거짓 신고를 도우면 안 돼요.",
     Comp: Surprise,
   },

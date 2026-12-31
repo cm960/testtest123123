@@ -160,7 +160,7 @@ export default function Expenses({ change, note, done, mem }: StageProps) {
             {receipt ? (
               <div
                 key={receipt.id}
-                className={`tax-expense-paper relative cursor-grab active:cursor-grabbing ${offset ? "" : "transition-transform duration-150 motion-reduce:transition-none"}`}
+                className={`tax-expense-paper relative cursor-grab active:cursor-grabbing ${offset ? "" : "transition-transform duration-150"}`}
                 style={{ transform: `translateX(${offset}px)` }}
               >
                 <ReceiptPaper receipt={receipt} />

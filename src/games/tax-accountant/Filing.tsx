@@ -44,7 +44,7 @@ export default function Filing(props: StageProps) {
     else note("bad", "계산 항목 선택이 아쉬웠어요.");
     const mistakes = wrongReceipts.length + (fixed ? 0 : 2);
     change({ hp: -5, perf: mistakes ? Math.max(-12, -4 * mistakes) : 15, stress: mistakes ? 6 : -4 });
-    if (!mistakes) note("good", "틀린 곳 없이 신고했어요.");
+    if (!mistakes) note("good", "신고서에 금액을 바르게 옮겼어요.");
     if (!fixed) note("bad", "잘못 옮긴 금액을 그대로 신고했어요.");
     if (wrongReceipts.length) note("bad", `증빙 ${wrongReceipts.length}장을 잘못 나눴어요.`);
     note("hard", "숫자 하나까지 다시 확인해야 했어요.");
