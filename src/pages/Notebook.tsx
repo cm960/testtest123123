@@ -16,6 +16,8 @@ export default function Notebook() {
   const detail = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
   const stamped = jobs.filter((j) => all[j.id]).length;
+  /** 도장을 다 모으면 수첩이 금빛으로 빛난다 */
+  const full = stamped === jobs.length;
 
   useLayoutEffect(() => {
     if (open) close.current?.focus();
@@ -117,7 +119,7 @@ export default function Notebook() {
         {/* 펼친 두 쪽 */}
         <div
           ref={paper}
-          className={`absolute inset-0 grid grid-cols-2 ${open ? "" : "pointer-events-none"}`}
+          className={`absolute inset-0 grid grid-cols-2 rounded-2xl ${open ? "" : "pointer-events-none"} ${full && open ? "notebook-glow" : ""}`}
           inert={!open}
         >
           <div className={`relative rounded-l-2xl transition-opacity ${open ? "opacity-100 duration-200 delay-600" : "opacity-0 duration-150"} border-2 border-r-0 border-[#1B2559] bg-[#FFFDF5] px-3 py-3 shadow-[0_4px_0_#1B2559]`} style={ruled}>
@@ -149,16 +151,21 @@ export default function Notebook() {
           aria-expanded={open}
           aria-label="내 직업 수첩 펼치기"
           inert={open}
-          className={`absolute inset-y-0 right-0 flex w-1/2 flex-col justify-between rounded-2xl border-2 border-[#1B2559] bg-[#3A7BFF] p-4 text-left text-white shadow-[4px_4px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1B2559] ${open ? "pointer-events-none" : ""}`}
+          className={`absolute inset-y-0 right-0 flex w-1/2 flex-col justify-between rounded-2xl border-2 border-[#1B2559] p-4 text-left shadow-[4px_4px_0_#1B2559] ${full ? "notebook-glow bg-[#FFC93C] text-[#1B2559]" : "bg-[#3A7BFF] text-white"} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1B2559] ${open ? "pointer-events-none" : ""}`}
           style={{ transformOrigin: "left center", transform: open ? "rotateY(-180deg)" : "rotateY(0deg)", transition: FLIP, backfaceVisibility: "hidden" }}
         >
-          <span className="absolute inset-y-3 left-2.5 w-1.5 rounded-full bg-white/30" aria-hidden />
-          <span className="absolute right-3 top-3 rounded-full border-2 border-white/60 px-2 py-0.5 text-xs font-semibold">{stamped} / {jobs.length}</span>
+          {full && (
+            <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]" aria-hidden>
+              <span className="notebook-shine absolute inset-y-0 left-0 w-1/3 bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)]" />
+            </span>
+          )}
+          <span className={`absolute inset-y-3 left-2.5 w-1.5 rounded-full ${full ? "bg-[#1B2559]/25" : "bg-white/30"}`} aria-hidden />
+          <span className={`absolute right-3 top-3 rounded-full border-2 px-2 py-0.5 text-xs font-semibold ${full ? "border-[#1B2559] bg-white" : "border-white/60"}`}>{stamped} / {jobs.length}</span>
           <span className="pl-3 pt-7">
             <span className="block font-display text-2xl leading-tight">내 직업<br />수첩</span>
-            <span className="mt-1 block text-xs font-semibold text-white/75">배지와 최고 기록</span>
+            <span className={`mt-1 block text-xs font-semibold ${full ? "" : "text-white/75"}`}>{full ? "배지를 모두 모았어요" : "배지와 최고 기록"}</span>
           </span>
-          <span className="pl-3 text-sm font-semibold text-white/85">눌러서 펼치기 →</span>
+          <span className={`pl-3 text-sm font-semibold ${full ? "" : "text-white/85"}`}>눌러서 펼치기 →</span>
         </button>
         {/* 뒷면: 왼쪽 절반 자리에서 같은 축으로 함께 돌아 내려앉은 뒤 사라진다 */}
         <span
