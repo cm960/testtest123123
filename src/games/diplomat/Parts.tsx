@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { pick } from "../types";
 
-/** rush: 창구 손님이 기다리는 시간 배율, flood: 길이 잠기는 간격(초), hp: 더 드는 체력 */
+/** rush: 창구 손님이 기다리는 시간 배율, flood: 물이 번지는 빠르기(작을수록 빠름), hp: 더 드는 체력 */
 export type Day = { emoji: string; name: string; rush: number; flood: number; hp: number };
 const days: Day[] = [
   { emoji: "🧳", name: "여행객이 몰리는 철", rush: 0.82, flood: 3.4, hp: 4 },

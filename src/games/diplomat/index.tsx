@@ -147,7 +147,7 @@ export const diplomatStages: Stage[] = [
     time: "23:00",
     title: "우리 국민 데려오기",
     brief: "강이 넘쳐 우리 국민 여섯 팀이 갇혔어요.",
-    goals: ["지도에 길 그려 태우기", "대사관에 내려 주기"],
+    goals: ["전화 듣고 위치 찾기", "차와 구조대 보내기"],
     tip: "해외에서 위급할 때는 영사안전콜센터가 하루 종일 전화를 받아요.",
     Comp: Rescue,
   },
