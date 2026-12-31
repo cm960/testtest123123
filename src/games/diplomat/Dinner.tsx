@@ -97,9 +97,16 @@ const barPaths = corners.flatMap((c) =>
   }),
 );
 const flagSvg = (fill: boolean) => {
-  const f = (color: string) => (fill ? `fill="${color}"` : `fill="none" stroke="#8A93AD" stroke-width="0.45" stroke-dasharray="1.1 0.9"`);
+  const f = (color: string) => `fill="${color}"`;
+  if (!fill) {
+    const dash = `fill="none" stroke="#8A93AD" stroke-width="0.5" stroke-dasharray="1.4 1"`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -24 72 48" width="${W}" height="${H}">
+  <circle r="12" ${dash}/>
+  ${corners.map((c) => `<rect x="-6" y="-4" width="12" height="8" transform="translate(${c.x * 18.3} ${c.y * 12.2}) rotate(${c.turn})" ${dash}/>`).join("")}
+</svg>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -24 72 48" width="${W}" height="${H}">
-  ${fill ? `<rect x="-36" y="-24" width="72" height="48" fill="#fff"/>` : ""}
+  <rect x="-36" y="-24" width="72" height="48" fill="#fff"/>
   <g transform="rotate(-56.31)">
     <path d="M0 -12 A12 12 0 0 1 0 12 A6 6 0 0 1 0 0 A6 6 0 0 0 0 -12 Z" ${f(RED)}/>
     <path d="M0 -12 A12 12 0 0 0 0 12 A6 6 0 0 0 0 0 A6 6 0 0 1 0 -12 Z" ${f(BLUE)}/>
@@ -278,7 +285,10 @@ function Flag({ onDone }: { onDone: (acc: number) => void }) {
         </>
       ) : (
         <>
-          <p role="status" className="text-center font-semibold">펜을 골라 점선 안을 칠해요</p>
+          <div className="flex items-center justify-center gap-3">
+            <img src={svgUrl(flagSvg(true))} alt="견본 태극기" className="h-14 w-21 rounded border-2 border-[#1B2559]" />
+            <p role="status" className="font-semibold">견본을 보고 점선 안에 그려요</p>
+          </div>
           <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="펜">
             {tools.map((t) => (
               <button key={t.id} type="button" role="radio" aria-checked={tool === t.id} data-tool={t.id} onClick={() => setTool(t.id)} className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#1B2559] py-3 font-bold focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${tool === t.id ? "bg-[#FFC93C]" : "bg-white"}`}>
