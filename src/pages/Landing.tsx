@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { jobs } from "../games/jobs";
-import { useJournals } from "../games/store";
 
 /* 대문 화면. 하루(새벽→밤) 하늘 위에 직업 스티커가 떠 있고, 버튼 하나로 직업 고르기(/jobs)로 간다. */
 
@@ -12,8 +11,6 @@ const SPOTS: [number, number, number][] = [
 ];
 
 export default function Landing() {
-  const all = useJournals();
-  const done = jobs.filter((j) => all[j.id]).length;
 
   return (
     <main
@@ -66,7 +63,7 @@ export default function Landing() {
         </Link>
 
         <p className="mt-6 text-sm font-semibold text-[#1B2559]/70">
-          {done === 0 ? "직업마다 손으로 하는 미니게임 5판" : `지금까지 ${done}개 직업을 체험했어요`}
+          그냥 간단한 미니게임으로 직업 알아보기
         </p>
 
         {/* 휴대폰에선 스티커 대신 아래에 한 줄 */}
