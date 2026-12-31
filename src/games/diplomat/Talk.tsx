@@ -11,7 +11,7 @@ const topics: Topic[] = [
   { name: "한국 딸기 세금", at: ["없애기", "절반", "그대로"] },
   { name: "초대할 유학생", at: ["50명", "100명", "200명"] },
   { name: "태양광 기술", at: ["조금 알려 주기", "절반", "모두 알려 주기"] },
-  { name: "아르벨 커피 사기", at: ["조금", "보통", "많이"] },
+  { name: "상대 나라 커피 사기", at: ["조금", "보통", "많이"] },
   { name: "한국어 교실", at: ["10곳", "5곳", "1곳"] },
   { name: "우리 고깃배", at: ["30척", "20척", "10척"] },
 ];
@@ -91,7 +91,7 @@ export default function Talk({ change, note, done, mem }: StageProps) {
             <p className="flex justify-between border-b-2 border-[#1B2559] bg-[#F5E6FA] px-3 py-1 text-sm font-bold">
               <span className="text-[#1F5BD8]">◀ 우리 뜻대로</span>
               <span>★ 중요한 정도</span>
-              <span className="text-[#A3307A]">아르벨 뜻대로 ▶</span>
+              <span className="text-[#A3307A]">상대 뜻대로 ▶</span>
             </p>
             {rows.map((r, i) => (
               <div key={r.name} data-row={`${r.us}-${r.them}`} className={`border-b-2 border-[#1B2559]/15 px-3 py-1.5 last:border-0 ${asking && !known.includes(i) ? "bg-[#FFF6D6]" : ""}`}>
