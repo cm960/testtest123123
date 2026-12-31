@@ -261,14 +261,14 @@ export default function JournalView({
               href={`https://www.career.go.kr/cloud/w/job/view?seq=${careernet[job.id][0]}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1B2559] bg-[#FFC93C] px-4 py-3.5 shadow-[4px_4px_0_#1B2559] hover:bg-[#FFD866] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#3A7BFF]"
+              className="mt-5 flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1B2559] bg-[#3A7BFF] px-4 py-3.5 text-white shadow-[4px_4px_0_#1B2559] hover:bg-[#5A91FF] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#FFC93C]"
             >
               <span className="min-w-0">
                 <b className="block text-lg">커리어넷에서 더 알아보기</b>
                 <span className="block text-sm">직업백과 ‘{careernet[job.id][1]}’ · 새 창으로 열려요</span>
-                <span className="mt-1 block break-all rounded-lg bg-white/70 px-2 py-0.5 text-sm font-semibold">www.career.go.kr/cloud/w/job/view?seq={careernet[job.id][0]}</span>
+                <span className="mt-1 block break-all rounded-lg bg-white px-2 py-0.5 text-sm font-semibold text-[#1B2559]">www.career.go.kr/cloud/w/job/view?seq={careernet[job.id][0]}</span>
               </span>
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#1B2559] text-lg text-white">↗</span>
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-lg text-[#1B2559]">↗</span>
             </a>
           )}
           <p className="mt-5 text-sm text-[#1B2559]/60">출처: {job.career.source}. 자세한 조건은 바뀔 수 있으니 커리어넷에서 다시 확인해 보세요.</p>
