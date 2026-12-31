@@ -3,7 +3,7 @@ import type { Job } from "../jobs";
 export const policeJob: Job = {
   id: "police",
   name: "경찰관",
-  emoji: "👮",
+  emoji: "🚨",
   color: "#8FB3FF",
   pitch: "지구대 순경으로 등굣길 아이들을 건네고, CCTV로 소매치기를 쫓고, 사고 현장을 지키고, 밤에는 음주 단속을 해요.",
   perfLabel: "동네 안전",

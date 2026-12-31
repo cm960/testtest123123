@@ -3,7 +3,7 @@ import type { Job } from "../jobs";
 export const taxAccountantJob: Job = {
   id: "tax-accountant",
   name: "세무사",
-  emoji: "🧮",
+  emoji: "🧾",
   color: "#78D8C5",
   pitch: "가게의 매출과 영수증을 맞춰 보고 부가세 신고서를 작성해요.",
   perfLabel: "신고 정확도",

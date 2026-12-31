@@ -3,7 +3,7 @@ import type { Job } from "../jobs";
 export const farmerJob: Job = {
   id: "farmer",
   name: "농부",
-  emoji: "🧑‍🌾",
+  emoji: "🌱",
   color: "#9BD36A",
   pitch: "해 뜨기 전에 토마토 하우스에 물을 주고, 병든 잎을 찾고, 익은 열매를 따서 저녁에 경매장으로 보내요.",
   perfLabel: "작물 상태",
