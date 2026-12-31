@@ -62,7 +62,7 @@ export default function Investigation({ mem, change, note, done }: StageProps) {
   function inspect(site: Site) {
     setVisited([...visited, site]);
     change({ hp: -3, stress: site.evidence ? 0 : 2 });
-    if (!site.evidence) note("good", "점주에게 방문 동의를 구했어요.");
+    if (!site.evidence) note("good", "옆 점포에 확인 요청을 남겼어요.");
   }
 
   function conclude() {

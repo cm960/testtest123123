@@ -124,7 +124,7 @@ export default function Hearing({ mem, change, note, done }: StageProps) {
               {file.evidence.map((id) => <option key={id} value={id}>{evidence[id].title}</option>)}
             </select>
             <p className="mt-2 text-sm leading-relaxed" aria-live="polite">
-              {reference ? evidence[reference].detail : "위에서 자료를 먼저 고르면 아래 답변이 열려요."}
+              {reference ? evidence[reference].detail : "자료로 확인한 내용을 답하려면 근거를 골라요."}
             </p>
           </Panel>
           <div className="grid gap-2" role="group" aria-label="변론 답변">
