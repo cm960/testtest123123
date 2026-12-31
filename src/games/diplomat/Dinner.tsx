@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { pick, shuffle, type StageProps } from "../types";
 import { Btn, Callout, Result } from "../ui";
 import { Board, Face, Ghost, Guide, todayOf, useCarry, type Look } from "./Parts";
@@ -52,29 +52,29 @@ const holds = (r: Rule, seat: Record<string, number>) => {
 export default function Dinner({ change, note, done, mem }: StageProps) {
   const day = todayOf(mem);
   const [phase, setPhase] = useState<"ready" | "flag" | "seat" | "end">("ready");
-  const [flag, setFlag] = useState(0);
+  const [flag, setFlag] = useState(false);
   const [seats, setSeats] = useState(0);
   const finish = (n: number) => {
     setSeats(n);
     setPhase("end");
-    const flagPerf = Math.max(-3, Math.min(5, Math.round((flag - 60) / 8)));
-    const flagMiss = flag >= 80 ? 0 : flag >= 60 ? 1 : 3;
+    const flagPerf = flag ? 5 : -3;
+    const flagMiss = flag ? 0 : 3;
     change({ perf: flagPerf + (n === 1 ? 7 : n === 2 ? 4 : -2), hp: -4 - Math.round(day.hp / 2), stress: 2 + Math.min(6, flagMiss + n) });
-    if (flag >= 85) note("good", "태극기를 또렷하게 그렸어요.");
-    else if (flag < 60) note("bad", "태극기가 많이 삐뚤었어요.");
+    if (flag) note("good", "바른 태극기를 골라 걸었어요.");
+    else note("bad", "틀린 태극기를 걸었어요.");
     if (n === 1) note("good", "손님 모두가 편한 자리를 찾았어요.");
     else if (n > 2) note("bad", "손님 자리를 여러 번 바꿨어요.");
     note("hard", "저녁 식사도 일이라 긴장을 놓지 못했어요.");
   };
   return (
     <div className="flex flex-col gap-4">
-      <Guide mem={mem} goal={phase === "seat" ? "다섯 손님에게 알맞은 자리를 찾아 줘요." : "만찬장에 걸 태극기를 그려요."} />
+      <Guide mem={mem} goal={phase === "seat" ? "다섯 손님에게 알맞은 자리를 찾아 줘요." : "만찬장에 걸 바른 태극기를 골라요."} />
       {phase === "ready" && <Btn tone="primary" className="self-end" onClick={() => setPhase("flag")}>만찬장으로 가기</Btn>}
       {phase === "flag" && <Flag onDone={(n) => { setFlag(n); setPhase("seat"); }} />}
       {phase === "seat" && <Seats onDone={finish} />}
       {phase === "end" && (
         <>
-          <Result tone={(flag >= 80 ? 1 : 2) + seats <= 3 ? "good" : "info"} title="만찬이 시작됐어요">{seats === 1 ? "손님들이 웃으며 이야기해요" : `자리를 ${seats}번 만에 정했어요`}</Result>
+          <Result tone={(flag ? 1 : 2) + seats <= 3 ? "good" : "info"} title="만찬이 시작됐어요">{seats === 1 ? "손님들이 웃으며 이야기해요" : `자리를 ${seats}번 만에 정했어요`}</Result>
           <Callout title="실제로는 이래요">나라 사이의 행사에서는 국기와 자리 하나에도 예의를 갖춰요.</Callout>
           <Btn tone="primary" className="self-end" onClick={done}>손님 배웅하기</Btn>
         </>
@@ -84,223 +84,66 @@ export default function Dinner({ change, note, done, mem }: StageProps) {
 }
 
 
-/** 태극기 도안. viewBox -36 -24 72 48 기준, 캔버스는 600×400 */
+/** 태극기 그림. viewBox -36 -24 72 48 */
 const RED = "#CD2E3A";
 const BLUE = "#0047A0";
 const INK = "#111111";
-const W = 600;
-const H = 400;
-const barPaths = corners.flatMap((c) =>
-  gwae[c.id].bars.map((on, i) => {
-    const y = -4 + i * 3;
-    return { c, d: on ? `M-6 ${y} h12 v2 h-12 z` : `M-6 ${y} h5.5 v2 h-5.5 z M0.5 ${y} h5.5 v2 h-5.5 z` };
-  }),
-);
-const flagSvg = (fill: boolean) => {
-  const f = (color: string) => `fill="${color}"`;
-  if (!fill) {
-    const dash = `fill="none" stroke="#8A93AD" stroke-width="0.5" stroke-dasharray="1.4 1"`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -24 72 48" width="${W}" height="${H}">
-  <circle r="12" ${dash}/>
-  ${corners.map((c) => `<rect x="-6" y="-4" width="12" height="8" transform="translate(${c.x * 18.3} ${c.y * 12.2}) rotate(${c.turn})" ${dash}/>`).join("")}
-</svg>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -24 72 48" width="${W}" height="${H}">
+/** swap: 빨강·파랑 바뀜, mirror: 태극 좌우 뒤집힘, down: 위아래 뒤집힘, at: 네 귀퉁이에 놓인 괘 */
+type FlagOpt = { swap?: boolean; mirror?: boolean; down?: boolean; at?: string[] };
+const flagSvg = ({ swap, mirror, down, at }: FlagOpt = {}) => {
+  const bars = corners.flatMap((c, j) =>
+    gwae[at ? at[j] : c.id].bars.map((on, i) => {
+      const y = -4 + i * 3;
+      const d = on ? `M-6 ${y} h12 v2 h-12 z` : `M-6 ${y} h5.5 v2 h-5.5 z M0.5 ${y} h5.5 v2 h-5.5 z`;
+      return `<path transform="translate(${c.x * 18.3} ${c.y * 12.2}) rotate(${c.turn})" d="${d}" fill="${INK}"/>`;
+    }),
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-36 -24 72 48" width="360" height="240">
   <rect x="-36" y="-24" width="72" height="48" fill="#fff"/>
-  <g transform="rotate(-56.31)">
-    <path d="M0 -12 A12 12 0 0 1 0 12 A6 6 0 0 1 0 0 A6 6 0 0 0 0 -12 Z" ${f(RED)}/>
-    <path d="M0 -12 A12 12 0 0 0 0 12 A6 6 0 0 0 0 0 A6 6 0 0 1 0 -12 Z" ${f(BLUE)}/>
+  <g transform="${down ? "rotate(180)" : ""}">
+    <g transform="${mirror ? "scale(-1 1) " : ""}rotate(33.69)">
+      <path d="M-12 0 A12 12 0 0 1 12 0 A6 6 0 0 0 0 0 A6 6 0 0 1 -12 0 Z" fill="${swap ? BLUE : RED}"/>
+      <path d="M-12 0 A12 12 0 0 0 12 0 A6 6 0 0 0 0 0 A6 6 0 0 1 -12 0 Z" fill="${swap ? RED : BLUE}"/>
+    </g>
+    ${bars.join("")}
   </g>
-  ${barPaths.map(({ c, d }) => `<path transform="translate(${c.x * 18.3} ${c.y * 12.2}) rotate(${c.turn})" d="${d}" ${f(INK)}/>`).join("")}
 </svg>`;
 };
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-type Tool = "red" | "blue" | "ink" | "erase";
-const tools: { id: Tool; name: string; color: string; width: number }[] = [
-  { id: "red", name: "빨강", color: RED, width: 46 },
-  { id: "blue", name: "파랑", color: BLUE, width: 46 },
-  { id: "ink", name: "검정", color: INK, width: 15 },
-  { id: "erase", name: "지우개", color: "#fff", width: 40 },
+type FlagCard = { id: string; why: string; opt: FlagOpt };
+const rightFlag: FlagCard = { id: "ok", why: "빨강이 위, 세 줄 무늬가 왼쪽 위예요", opt: {} };
+const wrongFlags: FlagCard[] = [
+  { id: "color", why: "빨강이 위, 파랑이 아래여야 해요", opt: { swap: true } },
+  { id: "mirror", why: "태극 무늬가 좌우로 뒤집혀 있었어요", opt: { mirror: true } },
+  { id: "down", why: "위아래가 뒤집힌 태극기였어요", opt: { down: true } },
+  { id: "geon", why: "세 줄이 모두 이어진 무늬는 왼쪽 위예요", opt: { at: ["gon", "gam", "ri", "geon"] } },
+  { id: "gam", why: "가운데 줄만 이어진 무늬는 오른쪽 위예요", opt: { at: ["geon", "ri", "gam", "gon"] } },
 ];
-/** 색 분류: 0 흰, 1 빨강, 2 파랑, 3 검정 */
-const classOf = (r: number, g: number, b: number, a: number) => {
-  if (a < 128) return 0;
-  const pal = [[255, 255, 255], [205, 46, 58], [0, 71, 160], [17, 17, 17]];
-  let best = 0;
-  let bd = Infinity;
-  pal.forEach(([pr, pg, pb], i) => {
-    const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
-    if (d < bd) {
-      bd = d;
-      best = i;
-    }
-  });
-  return best;
-};
-/** 도안과 그림을 4px 격자로 비교. 한 칸 어긋난 것까지는 맞은 것으로 본다. */
-function compare(drawn: ImageData, model: ImageData) {
-  const S = 4;
-  const cw = W / S;
-  const ch = H / S;
-  const grid = (img: ImageData) => {
-    const g = new Uint8Array(cw * ch);
-    for (let y = 0; y < ch; y++)
-      for (let x = 0; x < cw; x++) {
-        const i = ((y * S + 2) * W + x * S + 2) * 4;
-        g[y * cw + x] = classOf(img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]);
-      }
-    return g;
-  };
-  const a = grid(drawn);
-  const b = grid(model);
-  const nearHas = (g: Uint8Array, x: number, y: number, c: number) => {
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        const xx = x + dx;
-        const yy = y + dy;
-        if (xx >= 0 && yy >= 0 && xx < cw && yy < ch && g[yy * cw + xx] === c) return true;
-      }
-    return false;
-  };
-  const score = (c: number) => {
-    let tn = 0;
-    let th = 0;
-    let dn = 0;
-    let dh = 0;
-    for (let y = 0; y < ch; y++)
-      for (let x = 0; x < cw; x++) {
-        if (b[y * cw + x] === c) {
-          tn++;
-          if (nearHas(a, x, y, c)) th++;
-        }
-        if (a[y * cw + x] === c) {
-          dn++;
-          if (nearHas(b, x, y, c)) dh++;
-        }
-      }
-    if (!tn || !dn) return 0;
-    const cov = th / tn;
-    const pre = dh / dn;
-    return cov + pre ? (2 * cov * pre) / (cov + pre) : 0;
-  };
-  const parts = { red: score(1), blue: score(2), ink: score(3) };
-  const total = Math.round(100 * (parts.red * 0.35 + parts.blue * 0.35 + parts.ink * 0.3));
-  return { total, parts };
-}
 
-function Flag({ onDone }: { onDone: (acc: number) => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const model = useRef<ImageData | null>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
-  const [tool, setTool] = useState<Tool>("red");
-  const [drawn, setDrawn] = useState(false);
-  const [res, setRes] = useState<ReturnType<typeof compare> | null>(null);
-  const guide = useMemo(() => svgUrl(flagSvg(false)), []);
-
-  useEffect(() => {
-    const img = new Image();
-    img.onload = () => {
-      const off = document.createElement("canvas");
-      off.width = W;
-      off.height = H;
-      const cx = off.getContext("2d")!;
-      cx.drawImage(img, 0, 0, W, H);
-      model.current = cx.getImageData(0, 0, W, H);
-    };
-    img.src = svgUrl(flagSvg(true));
-  }, []);
-
-  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
-  };
-  const stroke = (from: { x: number; y: number }, to: { x: number; y: number }) => {
-    const cx = canvas.current?.getContext("2d");
-    if (!cx) return;
-    const t = tools.find((x) => x.id === tool)!;
-    cx.globalCompositeOperation = tool === "erase" ? "destination-out" : "source-over";
-    cx.strokeStyle = t.color;
-    cx.lineWidth = t.width;
-    cx.lineCap = "round";
-    cx.lineJoin = "round";
-    cx.beginPath();
-    cx.moveTo(from.x, from.y);
-    cx.lineTo(to.x, to.y);
-    cx.stroke();
-  };
-  const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (res) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const p = pos(e);
-    last.current = p;
-    stroke(p, { x: p.x + 0.01, y: p.y });
-    setDrawn(true);
-  };
-  const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!last.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const p = pos(e);
-    stroke(last.current, p);
-    last.current = p;
-  };
-  const up = () => (last.current = null);
-  const clear = () => {
-    canvas.current?.getContext("2d")?.clearRect(0, 0, W, H);
-    setDrawn(false);
-  };
-  const check = () => {
-    const cx = canvas.current?.getContext("2d");
-    if (!cx || !model.current) return;
-    setRes(compare(cx.getImageData(0, 0, W, H), model.current));
-  };
-  const pct = (v: number) => Math.round(v * 100);
-
+function Flag({ onDone }: { onDone: (ok: boolean) => void }) {
+  const cards = useMemo(() => shuffle([rightFlag, ...shuffle(wrongFlags).slice(0, 3)]), []);
+  const [picked, setPicked] = useState<FlagCard | null>(null);
+  const ok = picked?.id === "ok";
   return (
     <Board>
-      <div className="rounded-3xl border-2 border-[#1B2559] bg-[#7A3E48] p-4 sm:p-6">
-        <div className="relative aspect-[3/2] w-full bg-white shadow-[4px_4px_0_#1B2559]">
-          <img src={guide} alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
-          {res && <img src={svgUrl(flagSvg(true))} alt="바른 태극기" className="pointer-events-none absolute inset-0 h-full w-full opacity-35" />}
-          <canvas
-            ref={canvas}
-            width={W}
-            height={H}
-            data-flag-canvas
-            role="img"
-            aria-label="태극기를 그리는 종이"
-            className={`relative block h-full w-full touch-none select-none ${res ? "" : "cursor-crosshair"}`}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
-          />
-        </div>
+      <div className="grid grid-cols-2 gap-3 rounded-3xl border-2 border-[#1B2559] bg-[#7A3E48] p-3 sm:gap-5 sm:p-6" role="group" aria-label="태극기 네 장">
+        {cards.map((c, i) => {
+          const mark = !picked ? "" : c.id === "ok" ? "outline-4 outline-[#1E8E55]" : c === picked ? "outline-4 outline-[#C22F1D]" : "opacity-40";
+          return (
+            <button key={c.id} type="button" data-flag={c.id} disabled={!!picked} aria-label={`${i + 1}번 태극기`} onClick={() => setPicked(c)} className={`relative block bg-white shadow-[4px_4px_0_#1B2559] focus-visible:outline-3 focus-visible:outline-[#FFC93C] ${picked ? "" : "cursor-pointer active:translate-y-0.5"} ${mark}`}>
+              <img src={svgUrl(flagSvg(c.opt))} alt="" className="pointer-events-none block aspect-[3/2] w-full" />
+              {picked && (c.id === "ok" || c === picked) && (
+                <span className={`absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border-2 border-[#1B2559] font-bold text-white ${c.id === "ok" ? "bg-[#1E8E55]" : "bg-[#C22F1D]"}`} aria-hidden>{c.id === "ok" ? "○" : "✕"}</span>
+              )}
+            </button>
+          );
+        })}
       </div>
-      {res ? (
+      {picked && (
         <>
-          <Result tone={res.total >= 80 ? "good" : res.total >= 60 ? "info" : "bad"} title={`정확도 ${res.total}%`}>
-            빨강 {pct(res.parts.red)} · 파랑 {pct(res.parts.blue)} · 검정 {pct(res.parts.ink)}
-          </Result>
-          <Btn data-act="next" tone="primary" className="self-end" onClick={() => onDone(res.total)}>자리 정하러 가기</Btn>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center justify-center gap-3">
-            <img src={svgUrl(flagSvg(true))} alt="견본 태극기" className="h-14 w-21 rounded border-2 border-[#1B2559]" />
-            <p role="status" className="font-semibold">견본을 보고 점선 안에 그려요</p>
-          </div>
-          <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="펜">
-            {tools.map((t) => (
-              <button key={t.id} type="button" role="radio" aria-checked={tool === t.id} data-tool={t.id} onClick={() => setTool(t.id)} className={`flex items-center justify-center gap-2 rounded-2xl border-2 border-[#1B2559] py-3 font-bold focus-visible:outline-3 focus-visible:outline-[#3A7BFF] ${tool === t.id ? "bg-[#FFC93C]" : "bg-white"}`}>
-                <span className="inline-block h-5 w-5 rounded-full border-2 border-[#1B2559]" style={{ background: t.color }} aria-hidden />
-                {t.name}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <Btn data-act="clear" className="flex-1" disabled={!drawn} onClick={clear}>전부 지우기</Btn>
-            <Btn data-act="hang" tone="primary" className="flex-[2] !py-4" disabled={!drawn} onClick={check}>다 그렸어요</Btn>
-          </div>
+          <Result tone={ok ? "good" : "bad"} title={ok ? "바른 태극기를 걸었어요" : "틀린 태극기를 골랐어요"}>{picked.why}</Result>
+          <Btn data-act="next" tone="primary" className="self-end" onClick={() => onDone(ok)}>자리 정하러 가기</Btn>
         </>
       )}
     </Board>

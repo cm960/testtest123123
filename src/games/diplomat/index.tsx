@@ -139,7 +139,7 @@ export const diplomatStages: Stage[] = [
     time: "18:00",
     title: "만찬 준비하기",
     brief: "한 시간 뒤면 손님들이 도착해요.",
-    goals: ["태극기 그리기", "손님 자리 정하기"],
+    goals: ["태극기 고르기", "손님 자리 정하기"],
     tip: "함께 밥을 먹으며 친해지면 다음 회담이 쉬워져요.",
     Comp: Dinner,
   },
